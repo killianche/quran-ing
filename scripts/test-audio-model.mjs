@@ -162,7 +162,7 @@ group('Хьусейн Мержоев: записи целых сур, 80 из 11
     [usesTimelineSeek('merzhoev'), supportsAyahOffline('merzhoev')], [true, false]);
   check('URL записи суры — свой сервер, номер из трёх цифр',
     surahAudioUrl('merzhoev', 2),
-    'https://quraning-audio.217-177-75-68.sslip.io/audio/merzhoev/002.mp3');
+    'https://quraning-audio.98-159-103-13.sslip.io/audio/merzhoev/002.mp3');
   check('в списке 80 разных сур в пределах 1–114, по возрастанию',
     (() => {
       const list = reciterById('merzhoev').availableSurahs;
