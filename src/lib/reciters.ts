@@ -225,7 +225,8 @@ export const RECITERS: Reciter[] = [
    * Записи целых сур из его Telegram-канала t.me/khmerzhoev1111 (исходник
    * MP3 320 кбит/с), сжаты в 128 кбит/с CBR стерео: постоянный битрейт даёт
    * точную перемотку по времени. Раздаются с сервера Quran Ing
-   * (Caddy `quraning-audio.…sslip.io` → /var/www/quraning/audio/merzhoev).
+   * (nginx `quraning-audio.98-159-103-13.sslip.io` → /var/www/quraning/audio/merzhoev);
+   * после переезда с Форнекса адрес обновлён 01.12.2026.
    * Таймингов аятов нет — режим перемотки по времени (`timelineOnly`).
    * Записи есть для 80 сур; остальные 34 владелец пришлёт, когда появятся.
    */
@@ -233,7 +234,7 @@ export const RECITERS: Reciter[] = [
     id: 'merzhoev',
     label: 'Хьусейн Мержоев',
     bitrateKbps: 128,
-    surahAudioBase: 'https://quraning-audio.217-177-75-68.sslip.io/audio/merzhoev',
+    surahAudioBase: 'https://quraning-audio.98-159-103-13.sslip.io/audio/merzhoev',
     surahAudioPadded: true,
     timelineOnly: true,
     availableSurahs: [

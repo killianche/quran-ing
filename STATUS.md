@@ -244,7 +244,7 @@ production --replace-live --status completed` (versionCode 13, правка
   (`src/lib/lastPlayback.ts`).
 - `public/privacy.html`: убраны `server8.mp3quran.net` и `l.asrbook.ru`,
   добавлены Аль-Хусари (quranicaudio) и сервер записей Мержоева
-  (`quraning-audio.217-177-75-68.sslip.io`), которых там не было. Сайт ещё
+  (`quraning-audio.98-159-103-13.sslip.io`), которых там не было. Сайт ещё
   не выложен: выкладывать вместе со сборками без Люхайдана — в сборках
   iOS 19 / Android 11 он ещё есть.
 - Тексты магазинов в `APP_STORE.md` / `PLAY_STORE.md`: «шесть чтецов»; в
@@ -465,7 +465,7 @@ production --replace-live --status completed` (versionCode 13, правка
   «Хьусейн Мержоев» (арабское написание не выдумываем — поле `arabic`
   стало необязательным, в интерфейсе оно не выводится), хранить на этом
   сервере, недостающие 34 суры не дописывать — пришлёт, когда появятся.
-- Раздача: Caddy-блок `quraning-audio.217-177-75-68.sslip.io` (только
+- Раздача: nginx-блок `quraning-audio.98-159-103-13.sslip.io` (только
   `/audio/*`, Range, кэш 7 дней) → `/var/www/quraning/audio/merzhoev/NNN.mp3`
   (846 МБ). Исходники и сжатие — `reciter-audio/` (вне git). Новая сура:
   положить `NNN.mp3` в эту папку и добавить номер в `availableSurahs`
