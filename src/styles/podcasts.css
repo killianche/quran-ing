@@ -395,3 +395,47 @@
 .pod .pod-main svg path {
   stroke-width: 2.5;
 }
+
+.pod-playing header {
+  grid-template-columns: 88px minmax(0, 1fr) 88px;
+  margin: 0 -8px;
+}
+.pod-playing header .pod-icon {
+  justify-self: end;
+}
+.pod-playing button.player-switch {
+  align-self: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 13px;
+  padding: 0 7px;
+}
+[data-theme='aurora'] :is(.pod, .pod-sheet) {
+  --pc: var(--brand);
+  --pc-bg: var(--brand-soft);
+  --pc-fg: var(--on-brand);
+  --pc-muted: #655841;
+}
+[data-theme='aurora'] .pod-playing {
+  background: linear-gradient(#e9dbc1, var(--canvas) 64%);
+}
+:is([data-theme='cosmos'], [data-theme='aurora2']) :is(.pod, .pod-sheet) {
+  --pc: var(--brand);
+  --pc-bg: rgb(50 46 49 / 0.9);
+  --pc-fg: var(--on-brand);
+  --pc-muted: #d7d5db;
+}
+:is([data-theme='cosmos'], [data-theme='aurora2']) .pod {
+  background: linear-gradient(rgb(4 5 10 / 0.15), rgb(6 7 13 / 0.5));
+}
+@media (max-width: 370px) {
+  .pod-playing header {
+    grid-template-columns: 76px minmax(0, 1fr) 54px;
+  }
+  .pod-playing header b {
+    font-size: 14px;
+  }
+  .pod-playing button.player-switch {
+    padding: 0 4px;
+  }
+}

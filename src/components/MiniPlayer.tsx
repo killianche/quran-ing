@@ -63,7 +63,7 @@ export function MiniPlayer({ onOpen, placement = 'tabs', hidden = false }: {
 }) {
   const { currentSurah, currentAyah, audioState, ayahRepeat, reciter } = useAudioState();
   const pod = usePodcast();
-  const lesson = pod.course?.lessons[pod.index];
+  const lesson = pod.preview ? undefined : pod.course?.lessons[pod.index];
   const repeatBadge = ayahRepeatBadge(ayahRepeat);
   const audio = useAudioActions();
 
@@ -197,7 +197,7 @@ export function MiniPlayer({ onOpen, placement = 'tabs', hidden = false }: {
               ? 'Загрузка…'
               // Повтор аята — сразу после номера: в капсуле нет его кнопки,
               // а без пометки «аят не сменяется» выглядело бы зависанием.
-              : pod.course ? pod.course.title : `${currentAyah && !timeline ? `Аят ${currentAyah} · ` : ''}${
+              : lesson && pod.course ? pod.course.title : `${currentAyah && !timeline ? `Аят ${currentAyah} · ` : ''}${
                 !timeline && repeatBadge ? `${repeatBadge} · ` : ''
               }${reciterShortLabel(reciter)}`}
           </span>
@@ -239,7 +239,7 @@ export function MiniPlayer({ onOpen, placement = 'tabs', hidden = false }: {
       </button>
 
       <button
-        disabled={!!pod.course && pod.index+1===pod.course.lessons.length}
+        disabled={!!lesson && !!pod.course && pod.index+1===pod.course.lessons.length}
         onClick={() => lesson ? stepPodcast(1) : audio.next()}
         aria-label={timeline ? 'Вперёд на 10 секунд' : lesson ? 'Следующий урок' : 'Следующий аят'}
         className="icon-btn player-press"

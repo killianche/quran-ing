@@ -13,6 +13,7 @@ interface Saved {
   log: Journal;
   recent: Record<string, string>;
   active: string | null;
+  lastLesson?: string;
   speed: number;
 }
 const storage = 'podcasts.v1';
@@ -33,6 +34,8 @@ const restored = podcasts.find((p) => p.lessons.some((l) => keyFor(p, l) === sav
 const initialIndex = restored?.lessons.findIndex((l) => keyFor(restored, l) === saved.active) ?? 0;
 const initial = restored?.lessons[initialIndex];
 let state = {
+  showPodcasts: !!restored,
+  preview: false,
   course: restored as Podcast | undefined,
   index: initialIndex,
   duration: initial?.seconds ?? 0,
@@ -62,7 +65,33 @@ export function usePodcast() {
   return useSyncExternalStore(subscribe, () => state);
 }
 export function usePodcastActive() {
-  return useSyncExternalStore(subscribe, () => !!state.course);
+  return useSyncExternalStore(subscribe, () => !!state.course && !state.preview);
+}
+// Browsing the other player must not steal playback or lock-screen controls.
+export function usePodcastPage() {
+  return useSyncExternalStore(subscribe, () => state.showPodcasts);
+}
+export function showPlayer(podcast: boolean) {
+  if (!podcast || state.course) {
+    update({ showPodcasts: podcast });
+    return;
+  }
+  const last = saved.lastLesson;
+  const course = podcasts.find((p) => p.lessons.some((l) => keyFor(p, l) === last)) ?? podcasts[0];
+  if (!course) return;
+  const index = Math.max(
+    0,
+    course.lessons.findIndex((l) => keyFor(course, l) === last),
+  );
+  const lesson = course.lessons[index];
+  update({
+    course,
+    index,
+    preview: true,
+    showPodcasts: true,
+    duration: lesson.seconds,
+    time: position(saved.log[keyFor(course, lesson)], lesson.seconds),
+  });
 }
 export const journal = saved.log;
 export const recent = saved.recent;
@@ -74,8 +103,11 @@ function save(done = false) {
   saved.speed = state.speed;
   if (p) {
     const key = keyFor(p, p.lessons[state.index]);
-    saved.active = key;
-    recent[p.id] = key;
+    saved.active = state.preview ? null : key;
+    if (!state.preview) {
+      saved.lastLesson = key;
+      recent[p.id] = key;
+    }
     journal[key] = { ...journal[key], seconds: state.time, done: done || !!journal[key]?.done };
   } else saved.active = null;
   lastSaved = Date.now();
@@ -99,13 +131,23 @@ export function stopPodcast() {
   save();
   release();
   clearTimeout(timer);
-  clearMediaSessionMetadata();
-  setMediaSessionPlaybackState('none');
-  update({ course: undefined, playing: false, loading: false, error: '', sleepUntil: 0 });
+  if (!state.preview) {
+    clearMediaSessionMetadata();
+    setMediaSessionPlaybackState('none');
+  }
+  update({
+    showPodcasts: false,
+    preview: false,
+    course: undefined,
+    playing: false,
+    loading: false,
+    error: '',
+    sleepUntil: 0,
+  });
   save();
 }
 export function pausePodcast() {
-  if (!state.course) return;
+  if (state.preview || !state.course) return;
   if (element?.readyState) update({ time: element.currentTime });
   element?.pause();
   update({ playing: false, loading: false });
@@ -127,6 +169,8 @@ export function playLesson(course: Podcast, index: number, start?: number) {
   const seconds = start ?? position(journal[keyFor(course, lesson)], lesson.seconds);
   update({
     course,
+    showPodcasts: true,
+    preview: false,
     index,
     time: seconds,
     duration: lesson.seconds,
@@ -221,7 +265,7 @@ export function seekPodcast(seconds: number) {
   if (element?.readyState) element.currentTime = time;
   update({ time });
   save();
-  setMediaSessionPosition(time, state.duration, state.speed);
+  if (!state.preview) setMediaSessionPosition(time, state.duration, state.speed);
 }
 export function skipPodcast(delta: number) {
   seekPodcast(state.time + delta);
@@ -242,6 +286,7 @@ export function sleep(minutes: number) {
 }
 export function markPodcast() {
   if (!state.course) return;
+  save();
   const entry = journal[keyFor(state.course, state.course.lessons[state.index])];
   entry.bookmark = entry.bookmark === undefined ? state.time : undefined;
   save();
@@ -249,6 +294,7 @@ export function markPodcast() {
 }
 window.addEventListener('podcast-reset', () => {
   stopPodcast();
+  saved.lastLesson = undefined;
   Object.keys(journal).forEach((key) => delete journal[key]);
   Object.keys(recent).forEach((key) => delete recent[key]);
   update({ speed: 1, revision: state.revision + 1 });

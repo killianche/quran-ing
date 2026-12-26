@@ -1,4 +1,4 @@
-import { usePodcastActive } from './lib/podcastPlayer';
+import { showPlayer, usePodcastPage, usePodcastActive } from './lib/podcastPlayer';
 import {
   useState, useEffect, useLayoutEffect, useRef, lazy, Suspense,
   type ReactNode,
@@ -119,6 +119,11 @@ const PARKED_SHIFT = 'translateX(-200%)';
 
 export default function App() {
   const podcastActive = usePodcastActive();
+  const podcastPage = usePodcastPage();
+  function switchPlayer(podcast: boolean) {
+    showPlayer(podcast);
+    scrollTabToTop('player');
+  }
   const { theme, setTheme } = useTheme();
   /**
    * Стек экранов — источник истины. History API от него производен.
@@ -483,7 +488,7 @@ export default function App() {
         {/* Та же капсула звука, что на вкладках (владелец 2026-10-04): тап
             или свайп вверх открывает полный плеер. Панели вкладок здесь
             нет — капсула над домашней полосой. */}
-        <MiniPlayer placement="screen" onOpen={() => navigate(podcastActive ? {name:'tabs',tab:'player'} : { name: 'player' })} />
+        <MiniPlayer placement="screen" onOpen={() => {switchPlayer(podcastActive);navigate(podcastActive ? {name:'tabs',tab:'player'} : { name: 'player' });}} />
         <AudioErrorPlate placement="screen" />
       </Shell>
     );
@@ -561,7 +566,7 @@ export default function App() {
             суры пропала вместе с меню. Возвращаем её: включённую суру надо
             уметь остановить и здесь. Панели вкладок нет — полоска над
             домашней полосой. */}
-        <MiniPlayer placement="screen" onOpen={() => navigate(podcastActive ? {name:'tabs',tab:'player'} : { name: 'player' })} />
+        <MiniPlayer placement="screen" onOpen={() => {switchPlayer(podcastActive);navigate(podcastActive ? {name:'tabs',tab:'player'} : { name: 'player' });}} />
         <AudioErrorPlate placement="screen" />
       </Shell>
     );
@@ -671,7 +676,8 @@ export default function App() {
         renderTab={(id, isActive, frame) => (id === 'player'
           ? (
             <ErrorBoundary name="PlayerScreen">
-              {podcastActive ? <LessonPlayer /> : <PlayerScreen
+              {podcastPage ? <LessonPlayer onQuran={() => switchPlayer(false)} /> : <PlayerScreen
+                onPodcasts={() => switchPlayer(true)}
                 placement="tab"
                 frame={frame}
                 active={isActive && !parked}
@@ -682,7 +688,7 @@ export default function App() {
           )
           : id === 'podcasts' ? (
             <ErrorBoundary name="Podcasts">
-              <Podcasts openPlayer={() => { scrollTabToTop('player'); selectTab('player'); }} />
+              <Podcasts openPlayer={() => { switchPlayer(true); selectTab('player'); }} />
             </ErrorBoundary>
           )
           : id === 'quran'
@@ -726,7 +732,7 @@ export default function App() {
             data-chrome-off={tab === 'player' ? '' : undefined}
             style={{ display: 'contents' }}
           >
-            <MiniPlayer onOpen={() => selectTab('player')} hidden={tab === 'player'} />
+            <MiniPlayer onOpen={() => {switchPlayer(podcastActive);selectTab('player');}} hidden={tab === 'player'} />
           </div>
           {/* Отказ звука говорит словами: чтение идёт из сети, и молчаливая
               остановка читается как поломка приложения. */}

@@ -26,6 +26,7 @@ import {
   sleep,
 } from '../lib/podcastPlayer';
 import {
+  BookOpen,
   Bookmark,
   Check,
   ChevronLeft,
@@ -248,7 +249,7 @@ function Course({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const { index } = summary(p, journal, recent[p.id]);
-  const current = s.course === p ? s.index : index;
+  const current = !s.preview && s.course === p ? s.index : index;
   function play(i: number) {
     if (s.course === p && s.index === i && !s.playing && !s.loading) togglePodcast();
     else if (s.course !== p || s.index !== i) playLesson(p, i);
@@ -306,7 +307,7 @@ function Course({
       {p.lessons.map((l, i) => {
         const key = keyFor(p, l),
           entry = journal[key];
-        const now = s.course === p && s.index === i;
+        const now = !s.preview && s.course === p && s.index === i;
         const highlight = now || (recent[p.id] === key && !entry?.done);
         const sec = now ? s.time : entry?.seconds || 0,
           duration = now ? s.duration : l.seconds;
@@ -391,7 +392,7 @@ function Jump({ seconds }: { seconds: number }) {
     </Button>
   );
 }
-export function LessonPlayer() {
+export function LessonPlayer({ onQuran }: { onQuran: () => void }) {
   const s = usePodcast();
   const [menu, setMenu] = useState('');
   const [notice, setNotice] = useState('');
@@ -417,6 +418,9 @@ export function LessonPlayer() {
   return (
     <div className="pod pod-playing">
       <header>
+        <button type="button" className="player-switch" aria-label="Плеер Корана" onClick={onQuran}>
+          <BookOpen size={19} /> Коран
+        </button>
         <div>
           <b>{p.title}</b>
           <small>
@@ -535,7 +539,7 @@ export function LessonPlayer() {
                 key={item.id}
                 onClick={() => {
                   close();
-                  if (s.index !== i) playLesson(p, i);
+                  if (s.preview || s.index !== i) playLesson(p, i);
                 }}
               >
                 {i + 1}. {item.title} {i === s.index ? '•' : ''}

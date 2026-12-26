@@ -69,7 +69,7 @@ import { TAB_BAR_SPACE } from '../components/TabBar';
 import { SurahPickerSheet } from '../components/SurahPickerSheet';
 import {
   SkipBack, SkipForward, SeekBack10, SeekForward10,
-  ChevronDown, ListBullet, Appearance, Repeat, BookOpen, NoEntry, ArrowRight, ICON_SIZE,
+  ChevronDown, ListBullet, Microphone, Appearance, Repeat, BookOpen, NoEntry, ArrowRight, ICON_SIZE,
 } from '../components/icons';
 import {
   ChoiceRow, MihrabButton, ReciterKey, ReciterSheet, SideButton, SurahStepButton, reciterInitials,
@@ -98,6 +98,7 @@ type Props =
   | {
     /** Вкладка нижнего меню: крупный заголовок, отступ под панель. */
     placement: 'tab';
+    onPodcasts: () => void;
     /** false — вкладка скрыта или под экраном поверх (App, TabPager). */
     active: boolean;
     /** Прокрутка вкладки и слой её шапки (TabPager); null — первый кадр. */
@@ -555,6 +556,9 @@ export function PlayerScreen(props: Props) {
               onClick: () => setThemeOpen(v => !v),
             }]}
           />
+          <button type="button" className="player-switch" aria-label="Плеер подкастов" onClick={props.onPodcasts}>
+            <Microphone size={20}/> Подкасты
+          </button>
           <div style={column}>{content}</div>
         </div>
       ) : (<>

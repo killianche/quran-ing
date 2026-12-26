@@ -1916,3 +1916,22 @@ body {
   opacity: 0;
   pointer-events: none;
 }
+
+/* The mode button changes only the view until the listener presses Play. */
+button.player-switch {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  margin: 0 0 8px;
+  border: 1px solid rgb(var(--ink-rgb) / 0.09);
+  border-radius: 24px;
+  color: var(--ink);
+  background: rgb(var(--surface-rgb) / .88);
+  font: 600 14px Inter, sans-serif;
+  cursor: pointer;
+}
+button.player-switch:active { opacity: .7; }
