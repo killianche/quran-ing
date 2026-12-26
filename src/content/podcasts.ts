@@ -15,6 +15,7 @@ export const podcasts: Podcast[] = [
         "author": "Назир Дзейтов",
         "topic": "Сира пророка ﷺ",
         "source": "https://youtu.be/A_JqmFWJO7Q",
+        "cover": "/podcasts/covers/A_JqmFWJO7Q.jpg",
         "seconds": 1912.22,
         "bytes": 15970127,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/001.m4a"
@@ -25,6 +26,7 @@ export const podcasts: Podcast[] = [
         "author": "Назир Дзейтов",
         "topic": "Сира пророка ﷺ",
         "source": "https://youtu.be/BJrsfOrOC2s",
+        "cover": "/podcasts/covers/BJrsfOrOC2s.jpg",
         "seconds": 694.144,
         "bytes": 5821650,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/002.m4a"
@@ -35,6 +37,7 @@ export const podcasts: Podcast[] = [
         "author": "Назир Дзейтов",
         "topic": "Сира пророка ﷺ",
         "source": "https://youtu.be/Qtp7Kty6_4M",
+        "cover": "/podcasts/covers/Qtp7Kty6_4M.jpg",
         "seconds": 1177.862,
         "bytes": 9802084,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/003.m4a"
@@ -45,6 +48,7 @@ export const podcasts: Podcast[] = [
         "author": "Назир Дзейтов",
         "topic": "Сира пророка ﷺ",
         "source": "https://youtu.be/kYMfW7d2ZxY",
+        "cover": "/podcasts/covers/kYMfW7d2ZxY.jpg",
         "seconds": 1048.341,
         "bytes": 8752613,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/004.m4a"
@@ -55,6 +59,7 @@ export const podcasts: Podcast[] = [
         "author": "Назир Дзейтов",
         "topic": "Сира пророка ﷺ",
         "source": "https://youtu.be/_DkRlXSUiqU",
+        "cover": "/podcasts/covers/_DkRlXSUiqU.jpg",
         "seconds": 1831.759,
         "bytes": 15218001,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/005.m4a"
@@ -65,6 +70,7 @@ export const podcasts: Podcast[] = [
         "author": "Назир Дзейтов",
         "topic": "Сира пророка ﷺ",
         "source": "https://youtu.be/EVgNpu5VBL8",
+        "cover": "/podcasts/covers/EVgNpu5VBL8.jpg",
         "seconds": 2580.649,
         "bytes": 21336423,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/006.m4a"
@@ -75,6 +81,7 @@ export const podcasts: Podcast[] = [
         "author": "Назир Дзейтов",
         "topic": "Сира пророка ﷺ",
         "source": "https://youtu.be/kSM0Srz2ezQ",
+        "cover": "/podcasts/covers/kSM0Srz2ezQ.jpg",
         "seconds": 1792.959,
         "bytes": 14914911,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/007.m4a"
@@ -85,6 +92,7 @@ export const podcasts: Podcast[] = [
         "author": "Назир Дзейтов",
         "topic": "Сира пророка ﷺ",
         "source": "https://youtu.be/I1A2uMhjvtE",
+        "cover": "/podcasts/covers/I1A2uMhjvtE.jpg",
         "seconds": 1862.108,
         "bytes": 15466441,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/008.m4a"
@@ -95,6 +103,7 @@ export const podcasts: Podcast[] = [
         "author": "Назир Дзейтов",
         "topic": "Сира пророка ﷺ",
         "source": "https://youtu.be/Y_CxQFxp9GE",
+        "cover": "/podcasts/covers/Y_CxQFxp9GE.jpg",
         "seconds": 2530.053,
         "bytes": 21016975,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/009.m4a"
@@ -105,6 +114,7 @@ export const podcasts: Podcast[] = [
         "author": "Назир Дзейтов",
         "topic": "Сира пророка ﷺ",
         "source": "https://youtu.be/SCbHt2sG0pA",
+        "cover": "/podcasts/covers/SCbHt2sG0pA.jpg",
         "seconds": 2390.896,
         "bytes": 19831639,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/010.m4a"
@@ -115,6 +125,7 @@ export const podcasts: Podcast[] = [
         "author": "Назир Дзейтов",
         "topic": "Сира пророка ﷺ",
         "source": "https://youtu.be/oI6t_9NvTas",
+        "cover": "/podcasts/covers/oI6t_9NvTas.jpg",
         "seconds": 2967.656,
         "bytes": 24554238,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/011.m4a"
@@ -125,6 +136,7 @@ export const podcasts: Podcast[] = [
         "author": "Назир Дзейтов",
         "topic": "Сира пророка ﷺ",
         "source": "https://youtu.be/6MWAOUspAEM",
+        "cover": "/podcasts/covers/6MWAOUspAEM.jpg",
         "seconds": 2736.827,
         "bytes": 22670988,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/012.m4a"
@@ -135,6 +147,7 @@ export const podcasts: Podcast[] = [
         "author": "Назир Дзейтов",
         "topic": "Сира пророка ﷺ",
         "source": "https://youtu.be/6vwtrKl6IJY",
+        "cover": "/podcasts/covers/6vwtrKl6IJY.jpg",
         "seconds": 2330.361,
         "bytes": 19237869,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/013.m4a"
@@ -145,6 +158,7 @@ export const podcasts: Podcast[] = [
         "author": "Назир Дзейтов",
         "topic": "Сира пророка ﷺ",
         "source": "https://youtu.be/oQrnPK3g7gs",
+        "cover": "/podcasts/covers/oQrnPK3g7gs.jpg",
         "seconds": 2967.285,
         "bytes": 24605160,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/014.m4a"
@@ -155,6 +169,7 @@ export const podcasts: Podcast[] = [
         "author": "Назир Дзейтов",
         "topic": "Сира пророка ﷺ",
         "source": "https://youtu.be/3_AsK0SviRM",
+        "cover": "/podcasts/covers/3_AsK0SviRM.jpg",
         "seconds": 2319.541,
         "bytes": 19206284,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/015.m4a"
@@ -165,6 +180,7 @@ export const podcasts: Podcast[] = [
         "author": "Назир Дзейтов",
         "topic": "Сира пророка ﷺ",
         "source": "https://youtu.be/1vkMPU5OG5s",
+        "cover": "/podcasts/covers/1vkMPU5OG5s.jpg",
         "seconds": 2457.723,
         "bytes": 20401115,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/016.m4a"
@@ -175,6 +191,7 @@ export const podcasts: Podcast[] = [
         "author": "Назир Дзейтов",
         "topic": "Сира пророка ﷺ",
         "source": "https://youtu.be/PNNHviMB__s",
+        "cover": "/podcasts/covers/PNNHviMB__s.jpg",
         "seconds": 3464.587,
         "bytes": 28705254,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/017.m4a"
@@ -185,6 +202,7 @@ export const podcasts: Podcast[] = [
         "author": "Назир Дзейтов",
         "topic": "Сира пророка ﷺ",
         "source": "https://youtu.be/8t3lCjd265w",
+        "cover": "/podcasts/covers/8t3lCjd265w.jpg",
         "seconds": 3203.919,
         "bytes": 26573351,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/018.m4a"
@@ -195,6 +213,7 @@ export const podcasts: Podcast[] = [
         "author": "Назир Дзейтов",
         "topic": "Сира пророка ﷺ",
         "source": "https://youtu.be/GTiVXJY16cE",
+        "cover": "/podcasts/covers/GTiVXJY16cE.jpg",
         "seconds": 2666.888,
         "bytes": 22138390,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/019.m4a"
@@ -214,6 +233,7 @@ export const podcasts: Podcast[] = [
         "author": "Шейх Ат-Тарифи",
         "topic": "Важность намаза",
         "source": "https://youtu.be/4LXwSCiF_n8",
+        "cover": "/podcasts/covers/4LXwSCiF_n8.jpg",
         "seconds": 571.438,
         "bytes": 4816291,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/001.m4a"
@@ -224,6 +244,7 @@ export const podcasts: Podcast[] = [
         "author": "Мухаммад Хоблос",
         "topic": "Важность намаза",
         "source": "https://youtu.be/ZsLyDSuz9SY",
+        "cover": "/podcasts/covers/ZsLyDSuz9SY.jpg",
         "seconds": 1743.756,
         "bytes": 14266564,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/002.m4a"
@@ -234,6 +255,7 @@ export const podcasts: Podcast[] = [
         "author": "Абдуссалям аш-Шувейир",
         "topic": "Важность намаза",
         "source": "https://youtu.be/MAEnxbRS1h4",
+        "cover": "/podcasts/covers/MAEnxbRS1h4.jpg",
         "seconds": 2605.146,
         "bytes": 21626061,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/003.m4a"
@@ -244,6 +266,7 @@ export const podcasts: Podcast[] = [
         "author": "Исмаиль Абу Мухаммад",
         "topic": "Важность намаза",
         "source": "https://youtu.be/stPspC8x0bI",
+        "cover": "/podcasts/covers/stPspC8x0bI.jpg",
         "seconds": 633.134,
         "bytes": 5278885,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/004.m4a"
@@ -254,6 +277,7 @@ export const podcasts: Podcast[] = [
         "author": "Мухаммад Арифи",
         "topic": "Важность намаза",
         "source": "https://youtu.be/xSY9DnAwlR0",
+        "cover": "/podcasts/covers/xSY9DnAwlR0.jpg",
         "seconds": 1019.305,
         "bytes": 8434499,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/005.m4a"
@@ -265,6 +289,7 @@ export const podcasts: Podcast[] = [
         "topic": "Важность намаза",
         "source": "https://youtu.be/CSEy4F_A__E",
         "narrator": "Артур Абу Ибрагим",
+        "cover": "/podcasts/covers/CSEy4F_A__E.jpg",
         "seconds": 154.861,
         "bytes": 1282478,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/006.m4a"
@@ -275,6 +300,7 @@ export const podcasts: Podcast[] = [
         "author": "Абу Умар Саситлинский",
         "topic": "Важность намаза",
         "source": "https://youtu.be/t3vDjJZ9D2Q",
+        "cover": "/podcasts/covers/t3vDjJZ9D2Q.jpg",
         "seconds": 1398.858,
         "bytes": 11671378,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/007.m4a"
@@ -285,6 +311,7 @@ export const podcasts: Podcast[] = [
         "author": "Абу Умар Саситлинский",
         "topic": "Важность намаза",
         "source": "https://youtu.be/f_oLGcuVeSU",
+        "cover": "/podcasts/covers/f_oLGcuVeSU.jpg",
         "seconds": 184.594,
         "bytes": 1534721,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/008.m4a"

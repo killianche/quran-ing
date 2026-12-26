@@ -149,7 +149,7 @@ export function MiniPlayer({ onOpen, placement = 'tabs', hidden = false }: {
           WebkitTapHighlightColor: 'transparent',
         }}
       >
-        <span
+        {lesson ? <img src={lesson.cover} alt="" className="pod-mini-cover" /> : <span
           aria-hidden
           style={{
             flexShrink: 0,
@@ -166,7 +166,7 @@ export function MiniPlayer({ onOpen, placement = 'tabs', hidden = false }: {
           >
             <i /><i /><i />
           </span>
-        </span>
+        </span>}
 
         <span style={{
           flex: 1, minWidth: 0,

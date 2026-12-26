@@ -227,7 +227,7 @@ export function playLesson(course: Podcast, index: number, start?: number) {
     title: lesson.title,
     artist: lesson.author,
     album: course.title,
-    artworkUrl: new URL(course.cover, location.href).href,
+    artworkUrl: new URL(lesson.cover, location.href).href,
   });
   function startAudio(blob?: Blob) {
     if (!current()) return;

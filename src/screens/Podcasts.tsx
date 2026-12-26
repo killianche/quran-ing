@@ -317,7 +317,7 @@ function Course({
             className={'pod-lesson' + (highlight ? ' current' : '')}
             onClick={() => (now && active ? togglePodcast() : play(i))}
           >
-            <span>{i + 1}</span>
+            <span className="pod-thumb"><img src={l.cover} alt="" /><span>{i + 1}</span></span>
             <span>
               <strong>{l.title}</strong>
               {p.author !== l.author && <small>{l.author}</small>}
@@ -431,7 +431,7 @@ export function LessonPlayer({ onQuran }: { onQuran: () => void }) {
           <More size={26} />
         </Button>
       </header>
-      <img className="pod-poster" src={p.cover} alt="" />
+      <img className="pod-poster" src={l.cover} alt="" />
       <div className="pod-info">
         <div>
           <h1>{l.title}</h1>

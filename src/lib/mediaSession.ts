@@ -47,7 +47,7 @@ export function setMediaSessionMetadata(meta: MediaSessionMetadata) {
     title: meta.title,
     artist: meta.artist ?? 'Quran Ing',
     album: meta.album ?? '',
-    artwork: [
+    artwork: meta.artworkUrl.endsWith('.jpg') ? [{ src: meta.artworkUrl, type: 'image/jpeg' }] : [
       // Несколько размеров — система подберёт лучшую под Lock Screen.
       { src: meta.artworkUrl, sizes: '96x96',   type: 'image/png' },
       { src: meta.artworkUrl, sizes: '192x192', type: 'image/png' },

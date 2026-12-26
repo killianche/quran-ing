@@ -4,6 +4,8 @@ import json
 import sqlite3
 import sys
 import hashlib
+import re
+import shutil
 
 root = Path(__file__).resolve().parent.parent
 library = Path(sys.argv[1]).resolve() if len(sys.argv)>1 else root
@@ -23,7 +25,16 @@ for podcast in db.execute('SELECT id, title, topic FROM podcasts ORDER BY rowid'
         if media.stat().st_size != item['size_bytes'] or hashlib.sha256(media.read_bytes()).hexdigest() != item['sha256']:
             raise ValueError(media)
         lesson = {k:item[k] for k in ('id','title','author','topic','source','narrator') if item[k]}
-        lesson.update(seconds=item['duration_ms']/1000, bytes=item['size_bytes'],
+        if not re.fullmatch(r'[A-Za-z0-9_-]{11}',item['id']):
+            raise ValueError(item['id'])
+        filename = item['id'] + '.jpg'
+        source = library / 'site-audio/podcasts/covers' / filename
+        if not source.read_bytes().startswith(b'\xff\xd8\xff'):
+            raise ValueError(source)
+        dest = root / 'public/podcasts/covers' / filename
+        dest.parent.mkdir(exist_ok=True,parents=True)
+        shutil.copyfile(source,dest)
+        lesson.update(cover='/podcasts/covers/' + filename, seconds=item['duration_ms']/1000, bytes=item['size_bytes'],
                       src='https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/' + path.as_posix())
         lessons.append(lesson)
     authors = list(dict.fromkeys(l['author'] for l in lessons))

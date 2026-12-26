@@ -3,6 +3,7 @@ export interface Lesson {
   title: string;
   seconds: number;
   src: string;
+  cover: string;
   author: string;
   narrator?: string;
   topic: string;

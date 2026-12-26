@@ -28,6 +28,7 @@ for (const p of podcasts) {
   assert.equal(new Set(p.lessons.map((l) => l.id)).size, p.lessons.length);
   for (const l of p.lessons) {
     assert.ok(l.id && l.title && l.author && l.seconds > 0 && l.bytes > 0 && l.src.startsWith('https://'));
+    assert.equal(l.cover, "/podcasts/covers/" + l.id + ".jpg");
     if (shared.has(l.id)) assert.equal(shared.get(l.id), l.src);
     shared.set(l.id, l.src);
   }

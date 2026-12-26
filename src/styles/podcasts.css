@@ -231,6 +231,32 @@
   min-width: 23px;
   text-align: center;
 }
+.pod-thumb {
+  position: relative;
+  flex: 0 0 clamp(82px, 26vw, 125px);
+}
+.pod-thumb img, .pod-mini-cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  object-fit: contain;
+  background: #111;
+}
+.pod-mini-cover {
+  width: 52px;
+  flex: none;
+}
+.pod-thumb span {
+  position: absolute;
+  bottom: 3px;
+  right: 3px;
+  padding: 1px 5px;
+  background: #000d;
+  color: white;
+  border-radius: 4px;
+  font-size: 12px;
+}
 .pod-lesson small {
   display: flex;
   align-items: center;
@@ -284,13 +310,11 @@
 }
 .pod-poster {
   display: block;
-  width: min(
-    100%,
-    clamp(180px, calc(100dvh - env(safe-area-inset-top) - var(--tabbar-top, 80px) - 425px), 340px)
-  );
-  aspect-ratio: 1;
-  object-fit: cover;
-  margin: 10px auto 20px;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #111;
+  margin: clamp(15px, 4vh, 40px) auto 28px;
   border-radius: 21px;
   box-shadow: 0 12px 24px #15111722;
 }
