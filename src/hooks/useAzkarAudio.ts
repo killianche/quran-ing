@@ -1,3 +1,4 @@
+import { stopPodcast } from '../lib/podcastPlayer';
 import { useState, useRef, useCallback, useEffect } from 'react';
 
 /**
@@ -85,7 +86,13 @@ export function useAzkarAudio() {
     queueRef.current = null;
   }, []);
 
+  useEffect(() => {
+    window.addEventListener('podcast-start', stopAll);
+    return () => window.removeEventListener('podcast-start', stopAll);
+  }, [stopAll]);
+
   const playOne = useCallback(async (track: AzkarTrack) => {
+    stopPodcast();
     const audio = getOrCreate(track.url);
 
     // Switching to a different track resets position; same-track resume

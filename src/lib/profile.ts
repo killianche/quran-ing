@@ -69,6 +69,7 @@ export const LOCAL_DATA_KEYS: readonly string[] = [
   'theme', 'reciter', 'arabicFont', 'ruFont', 'arabicScale', 'ruScale',
   // Что и где слушал (lib/lastPlayback.ts).
   'player.last',
+  'podcasts.v1',
   'showArabic', 'showRu', 'fontScale', 'quran.feedMode',
   'showInh', 'inhFont', 'inhScale',
   // Азкары
@@ -94,6 +95,7 @@ export const LOCAL_DATA_KEYS: readonly string[] = [
  */
 export function wipeLocalData(): number {
   if (typeof window === 'undefined') return 0;
+  window.dispatchEvent(new Event('podcast-reset'));
   let removed = 0;
   for (const key of LOCAL_DATA_KEYS) {
     if (localStorage.getItem(key) !== null) removed++;

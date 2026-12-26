@@ -1,3 +1,4 @@
+import { usePodcastActive } from './lib/podcastPlayer';
 import {
   useState, useEffect, useLayoutEffect, useRef, lazy, Suspense,
   type ReactNode,
@@ -47,6 +48,8 @@ const loadSurahScreen = () => import('./screens/SurahScreen');
 const SurahScreen = lazy(() => loadSurahScreen().then(m => ({ default: m.SurahScreen })));
 const AzkarScreen = lazy(() => import('./screens/AzkarScreen').then(m => ({ default: m.AzkarScreen })));
 const AzkarCategoryScreen = lazy(() => import('./screens/AzkarCategoryScreen').then(m => ({ default: m.AzkarCategoryScreen })));
+const Podcasts = lazy(() => import('./screens/Podcasts').then(m => ({ default:m.Podcasts })));
+const LessonPlayer = lazy(() => import('./screens/Podcasts').then(m => ({ default:m.LessonPlayer })));
 const PlayerScreen = lazy(() => import('./screens/PlayerScreen').then(m => ({ default: m.PlayerScreen })));
 const BookmarksScreen = lazy(() => import('./screens/BookmarksScreen').then(m => ({ default: m.BookmarksScreen })));
 const PrayerTimesScreen = lazy(() => import('./screens/PrayerTimesScreen').then(m => ({ default: m.PrayerTimesScreen })));
@@ -115,6 +118,7 @@ const liveTabsScreen = () => document.querySelector<HTMLElement>('[data-app-scre
 const PARKED_SHIFT = 'translateX(-200%)';
 
 export default function App() {
+  const podcastActive = usePodcastActive();
   const { theme, setTheme } = useTheme();
   /**
    * Стек экранов — источник истины. History API от него производен.
@@ -479,7 +483,7 @@ export default function App() {
         {/* Та же капсула звука, что на вкладках (владелец 2026-10-04): тап
             или свайп вверх открывает полный плеер. Панели вкладок здесь
             нет — капсула над домашней полосой. */}
-        <MiniPlayer placement="screen" onOpen={() => navigate({ name: 'player' })} />
+        <MiniPlayer placement="screen" onOpen={() => navigate(podcastActive ? {name:'tabs',tab:'player'} : { name: 'player' })} />
         <AudioErrorPlate placement="screen" />
       </Shell>
     );
@@ -557,7 +561,7 @@ export default function App() {
             суры пропала вместе с меню. Возвращаем её: включённую суру надо
             уметь остановить и здесь. Панели вкладок нет — полоска над
             домашней полосой. */}
-        <MiniPlayer placement="screen" onOpen={() => navigate({ name: 'player' })} />
+        <MiniPlayer placement="screen" onOpen={() => navigate(podcastActive ? {name:'tabs',tab:'player'} : { name: 'player' })} />
         <AudioErrorPlate placement="screen" />
       </Shell>
     );
@@ -667,13 +671,18 @@ export default function App() {
         renderTab={(id, isActive, frame) => (id === 'player'
           ? (
             <ErrorBoundary name="PlayerScreen">
-              <PlayerScreen
+              {podcastActive ? <LessonPlayer /> : <PlayerScreen
                 placement="tab"
                 frame={frame}
                 active={isActive && !parked}
                 theme={theme}
                 setTheme={setTheme}
-              />
+              />}
+            </ErrorBoundary>
+          )
+          : id === 'podcasts' ? (
+            <ErrorBoundary name="Podcasts">
+              <Podcasts openPlayer={() => { scrollTabToTop('player'); selectTab('player'); }} />
             </ErrorBoundary>
           )
           : id === 'quran'
@@ -713,7 +722,7 @@ export default function App() {
               обратно TabPager гасит и проявляет её вместе с лентой по
               `data-tab-chrome` (список вкладок, где она видна). */}
           <div
-            data-tab-chrome="quran azkar"
+            data-tab-chrome="quran podcasts azkar"
             data-chrome-off={tab === 'player' ? '' : undefined}
             style={{ display: 'contents' }}
           >

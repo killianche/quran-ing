@@ -1,3 +1,4 @@
+import { usePodcast, togglePodcast, stopPodcast, stepPodcast } from '../lib/podcastPlayer';
 /**
  * MiniPlayer — капсула звучащей суры внизу экрана.
  *
@@ -61,13 +62,15 @@ export function MiniPlayer({ onOpen, placement = 'tabs', hidden = false }: {
   hidden?: boolean;
 }) {
   const { currentSurah, currentAyah, audioState, ayahRepeat, reciter } = useAudioState();
+  const pod = usePodcast();
+  const lesson = pod.course?.lessons[pod.index];
   const repeatBadge = ayahRepeatBadge(ayahRepeat);
   const audio = useAudioActions();
 
   // Капсула перекрывает низ экрана, а её высота известна только ей. Чтобы
   // последняя строка списка не пряталась под ней, она объявляет занятое
   // место переменной, а экраны добавляют его к своему отступу.
-  const visible = Boolean(currentSurah) && audioState !== 'idle';
+  const visible = !!lesson || (Boolean(currentSurah) && audioState !== 'idle');
   useEffect(() => {
     const root = document.documentElement;
     if (visible) root.style.setProperty('--mini-player-space', `${HEIGHT + GAP}px`);
@@ -92,13 +95,13 @@ export function MiniPlayer({ onOpen, placement = 'tabs', hidden = false }: {
     if (dy < -SWIPE_OPEN && Math.abs(dy) > Math.abs(dx) * 1.5) onOpen();
   };
 
-  if (!visible || !currentSurah) return null;
-  const meta = SURAH_BY_NUMBER[currentSurah];
-  const playing = audioState === 'playing';
-  const loading = audioState === 'loading';
+  if (!visible) return null;
+  const meta = currentSurah ? SURAH_BY_NUMBER[currentSurah] : undefined;
+  const playing = lesson ? pod.playing : audioState === 'playing';
+  const loading = lesson ? pod.loading : audioState === 'loading';
   // Чтец без границ аятов: номер аята неизвестен, а соседние кнопки —
   // перемотка на 10 секунд (её делают те же `prev`/`next`).
-  const timeline = usesTimelineSeek(reciter);
+  const timeline = !lesson && usesTimelineSeek(reciter);
   const total = meta?.ayahs ?? 0;
 
   return (
@@ -136,13 +139,13 @@ export function MiniPlayer({ onOpen, placement = 'tabs', hidden = false }: {
     >
       <button
         onClick={onOpen}
-        aria-label={`Открыть плеер: ${meta?.transliteration ?? currentSurah}`}
+        aria-label={`Открыть плеер: ${lesson?.title ?? meta?.transliteration ?? currentSurah}`}
         style={{
           flex: 1, minWidth: 0,
           alignSelf: 'stretch',
           display: 'flex', alignItems: 'center', gap: '10px',
           background: 'transparent', border: 'none', padding: 0,
-          cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left',
+          cursor: 'pointer', fontFamily: lesson ? "'Inh Marks',Inter,'Inter Ingush',sans-serif" : 'inherit', textAlign: 'left',
           WebkitTapHighlightColor: 'transparent',
         }}
       >
@@ -178,7 +181,7 @@ export function MiniPlayer({ onOpen, placement = 'tabs', hidden = false }: {
             color: 'var(--text-primary)',
             whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
           }}>
-            {meta?.transliteration ?? `Сура ${currentSurah}`}
+            {lesson?.title ?? meta?.transliteration ?? `Сура ${currentSurah}`}
           </span>
           {/* Аят впереди чтеца: он меняется всё время чтения, а чтец —
               раз в месяц. При нехватке ширины обрезается именно имя. */}
@@ -194,7 +197,7 @@ export function MiniPlayer({ onOpen, placement = 'tabs', hidden = false }: {
               ? 'Загрузка…'
               // Повтор аята — сразу после номера: в капсуле нет его кнопки,
               // а без пометки «аят не сменяется» выглядело бы зависанием.
-              : `${currentAyah && !timeline ? `Аят ${currentAyah} · ` : ''}${
+              : pod.course ? pod.course.title : `${currentAyah && !timeline ? `Аят ${currentAyah} · ` : ''}${
                 !timeline && repeatBadge ? `${repeatBadge} · ` : ''
               }${reciterShortLabel(reciter)}`}
           </span>
@@ -202,8 +205,9 @@ export function MiniPlayer({ onOpen, placement = 'tabs', hidden = false }: {
       </button>
 
       <button
-        onClick={() => audio.prev()}
-        aria-label={timeline ? 'Назад на 10 секунд' : 'Предыдущий аят'}
+        disabled={!!lesson && pod.index===0}
+        onClick={() => lesson ? stepPodcast(-1) : audio.prev()}
+        aria-label={timeline ? 'Назад на 10 секунд' : lesson ? 'Предыдущий урок' : 'Предыдущий аят'}
         className="icon-btn player-press"
         style={{ flexShrink: 0, width: '42px', height: '48px', color: 'var(--text-primary)' }}
       >
@@ -216,7 +220,8 @@ export function MiniPlayer({ onOpen, placement = 'tabs', hidden = false }: {
           // Во время загрузки кнопка не работает: повторный тап запускал бы
           // воспроизведение заново поверх ещё не начавшегося.
           if (loading) return;
-          if (playing) audio.pause();
+          if (lesson) togglePodcast();
+          else if (playing) audio.pause();
           // Продолжаем с места паузы: `resume` отпускает тот же элемент, а
           // не начинает аят заново.
           else audio.resume();
@@ -234,8 +239,9 @@ export function MiniPlayer({ onOpen, placement = 'tabs', hidden = false }: {
       </button>
 
       <button
-        onClick={() => audio.next()}
-        aria-label={timeline ? 'Вперёд на 10 секунд' : 'Следующий аят'}
+        disabled={!!pod.course && pod.index+1===pod.course.lessons.length}
+        onClick={() => lesson ? stepPodcast(1) : audio.next()}
+        aria-label={timeline ? 'Вперёд на 10 секунд' : lesson ? 'Следующий урок' : 'Следующий аят'}
         className="icon-btn player-press"
         style={{ flexShrink: 0, width: '42px', height: '48px', color: 'var(--text-primary)' }}
       >
@@ -243,9 +249,9 @@ export function MiniPlayer({ onOpen, placement = 'tabs', hidden = false }: {
       </button>
 
       <button
-        onClick={() => audio.stopAll()}
-        aria-label="Остановить чтение"
-        title="Остановить чтение"
+        onClick={() => lesson ? stopPodcast() : audio.stopAll()}
+        aria-label={lesson ? 'Закрыть урок' : 'Остановить чтение'}
+        title={lesson ? 'Закрыть урок' : 'Остановить чтение'}
         className="icon-btn player-press"
         // Отодвинута от «вперёд»: промах по этой кнопке стоит дороже прочих
         // (звук выключается совсем). Цвет secondary, а не tertiary — тот не
@@ -259,7 +265,7 @@ export function MiniPlayer({ onOpen, placement = 'tabs', hidden = false }: {
         <Close size={ICON_SIZE.sm} />
       </button>
 
-      {timeline
+      {lesson ? <ProgressLine fraction={pod.duration ? pod.time/pod.duration : 0} /> : timeline
         ? <TimelineProgress />
         : <ProgressLine fraction={total > 0 && currentAyah ? currentAyah / total : 0} />}
     </div>

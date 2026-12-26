@@ -1,0 +1,253 @@
+import { source, restoreFiles } from './podcastFiles';
+import { useSyncExternalStore } from 'react';
+import { podcasts } from '../content/podcasts';
+import { keyFor, position, type Journal, type Podcast } from './podcastModel';
+import {
+  clearMediaSessionMetadata,
+  setMediaSessionMetadata,
+  setMediaSessionPlaybackState,
+  setMediaSessionPosition,
+} from './mediaSession';
+
+interface Saved {
+  log: Journal;
+  recent: Record<string, string>;
+  active: string | null;
+  speed: number;
+}
+const storage = 'podcasts.v1';
+function load(): Saved {
+  try {
+    const data = JSON.parse(localStorage.getItem(storage) || 'null');
+    if (data?.log && data?.recent && data.speed >= 0.5 && data.speed <= 2) return data;
+  } catch {
+    /* Private mode or an interrupted write. */
+  }
+  return { log: {}, recent: {}, active: null, speed: 1 };
+}
+void restoreFiles(podcasts.flatMap((p) => p.lessons)).catch(() => {
+  /* Streaming remains available. */
+});
+const saved = load();
+const restored = podcasts.find((p) => p.lessons.some((l) => keyFor(p, l) === saved.active));
+const initialIndex = restored?.lessons.findIndex((l) => keyFor(restored, l) === saved.active) ?? 0;
+const initial = restored?.lessons[initialIndex];
+let state = {
+  course: restored as Podcast | undefined,
+  index: initialIndex,
+  duration: initial?.seconds ?? 0,
+  time: position(saved.log[saved.active || ''], initial?.seconds ?? 0),
+  playing: false,
+  loading: false,
+  error: '',
+  speed: saved.speed,
+  sleepUntil: 0,
+  revision: 0,
+};
+const listeners = new Set<() => void>();
+function subscribe(fn: () => void) {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+function update(patch: Partial<typeof state>) {
+  state = { ...state, ...patch };
+  listeners.forEach((fn) => fn());
+}
+export function useJournalRevision() {
+  return useSyncExternalStore(subscribe, () => state.revision);
+}
+export function usePodcast() {
+  return useSyncExternalStore(subscribe, () => state);
+}
+export function usePodcastActive() {
+  return useSyncExternalStore(subscribe, () => !!state.course);
+}
+export const journal = saved.log;
+export const recent = saved.recent;
+let element: HTMLAudioElement | undefined;
+let timer: ReturnType<typeof setTimeout> | undefined;
+let lastSaved = 0;
+function save(done = false) {
+  const p = state.course;
+  saved.speed = state.speed;
+  if (p) {
+    const key = keyFor(p, p.lessons[state.index]);
+    saved.active = key;
+    recent[p.id] = key;
+    journal[key] = { ...journal[key], seconds: state.time, done: done || !!journal[key]?.done };
+  } else saved.active = null;
+  lastSaved = Date.now();
+  try {
+    localStorage.setItem(storage, JSON.stringify(saved));
+  } catch {
+    /* Playback stays available. */
+  }
+}
+function release() {
+  const old = element;
+  element = undefined;
+  if (!old) return;
+  old.pause();
+  old.removeAttribute('src');
+  old.load();
+}
+export function stopPodcast() {
+  if (!state.course) return;
+  save();
+  release();
+  clearTimeout(timer);
+  clearMediaSessionMetadata();
+  setMediaSessionPlaybackState('none');
+  update({ course: undefined, playing: false, loading: false, error: '', sleepUntil: 0 });
+  save();
+}
+export function pausePodcast() {
+  if (!state.course) return;
+  if (element?.readyState) update({ time: element.currentTime });
+  element?.pause();
+  update({ playing: false, loading: false });
+  setMediaSessionPlaybackState('paused');
+  save();
+}
+function fail(a: HTMLAudioElement) {
+  if (a !== element) return;
+  pausePodcast();
+  release();
+  update({ error: 'Не удалось воспроизвести урок. Проверьте подключение и повторите.' });
+}
+export function playLesson(course: Podcast, index: number, start?: number) {
+  const lesson = course.lessons[index];
+  if (!lesson) return;
+  if (state.course) save();
+  release();
+  window.dispatchEvent(new Event('podcast-start'));
+  const seconds = start ?? position(journal[keyFor(course, lesson)], lesson.seconds);
+  update({
+    course,
+    index,
+    time: seconds,
+    duration: lesson.seconds,
+    playing: false,
+    loading: true,
+    error: '',
+  });
+  save();
+  const a = new Audio();
+  element = a;
+  const current = () => a === element;
+  a.onloadedmetadata = () => {
+    if (!current()) return;
+    if (Number.isFinite(a.duration) && a.duration > 0) update({ duration: a.duration });
+    if (state.time > 0) a.currentTime = Math.min(state.time, state.duration);
+    a.playbackRate = state.speed;
+  };
+  a.onplaying = () => {
+    if (!current()) return;
+    update({ playing: true, loading: false });
+    setMediaSessionPlaybackState('playing');
+  };
+  a.onpause = () => {
+    if (current() && !a.ended && a.paused) pausePodcast();
+  };
+  a.onseeked = () => {
+    if (current() && a.paused) update({ loading: false });
+  };
+  a.onwaiting = () => {
+    if (current() && !a.paused) update({ loading: true });
+  };
+  a.ontimeupdate = () => {
+    if (!current() || !a.readyState) return;
+    if (state.sleepUntil && Date.now() >= state.sleepUntil) {
+      sleep(0);
+      pausePodcast();
+    }
+    update({ time: a.currentTime });
+    if (Date.now() - lastSaved > 4000) {
+      save();
+      setMediaSessionPosition(state.time, state.duration, state.speed);
+    }
+  };
+  a.onended = () => {
+    if (!current()) return;
+    update({ playing: false, loading: false, time: state.duration });
+    save(true);
+    update({ revision: state.revision + 1 });
+    setMediaSessionPlaybackState('paused');
+  };
+  a.onerror = () => fail(a);
+  a.src = source(lesson);
+  a.defaultPlaybackRate = a.playbackRate = state.speed;
+  setMediaSessionMetadata({
+    title: lesson.title,
+    artist: lesson.author,
+    album: course.title,
+    artworkUrl: new URL(course.cover, location.href).href,
+  });
+  void a.play().catch((err) => {
+    if (err.name !== 'AbortError') fail(a);
+  });
+}
+export function resumePodcast() {
+  const a = element;
+  if (!state.course) return;
+  if (!a || a.ended) {
+    playLesson(state.course, state.index, state.time >= state.duration ? 0 : state.time);
+    return;
+  }
+  void a.play().catch((err) => {
+    if (err.name !== 'AbortError') fail(a);
+  });
+}
+export function togglePodcast() {
+  if (state.playing || state.loading) pausePodcast();
+  else resumePodcast();
+}
+export function stepPodcast(delta: number) {
+  if (state.course) playLesson(state.course, state.index + delta);
+}
+export function seekPodcast(seconds: number) {
+  if (!state.course || !Number.isFinite(seconds)) return;
+  const time = Math.min(state.duration, Math.max(0, seconds));
+  if (element?.readyState) element.currentTime = time;
+  update({ time });
+  save();
+  setMediaSessionPosition(time, state.duration, state.speed);
+}
+export function skipPodcast(delta: number) {
+  seekPodcast(state.time + delta);
+}
+export function changeSpeed(speed: number) {
+  if (element) element.playbackRate = speed;
+  update({ speed });
+  save();
+}
+export function sleep(minutes: number) {
+  clearTimeout(timer);
+  update({ sleepUntil: minutes ? Date.now() + minutes * 60000 : 0 });
+  if (minutes)
+    timer = setTimeout(() => {
+      sleep(0);
+      pausePodcast();
+    }, minutes * 60000);
+}
+export function markPodcast() {
+  if (!state.course) return;
+  const entry = journal[keyFor(state.course, state.course.lessons[state.index])];
+  entry.bookmark = entry.bookmark === undefined ? state.time : undefined;
+  save();
+  update({ revision: state.revision + 1 });
+}
+window.addEventListener('podcast-reset', () => {
+  stopPodcast();
+  Object.keys(journal).forEach((key) => delete journal[key]);
+  Object.keys(recent).forEach((key) => delete recent[key]);
+  update({ speed: 1, revision: state.revision + 1 });
+});
+window.addEventListener('pagehide', () => {
+  if (state.course) save();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state.course) save();
+});

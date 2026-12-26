@@ -69,6 +69,7 @@ const NATIVE_TABS: { id: TabId; title: string; systemImage: string }[] = [
   // символ на вкладку, без отдельного для выбранной, поэтому залитый.
   { id: 'player', title: 'Плеер', systemImage: 'play.circle.fill' },
   { id: 'quran', title: 'Коран', systemImage: 'book.fill' },
+  { id: 'podcasts', title: 'Подкасты', systemImage: 'mic.fill' },
   { id: 'azkar', title: 'Азкары', systemImage: 'moon.fill' },
 ];
 

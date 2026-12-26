@@ -1,0 +1,592 @@
+import { useState, useRef, useEffect, type ReactNode } from 'react';
+import { podcasts } from '../content/podcasts';
+import {
+  durationGroup,
+  keyFor,
+  normalize,
+  summary,
+  timeLabel,
+  type Podcast,
+  type Lesson,
+} from '../lib/podcastModel';
+import { useFiles, offline, downloadLesson, removeFile } from '../lib/podcastFiles';
+import {
+  useJournalRevision,
+  usePodcast,
+  journal,
+  recent,
+  playLesson,
+  togglePodcast,
+  skipPodcast,
+  stepPodcast,
+  seekPodcast,
+  stopPodcast,
+  changeSpeed,
+  markPodcast,
+  sleep,
+} from '../lib/podcastPlayer';
+import {
+  Bookmark,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Close,
+  Download,
+  ListBullet,
+  More,
+  Pause,
+  Play,
+  Search,
+  SkipBack,
+  SkipForward,
+} from '../components/icons';
+import { scrollTabToTop } from '../components/TabPager';
+import '../styles/podcasts.css';
+
+function Button({
+  label,
+  action,
+  children,
+  disabled,
+  kind = '',
+}: {
+  label: string;
+  action: () => void;
+  children: ReactNode;
+  disabled?: boolean;
+  kind?: string;
+}) {
+  return (
+    <button
+      type="button"
+      className={'pod-icon ' + kind}
+      aria-label={label}
+      onClick={action}
+      disabled={disabled}
+    >
+      {children}
+    </button>
+  );
+}
+function Sheet({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const node = ref.current!;
+    node.showModal();
+    return () => node.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-label={title}
+      className="pod-sheet"
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === ref.current) close();
+      }}
+    >
+      <div>
+        <header>
+          <h2>{title}</h2>
+          <Button label="Закрыть" action={close}>
+            <Close size={22} />
+          </Button>
+        </header>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
+  const [selected, select] = useState<Podcast>();
+  const [query, search] = useState('');
+  const [showSearch, toggleSearch] = useState(false);
+  const [author, setAuthor] = useState('');
+  const [length, setLength] = useState('');
+  const [topic, setTopic] = useState('');
+  const [files, setFiles] = useState(false);
+  useFiles();
+
+  function show(p?: Podcast) {
+    select(p);
+    scrollTabToTop('podcasts');
+  }
+  useJournalRevision();
+  if (selected) return <Course course={selected} back={() => show()} openPlayer={openPlayer} />;
+  function matches(p: Podcast, l: Lesson) {
+    return (
+      (!topic || p.topic === topic) &&
+      (!author || l.author === author) &&
+      (!length || durationGroup(l.seconds) === length) &&
+      (!files || offline(l)) &&
+      [p.title, p.topic, l.title, l.author, l.narrator || ''].some((s) =>
+        normalize(s).includes(normalize(query)),
+      )
+    );
+  }
+  const visible = podcasts.filter((p) => p.lessons.some((l) => matches(p, l)));
+  return (
+    <div className="pod pod-library">
+      <header>
+        <h1>{files ? 'Загрузки' : 'Подкасты'}</h1>
+        <Button label={files ? 'Все подкасты' : 'Загрузки'} action={() => setFiles(!files)}>
+          {files ? <Close /> : <Download size={24} />}
+        </Button>
+        <Button
+          label="Поиск"
+          action={() => {
+            toggleSearch(!showSearch);
+            search('');
+          }}
+        >
+          <Search size={24} />
+        </Button>
+      </header>
+      {showSearch && (
+        <input
+          type="search"
+          autoFocus
+          aria-label="Поиск подкастов"
+          placeholder="Подкаст, автор или урок"
+          value={query}
+          onChange={(e) => search(e.target.value)}
+        />
+      )}
+      <div className="pod-filters">
+        {(['topic', 'author'] as const).map((key) => {
+          const first = key === 'topic';
+          const title = first ? 'Все темы' : 'Все авторы';
+          return (
+            <select
+              key={key}
+              aria-label={title}
+              value={first ? topic : author}
+              onChange={(e) => (first ? setTopic : setAuthor)(e.target.value)}
+            >
+              <option value="">{title}</option>
+              {Array.from(new Set(podcasts.flatMap((p) => p.lessons.map((l) => l[key])))).map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          );
+        })}
+        <select aria-label="Длительность" value={length} onChange={(e) => setLength(e.target.value)}>
+          <option value="">Длительность</option>
+          <option value="short">До 5 мин</option>
+          <option value="medium">5–20 мин</option>
+          <option value="long">Более 20 мин</option>
+        </select>
+      </div>
+      {visible.map((p) => {
+        const { count } = summary(p, journal, recent[p.id]);
+        return (
+          <div key={p.id}>
+            <button className="pod-row" onClick={() => show(p)}>
+              <img src={p.cover} alt="" />
+              <span>
+                <strong>{p.title}</strong>
+                <small>{p.author}</small>
+                <span className="pod-stat">
+                  <progress value={count} max={p.lessons.length} aria-label="Завершено" />
+                  {count} из {p.lessons.length}
+                </span>
+              </span>
+              <ChevronRight size={19} />
+            </button>
+            {(files || length || author || normalize(query)) &&
+              p.lessons.map(
+                (l, index) =>
+                  matches(p, l) && (
+                    <button
+                      key={l.id}
+                      className="pod-result"
+                      onClick={() => {
+                        playLesson(p, index);
+                        openPlayer();
+                      }}
+                    >
+                      <Play />
+                      <span>
+                        {l.title}
+                        <small>
+                          {l.author} · {timeLabel(Math.round(l.seconds))}
+                        </small>
+                      </span>
+                    </button>
+                  ),
+              )}
+          </div>
+        );
+      })}
+      {!visible.length && (
+        <p className="pod-note">
+          {files
+            ? 'Здесь появятся скачанные уроки.'
+            : podcasts.length
+              ? 'Ничего не найдено'
+              : 'Скоро здесь появятся аудиоуроки на ингушском языке.'}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Course({
+  course: p,
+  back,
+  openPlayer,
+}: {
+  course: Podcast;
+  back: () => void;
+  openPlayer: () => void;
+}) {
+  const s = usePodcast();
+  useFiles();
+  const [manage, setManage] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const { index } = summary(p, journal, recent[p.id]);
+  const current = s.course === p ? s.index : index;
+  function play(i: number) {
+    if (s.course === p && s.index === i && !s.playing && !s.loading) togglePodcast();
+    else if (s.course !== p || s.index !== i) playLesson(p, i);
+    openPlayer();
+  }
+  async function store(list: Lesson[], remove = false) {
+    setBusy(true);
+    setMessage('');
+    try {
+      for (const l of list) await (remove ? removeFile(l) : downloadLesson(l));
+    } catch {
+      setMessage('Не удалось изменить загрузки. Проверьте интернет и свободное место.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  const active = s.course === p && (s.playing || s.loading);
+  const all = p.lessons.every(offline);
+  return (
+    <div className="pod pod-course">
+      <div
+        className="pod-banner"
+        style={{ backgroundImage: 'linear-gradient(#0007,transparent 37%,#070710e8),url("' + p.cover + '")' }}
+      >
+        <header>
+          <Button label="К подкастам" action={back}>
+            <ChevronLeft size={26} />
+          </Button>
+          <Button label="Управление загрузками" action={() => setManage(true)}>
+            <More size={24} />
+          </Button>
+        </header>
+        <div>
+          <div>
+            <h1>{p.title}</h1>
+            {p.author}
+          </div>
+          <Button
+            kind="pod-main"
+            label={active ? 'Пауза' : 'Слушать подкаст'}
+            action={() => (active ? togglePodcast() : play(current))}
+          >
+            {active ? <Pause size={27} /> : <Play size={27} />}
+          </Button>
+        </div>
+      </div>
+      <header>
+        <h2>
+          Уроки <small>{p.lessons.length}</small>
+        </h2>
+        <Button label={all ? 'Доступно без интернета' : 'Скачать все'} action={() => setManage(true)}>
+          {all ? <Check /> : <Download />}
+        </Button>
+      </header>
+      {p.lessons.map((l, i) => {
+        const key = keyFor(p, l),
+          entry = journal[key];
+        const now = s.course === p && s.index === i;
+        const highlight = now || (recent[p.id] === key && !entry?.done);
+        const sec = now ? s.time : entry?.seconds || 0,
+          duration = now ? s.duration : l.seconds;
+        return (
+          <button
+            key={key}
+            className={'pod-lesson' + (highlight ? ' current' : '')}
+            onClick={() => (now && active ? togglePodcast() : play(i))}
+          >
+            <span>{i + 1}</span>
+            <span>
+              <strong>{l.title}</strong>
+              {p.author !== l.author && <small>{l.author}</small>}
+              {highlight ? (
+                <>
+                  <progress aria-label="Прослушано" value={sec} max={duration} />
+                  <small>
+                    {timeLabel(sec)}
+                    <span>{timeLabel(Math.round(duration))}</span>
+                  </small>
+                </>
+              ) : (
+                <small>
+                  {timeLabel(Math.round(duration))} {entry?.done && <Check size={16} />}
+                </small>
+              )}
+            </span>
+            <span className="pod-round">{now && active ? <Pause size={17} /> : <Play size={17} />}</span>
+          </button>
+        );
+      })}
+      {manage && (
+        <Sheet title="Загрузки" close={() => setManage(false)}>
+          {!all && (
+            <button disabled={busy} onClick={() => store(p.lessons)}>
+              Скачать все ·{' '}
+              {Math.ceil(p.lessons.reduce((sum, l) => sum + (offline(l) ? 0 : l.bytes), 0) / 1e6)} МБ
+            </button>
+          )}
+          {busy && <p role="status">Загрузка…</p>}
+          {message && <p role="alert">{message}</p>}
+          {p.lessons.map((l) => (
+            <button
+              key={l.id}
+              disabled={
+                busy || l.src.startsWith('/') || (offline(l) && s.course === p && p.lessons[s.index] === l)
+              }
+              onClick={() => store([l], offline(l))}
+            >
+              {l.title} · {l.src.startsWith('/') ? 'На устройстве' : offline(l) ? 'Удалить' : 'Скачать'}
+            </button>
+          ))}
+        </Sheet>
+      )}
+    </div>
+  );
+}
+
+function Jump({ seconds }: { seconds: number }) {
+  return (
+    <Button
+      kind="pod-jump"
+      label={(seconds < 0 ? 'Назад на ' : 'Вперёд на ') + Math.abs(seconds) + ' секунд'}
+      action={() => skipPodcast(seconds)}
+    >
+      <svg
+        width="37"
+        height="37"
+        viewBox="0 0 36 36"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path
+          transform={seconds < 0 ? 'translate(36 0) scale(-1 1)' : undefined}
+          d="M18 5a14 14 0 1 0 10 4M14 1l4 4-4 4"
+        />
+      </svg>
+      <b>{Math.abs(seconds)}</b>
+    </Button>
+  );
+}
+export function LessonPlayer() {
+  const s = usePodcast();
+  const [menu, setMenu] = useState('');
+  const [notice, setNotice] = useState('');
+  const p = s.course;
+  if (!p) return null;
+  const l = p.lessons[s.index],
+    next = p.lessons[s.index + 1];
+  const bookmark = journal[keyFor(p, l)]?.bookmark;
+  const playing = s.playing || s.loading;
+  const close = () => setMenu('');
+  async function share() {
+    const text = [p?.title, l.author, l.title, timeLabel(s.time), l.source].join(' · ').replace(/ · $/, '');
+    try {
+      if (navigator.share) await navigator.share({ text });
+      else {
+        await navigator.clipboard.writeText(text);
+        setNotice('Скопировано');
+      }
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') setNotice(text);
+    }
+  }
+  return (
+    <div className="pod pod-playing">
+      <header>
+        <div>
+          <b>{p.title}</b>
+          <small>
+            Урок {s.index + 1} из {p.lessons.length}
+          </small>
+        </div>
+        <Button label="Меню плеера" action={() => setMenu('Плеер')}>
+          <More size={26} />
+        </Button>
+      </header>
+      <img className="pod-poster" src={p.cover} alt="" />
+      <div className="pod-info">
+        <div>
+          <h1>{l.title}</h1>
+          <small>{l.author}</small>
+          {l.narrator && <small>Озвучка · {l.narrator}</small>}
+        </div>
+        <Button
+          label={bookmark === undefined ? 'Добавить закладку' : 'Открыть закладку'}
+          action={() => (bookmark === undefined ? markPodcast() : setMenu('Закладка'))}
+        >
+          <Bookmark isFilled={bookmark !== undefined} size={28} />
+        </Button>
+      </div>
+      <input
+        type="range"
+        aria-label="Позиция урока"
+        aria-valuetext={timeLabel(s.time)}
+        min={0}
+        max={s.duration}
+        step={0.1}
+        value={s.time}
+        onChange={(e) => seekPodcast(Number(e.target.value))}
+      />
+      <div className="pod-time">
+        <span>{timeLabel(s.time)}</span>
+        <span>{s.loading ? 'Загрузка…' : ''}</span>
+        <span>−{timeLabel(s.duration - s.time)}</span>
+      </div>
+      {s.error && <div role="alert">{s.error}</div>}
+      <div className="pod-controls">
+        <Button label="Предыдущий урок" disabled={!s.index} action={() => stepPodcast(-1)}>
+          <SkipBack size={26} />
+        </Button>
+        <Jump seconds={-15} />
+        <Button kind="pod-main" label={playing ? 'Пауза' : 'Продолжить'} action={togglePodcast}>
+          {playing ? <Pause size={36} /> : <Play size={36} />}
+        </Button>
+        <Jump seconds={30} />
+        <Button label="Следующий урок" disabled={!next} action={() => stepPodcast(1)}>
+          <SkipForward size={26} />
+        </Button>
+      </div>
+      <div className="pod-controls secondary">
+        <Button label="Скорость" action={() => setMenu('Скорость')}>
+          <b>{s.speed.toLocaleString('ru', { minimumFractionDigits: 1 })}×</b>
+        </Button>
+        <Button label="Таймер" kind={s.sleepUntil ? 'timed' : ''} action={() => setMenu('Таймер')}>
+          {s.sleepUntil ? (
+            Math.max(1, Math.ceil((s.sleepUntil - Date.now()) / 60000)) + ' м'
+          ) : (
+            <Clock size={26} />
+          )}
+        </Button>
+        <Button label="Список уроков" action={() => setMenu('Уроки')}>
+          <ListBullet size={27} />
+        </Button>
+        <Button label="Поделиться" action={share}>
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 15V2m-4 4 4-4 4 4M7 10H4v11h16V10h-3" />
+          </svg>
+        </Button>
+      </div>
+      {notice && (
+        <button className="pod-note" onClick={() => setNotice('')}>
+          {notice} ×
+        </button>
+      )}
+      {next && (
+        <button className="pod-next" onClick={() => stepPodcast(1)}>
+          <ListBullet size={24} />
+          <span>
+            <small>Далее · Урок {s.index + 2}</small>
+            <b>{next.title}</b>
+          </span>
+          <ChevronRight />
+        </button>
+      )}
+      {menu && (
+        <Sheet title={menu} close={close}>
+          {menu === 'Плеер' && (
+            <>
+              <button onClick={() => setMenu('Уроки')}>Все уроки</button>
+              <button
+                onClick={() => {
+                  close();
+                  stopPodcast();
+                }}
+              >
+                Закрыть подкаст и вернуться к Корану
+              </button>
+            </>
+          )}
+          {menu === 'Уроки' &&
+            p.lessons.map((item, i) => (
+              <button
+                key={item.id}
+                onClick={() => {
+                  close();
+                  if (s.index !== i) playLesson(p, i);
+                }}
+              >
+                {i + 1}. {item.title} {i === s.index ? '•' : ''}
+              </button>
+            ))}
+          {menu === 'Скорость' &&
+            [0.75, 1, 1.25, 1.5, 1.75, 2].map((v) => (
+              <button
+                key={v}
+                onClick={() => {
+                  changeSpeed(v);
+                  close();
+                }}
+              >
+                {v}× {s.speed === v ? '✓' : ''}
+              </button>
+            ))}
+          {menu === 'Таймер' &&
+            [10, 15, 30, 45, 60, 0].map((v) => (
+              <button
+                key={v}
+                onClick={() => {
+                  sleep(v);
+                  close();
+                }}
+              >
+                {v ? v + ' мин' : 'Выключить'}
+              </button>
+            ))}
+          {menu === 'Закладка' && bookmark !== undefined && (
+            <>
+              <button
+                onClick={() => {
+                  seekPodcast(bookmark);
+                  close();
+                }}
+              >
+                Перейти к {timeLabel(bookmark)}
+              </button>
+              <button
+                onClick={() => {
+                  markPodcast();
+                  close();
+                }}
+              >
+                Удалить закладку
+              </button>
+            </>
+          )}
+        </Sheet>
+      )}
+    </div>
+  );
+}

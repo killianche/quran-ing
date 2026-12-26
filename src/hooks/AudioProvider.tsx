@@ -1,3 +1,4 @@
+import { usePodcastActive, stopPodcast, pausePodcast, resumePodcast, stepPodcast, seekPodcast, skipPodcast } from '../lib/podcastPlayer';
 /**
  * AudioProvider — одно звучание на всё приложение.
  *
@@ -253,8 +254,22 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   // У чтеца без границ аятов на замке перемотка по времени, как у
   // музыкального плеера: «±10 с» и ползунок. Перепривязка — по смене этого
   // признака, а не каждого чтеца.
+  const podcastActive = usePodcastActive();
+  useEffect(() => {
+    const interrupt = () => live.current.stopAll();
+    window.addEventListener('podcast-start', interrupt);
+    return () => window.removeEventListener('podcast-start', interrupt);
+  }, []);
   const timeline = usesTimelineSeek(reciter);
   useEffect(() => {
+    if (podcastActive) {
+      bindMediaSessionHandlers({
+        onPlay: resumePodcast, onPause: pausePodcast,
+        onNext: () => stepPodcast(1), onPrev: () => stepPodcast(-1),
+        onSeekTo: seekPodcast, onSeekBackward: () => skipPodcast(-15), onSeekForward: () => skipPodcast(30),
+      });
+      return;
+    }
     const step = TIMELINE_SEEK_STEP_SECONDS;
     bindMediaSessionHandlers({
       // Продолжаем с места паузы, а не с начала аята: это делает `resume`.
@@ -271,7 +286,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
           onNext: () => live.current.next(),
         }),
     });
-  }, [timeline]);
+  }, [timeline, podcastActive]);
 
   const setReciter = useCallback((id: ReciterId) => {
     setReciterState(id);
@@ -279,15 +294,15 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const actions = useMemo<AudioActions>(() => ({
-    handlePlay: (surah, ayah, lastAyah, startAt) => live.current.handlePlay(surah, ayah, lastAyah, startAt),
-    playFrom: (surah, from, last, mode, startAt) => live.current.playFrom(surah, from, last, mode, startAt),
-    playSurah: (surah, ayahCount) => live.current.playFrom(surah, 1, ayahCount, 'surah'),
+    handlePlay: (surah, ayah, lastAyah, startAt) => { stopPodcast(); live.current.handlePlay(surah, ayah, lastAyah, startAt); },
+    playFrom: (surah, from, last, mode, startAt) => { stopPodcast(); live.current.playFrom(surah, from, last, mode, startAt); },
+    playSurah: (surah, ayahCount) => { stopPodcast(); live.current.playFrom(surah, 1, ayahCount, 'surah'); },
     next: () => live.current.next(),
     prev: () => live.current.prev(),
     seekTo: (seconds) => live.current.seekTo(seconds),
     seekBy: (delta) => live.current.seekBy(delta),
     pause: () => live.current.pause(),
-    resume: () => live.current.resume(),
+    resume: () => { stopPodcast(); live.current.resume(); },
     stopAll: () => live.current.stopAll(),
     cyclePlaybackRate: () => live.current.cyclePlaybackRate(),
     setAyahRepeat: (mode) => live.current.setAyahRepeat(mode),

@@ -1,0 +1,43 @@
+export interface Lesson {
+  id: string;
+  title: string;
+  seconds: number;
+  src: string;
+  author: string;
+  narrator?: string;
+  topic: string;
+  source: string;
+  bytes: number;
+}
+export interface Podcast {
+  id: string;
+  title: string;
+  author: string;
+  topic: string;
+  cover: string;
+  lessons: Lesson[];
+}
+export type RecordEntry = { seconds: number; done: boolean; bookmark?: number };
+export type Journal = Record<string, RecordEntry>;
+export const keyFor = (p: Pick<Podcast, 'id'>, l: Lesson) => p.id + '/' + l.id;
+export function position(entry: RecordEntry | undefined, duration: number) {
+  return entry && !entry.done && entry.seconds > 0 && entry.seconds < duration ? entry.seconds : 0;
+}
+export function summary(p: Pick<Podcast, 'id' | 'lessons'>, log: Journal, last: string | null) {
+  const keys = p.lessons.map((l) => keyFor(p, l));
+  const current = keys.findIndex((k) => k === last && !log[k]?.done);
+  const first = keys.findIndex((k) => !log[k]?.done);
+  return {
+    count: keys.filter((k) => log[k]?.done).length,
+    index: current >= 0 ? current : Math.max(first, 0),
+  };
+}
+export function timeLabel(seconds: number) {
+  const t = Math.max(0, Math.floor(seconds));
+  const pad = (x: number) => String(x).padStart(2, '0');
+  return (t >= 3600 ? Math.floor(t / 3600) + ':' : '') + pad(Math.floor(t / 60) % 60) + ':' + pad(t % 60);
+}
+export const normalize = (s: string) => s.trim().toLowerCase().replace(/[ӏi1]/g, 'ӏ');
+
+export const durationGroup = (seconds: number) =>
+  seconds < 300 ? 'short' : seconds <= 1200 ? 'medium' : 'long';
