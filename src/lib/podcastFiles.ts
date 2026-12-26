@@ -10,7 +10,7 @@ function open() {
     request.onerror = () => reject(request.error);
   }));
 }
-const sources = new Map<string, string>();
+const sources = new Set<string>();
 const listeners = new Set<() => void>();
 let version = 0;
 function notify() {
@@ -29,43 +29,48 @@ export function useFiles() {
 export function offline(l: Lesson) {
   return l.src.startsWith('/') || sources.has(l.src);
 }
-export function source(l: Lesson) {
-  return sources.get(l.src) ?? l.src;
-}
-
-async function load(src: string) {
+// Read only the selected recording. Loading the entire library on launch
+// would keep hundreds of megabytes allocated in the WebView.
+export async function readRecording(l: Lesson) {
   const db = await open();
-  const blob = await new Promise<Blob | undefined>((resolve, reject) => {
-    const req = db.transaction('audio').objectStore('audio').get(src);
+  const data = await new Promise<ArrayBuffer | Blob | undefined>((resolve, reject) => {
+    const req = db.transaction('audio').objectStore('audio').get(l.src);
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
-  if (blob && !sources.has(src)) {
-    sources.set(src, URL.createObjectURL(blob));
-    notify();
-  }
+  if (!data) throw new Error('Recording missing');
+  return new Blob([data], { type: 'audio/mp4' });
 }
 export async function restoreFiles(lessons: Lesson[]) {
-  for (const l of lessons) if (!offline(l)) await load(l.src);
+  const db = await open();
+  const keys = await new Promise<IDBValidKey[]>((resolve, reject) => {
+    const req = db.transaction('audio').objectStore('audio').getAllKeys();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  for (const lesson of lessons) if (keys.includes(lesson.src)) sources.add(lesson.src);
+  notify();
 }
 export async function downloadLesson(l: Lesson) {
   if (offline(l)) return;
   const res = await fetch(l.src);
   if (!res.ok || res.status === 206) throw new Error('Incomplete response');
-  const blob = await res.blob();
-  if (blob.size !== l.bytes || blob.type.includes('text/html')) throw new Error('Expected audio');
+  // WebKit can reject Blob writes to an ephemeral IndexedDB store.
+  const bytes = await res.arrayBuffer();
+  if (bytes.byteLength !== l.bytes || res.headers.get('content-type')?.includes('text/html'))
+    throw new Error('Expected audio');
   const db = await open();
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction('audio', 'readwrite');
     tx.oncomplete = () => resolve();
     tx.onabort = () => reject(tx.error);
-    tx.objectStore('audio').put(blob, l.src);
+    tx.objectStore('audio').put(bytes, l.src);
   });
-  await load(l.src);
+  sources.add(l.src);
+  notify();
 }
 export async function removeFile(l: Lesson) {
-  const url = sources.get(l.src);
-  if (!url) return;
+  if (!sources.has(l.src)) return;
   const db = await open();
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction('audio', 'readwrite');
@@ -73,7 +78,6 @@ export async function removeFile(l: Lesson) {
     tx.onabort = () => reject(tx.error);
     tx.objectStore('audio').delete(l.src);
   });
-  URL.revokeObjectURL(url);
   sources.delete(l.src);
   notify();
 }

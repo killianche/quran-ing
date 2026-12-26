@@ -1,4 +1,4 @@
-import { source, restoreFiles } from './podcastFiles';
+import { offline, readRecording, restoreFiles } from './podcastFiles';
 import { useSyncExternalStore } from 'react';
 import { podcasts } from '../content/podcasts';
 import { keyFor, position, type Journal, type Podcast } from './podcastModel';
@@ -90,6 +90,7 @@ function release() {
   element = undefined;
   if (!old) return;
   old.pause();
+  if (old.src.startsWith('blob:')) URL.revokeObjectURL(old.src);
   old.removeAttribute('src');
   old.load();
 }
@@ -177,22 +178,29 @@ export function playLesson(course: Podcast, index: number, start?: number) {
     setMediaSessionPlaybackState('paused');
   };
   a.onerror = () => fail(a);
-  a.src = source(lesson);
-  a.defaultPlaybackRate = a.playbackRate = state.speed;
+
   setMediaSessionMetadata({
     title: lesson.title,
     artist: lesson.author,
     album: course.title,
     artworkUrl: new URL(course.cover, location.href).href,
   });
-  void a.play().catch((err) => {
-    if (err.name !== 'AbortError') fail(a);
-  });
+  function startAudio(blob?: Blob) {
+    if (!current()) return;
+    a.src = blob ? URL.createObjectURL(blob) : lesson.src;
+    a.defaultPlaybackRate = a.playbackRate = state.speed;
+    if (!state.loading) return;
+    void a.play().catch((err) => {
+      if (err.name !== 'AbortError') fail(a);
+    });
+  }
+  if (offline(lesson)) void readRecording(lesson).then(startAudio, () => startAudio());
+  else startAudio();
 }
 export function resumePodcast() {
   const a = element;
   if (!state.course) return;
-  if (!a || a.ended) {
+  if (!a || !a.src || a.ended) {
     playLesson(state.course, state.index, state.time >= state.duration ? 0 : state.time);
     return;
   }
