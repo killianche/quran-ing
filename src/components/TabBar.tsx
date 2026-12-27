@@ -24,7 +24,7 @@
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
-import { Microphone, TabPlayer, TabQuran, TabAzkar } from './icons';
+import { Microphone, TabCalendar, TabPlayer, TabQuran, TabAzkar } from './icons';
 import { GLASS_BLUR } from '../lib/glass';
 import type { Theme } from '../hooks/useTheme';
 import {
@@ -49,8 +49,8 @@ import { getLiveTab, subscribeLiveTab } from '../lib/tabLive';
 /**
  * Разделы нижней панели.
  *
- * 🔴 Quran Ing, решение владельца 2026-10-04: внизу «Коран», «Подкасты» и
- * «Азкары». «Намаз» — кнопкой в шапке главной (экран `prayer` с «назад»),
+ * «Афиша» находится между «Подкастами» и «Азкарами».
+ * «Намаз» — кнопкой в шапке главной (экран `prayer` с «назад»),
  * раздела «Дуа» нет вовсе. (У an-Nur намаз возвращали вниз 08.09.2026 —
  * это история другого приложения, не повод возвращать вкладку здесь.)
  *
@@ -60,7 +60,7 @@ import { getLiveTab, subscribeLiveTab } from '../lib/tabLive';
  * на ней видна, и переключиться можно одним тапом. При запуске
  * по-прежнему открывается «Коран» (App, INITIAL_SCREEN).
  */
-export type TabId = 'player' | 'quran' | 'podcasts' | 'azkar';
+export type TabId = 'player' | 'quran' | 'podcasts' | 'afisha' | 'azkar';
 
 /** Размер глифа вкладки — ступень `--icon-tab` из общей шкалы.  В JSX
  *  он приходит числом (иконки принимают `size`), поэтому значение здесь
@@ -75,6 +75,7 @@ const TABS: { id: TabId; label: string; icon: (selected: boolean) => ReactNode }
   { id: 'player', label: 'Плеер', icon: selected => <TabPlayer size={TAB_ICON} isFilled={selected} /> },
   { id: 'quran', label: 'Коран', icon: selected => <TabQuran size={TAB_ICON} isFilled={selected} /> },
   { id: 'podcasts', label: 'Подкасты', icon: () => <Microphone size={TAB_ICON} /> },
+  { id: 'afisha', label: 'Афиша', icon: () => <TabCalendar size={TAB_ICON} /> },
   { id: 'azkar', label: 'Азкары', icon: selected => <TabAzkar size={TAB_ICON} isFilled={selected} /> },
 ];
 

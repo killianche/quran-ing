@@ -83,9 +83,7 @@ type Screen =
   | { name: 'surah'; number: number; initialAyah?: number }
   // Кибла ушла из вкладок: открывается с экрана намаза и имеет свою
   // запись в истории, поэтому системная «назад» возвращает к намазу.
-  // Намаз — отдельный экран по кнопке на главной (владелец 2026-10-04: в
-  // нижнем меню только «Коран» и «Азкары»), со своей записью в истории.
-  | { name: 'afisha' }
+  // Намаз — отдельный экран по кнопке на главной, со своей записью в истории.
   | { name: 'prayer' }
   | { name: 'qibla' }
   // Плеер — отдельный экран, а не лист поверх: слушают Коран иначе, чем
@@ -496,18 +494,6 @@ export default function App() {
     );
   }
 
-  if (screen.name === 'afisha') {
-    overlay = (
-      <Shell key="afisha" isCosmic={isCosmic} isDotted={isDotted} animateEnter={animateEnter} onEdgeBack={edgeBack} edgeBackPreview={backPreview}>
-        <Suspense fallback={<ScreenFallback />}>
-          <ErrorBoundary name="Афиша" onReset={goBack}>
-            <Afisha onBack={goBack} />
-          </ErrorBoundary>
-        </Suspense>
-      </Shell>
-    );
-  }
-
   if (screen.name === 'qibla') {
     overlay = (
       <Shell key="qibla" isCosmic={isCosmic} isDotted={isDotted} animateEnter={animateEnter} onEdgeBack={edgeBack} edgeBackPreview={backPreview}>
@@ -702,7 +688,12 @@ export default function App() {
           )
           : id === 'podcasts' ? (
             <ErrorBoundary name="Podcasts">
-              <Podcasts openAfisha={() => navigate({name:'afisha'})} openPlayer={() => { switchPlayer(true); selectTab('player'); }} />
+              <Podcasts openPlayer={() => { switchPlayer(true); selectTab('player'); }} />
+            </ErrorBoundary>
+          )
+          : id === 'afisha' ? (
+            <ErrorBoundary name="Afisha">
+              <Afisha active={isActive && !parked} />
             </ErrorBoundary>
           )
           : id === 'quran'
@@ -742,7 +733,7 @@ export default function App() {
               обратно TabPager гасит и проявляет её вместе с лентой по
               `data-tab-chrome` (список вкладок, где она видна). */}
           <div
-            data-tab-chrome="quran podcasts azkar"
+            data-tab-chrome="quran podcasts afisha azkar"
             data-chrome-off={tab === 'player' ? '' : undefined}
             style={{ display: 'contents' }}
           >

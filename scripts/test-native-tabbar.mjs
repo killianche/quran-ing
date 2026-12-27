@@ -61,7 +61,7 @@ async function fresh(setup) {
   return import(`${MODULE}?case=${instance}`);
 }
 
-const TABS_CALL = 'setTabs:"player=play.circle.fill,quran=book.fill,podcasts=mic.fill,azkar=moon.fill"';
+const TABS_CALL = 'setTabs:"player=play.circle.fill,quran=book.fill,podcasts=mic.fill,afisha=calendar,azkar=moon.fill"';
 
 // 1. iOS 26: системная панель, показ только после заставки.
 {
@@ -111,11 +111,13 @@ const TABS_CALL = 'setTabs:"player=play.circle.fill,quran=book.fill,podcasts=mic
   // Тап по системной панели доходит до обработчика.
   const taps = [];
   m.setNativeTabSelectHandler(id => taps.push(id));
+  __nativeMock.emit({ id: 'afisha' });
+  same('афиша доступна в системном меню', taps, ['afisha']);
   __nativeMock.emit({ id: 'azkar' });
-  same('тап по системной вкладке передан приложению', taps, ['azkar']);
+  same('тап по системной вкладке передан приложению', taps, ['afisha', 'azkar']);
   m.setNativeTabSelectHandler(null);
   __nativeMock.emit({ id: 'quran' });
-  same('без обработчика тап не падает и не доходит', taps, ['azkar']);
+  same('без обработчика тап не падает и не доходит', taps, ['afisha', 'azkar']);
 
   // Цвет выбранной вкладки по теме, без повторов.
   __nativeMock.calls.length = 0;

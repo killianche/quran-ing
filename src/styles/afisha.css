@@ -1,143 +1,509 @@
 .af {
-  --af-color: #762795;
-  --af-soft: #f4edf8;
-  --af-sub: #625d65;
-  width: min(100%, 510px);
-  margin: 0 auto;
-  min-height: 100dvh;
-  padding: 0 18px calc(30px + env(safe-area-inset-bottom));
-  box-sizing: border-box;
-  position: relative;
-  color: var(--ink);
+  --af-bg: var(--canvas-soft);
+  --af-surface: var(--surface);
+  --af-ink: var(--ink);
+  --af-body: var(--body);
+  --af-edge: var(--hairline);
+  --af-accent: #7130a2;
+  --af-soft: #f3eafa;
+  --af-caption: var(--ink);
+  --af-chrome: var(--surface-strong);
+  color: var(--af-ink);
+  background: var(--af-bg);
+  min-height: 100%;
   font:
-    16px/1.32 'Inh Marks',
+    16px/1.3 'Inh Marks',
     Inter,
     'Inter Ingush',
     sans-serif;
+  letter-spacing: -0.3px;
   overflow-wrap: anywhere;
 }
-:is([data-theme='dark'], [data-theme='cosmos'], [data-theme='aurora2']) .af {
-  --af-color: #69e8b5;
+:is([data-theme='dark'], [data-theme='aurora2'], [data-theme='cosmos']) .af {
+  --af-accent: #67eab9;
   --af-soft: #13392d;
-  --af-sub: #c3c6c8;
+}
+.af-wrap {
+  padding: calc(env(safe-area-inset-top) + 8px) 16px
+    calc(var(--tabbar-top, 80px) + var(--mini-player-space, 0px) + 22px);
+  max-width: 610px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+.af header,
+.af-tabs,
+.af-tabs button,
+.af header button,
+.af-schedule,
+.af-schedule b,
+.af-speaker,
+.af-venue,
+.af-day,
+.af-detail a {
+  display: flex;
+  align-items: center;
+}
+.af header {
+  min-height: 52px;
+  color: var(--af-caption);
+  margin-bottom: 9px;
+  gap: 3px;
+}
+.af h1 {
+  flex: 1;
+  font:
+    700 30px/1.1 Inter,
+    'Inter Ingush',
+    sans-serif;
+  letter-spacing: -1.2px;
+}
+.af button {
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  min-height: 44px;
+  justify-content: center;
+  font: inherit;
+}
+.af header button {
+  width: 44px;
+  border-radius: 50%;
+  background: var(--af-chrome);
+}
+.af svg {
+  flex: none;
+}
+.af :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
 }
 .af-tabs {
-  display: flex;
-  gap: 4px;
+  color: var(--af-caption);
+  gap: 5px;
   padding: 4px;
+  background: var(--af-chrome);
   border-radius: 17px;
-  background: var(--surface-strong);
-  margin-bottom: 17px;
 }
-.af-tabs button {
-  font: inherit;
+.af .af-tabs button {
+  flex: 1;
+  gap: 7px;
+  border-radius: 13px;
   font-size: 15px;
   font-weight: 600;
-  flex: 1;
-  min-height: 44px;
-  border-radius: 13px;
-  color: var(--ink);
+}
+.af-tabs button span {
+  font-size: 12px;
+  min-width: 19px;
+  line-height: 19px;
+  background: var(--af-soft);
+  color: var(--af-accent);
+  border-radius: 10px;
 }
 .af-tabs button[aria-pressed='true'] {
-  background: var(--surface);
+  background: var(--af-surface);
   box-shadow: 0 1px 5px #0002;
-  color: var(--af-color);
+  color: var(--af-accent);
+}
+.af-day {
+  margin: 18px 1px 12px;
+  color: var(--af-caption);
+  font-size: 16px;
+  font-weight: 600;
+  gap: 8px;
+}
+.af-day span {
+  margin-left: auto;
+  font-size: 12px;
+  letter-spacing: 0.3px;
+  font-weight: 500;
+}
+.af-day svg {
+  width: 18px;
+  height: 18px;
+}
+.af-cards {
+  display: grid;
+  gap: 13px;
+  grid-template-columns: minmax(0, 1fr);
 }
 .af article {
-  padding-bottom: 20px;
-}
-.af > div + div article {
-  border-top: 1px solid var(--hairline);
-  padding-top: 20px;
-}
-.af .af-day + article {
-  border: 0;
-  padding-top: 0;
-}
-.af .af-day {
-  font-size: 20px;
-  margin: 12px 0;
-}
-.af-poster {
-  background: var(--af-soft);
+  min-width: 0;
   border-radius: 18px;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-  max-width: 400px;
-  margin: auto;
+  background: var(--af-surface);
 }
-.af img {
+.af summary {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  align-items: center;
+  cursor: pointer;
+  column-gap: 14px;
+  list-style: none;
+  position: relative;
+}
+.af summary::-webkit-details-marker {
+  display: none;
+}
+.af-picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  overflow: hidden;
+  background: var(--af-soft);
+  aspect-ratio: 1/1;
+  align-self: center;
+  min-width: 0;
+  color: var(--af-accent);
+}
+.af-picture img {
   display: block;
   width: 100%;
-  height: auto;
-  max-height: 54vh;
+  height: 100%;
   object-fit: contain;
 }
-.af h2 {
-  font: inherit;
+.af:is([data-layout='ticket'], [data-layout='list']) .af-picture img {
+  height: auto;
+  max-height: 180px;
+}
+.af-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 4px;
+}
+.af-schedule {
+  gap: 3px 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--af-body);
+}
+.af-schedule b {
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.35px;
+  color: var(--af-accent);
+}
+.af-info strong {
   font-weight: 700;
-  font-size: clamp(24px, 7vw, 30px);
-  letter-spacing: -0.9px;
-  margin: 17px 0 4px;
-  line-height: 1.12;
+  font-size: 19px;
+  line-height: 1.14;
+  letter-spacing: -0.55px;
+}
+.af-speaker,
+.af-venue,
+.af-topic {
+  font-size: 14px;
+  gap: 6px;
+  color: var(--af-body);
 }
 .af-topic {
-  font-size: 16px;
-  margin: 0 0 12px;
-  color: var(--af-sub);
+  font-size: 13px;
 }
-.af-line {
-  display: flex;
-  gap: 13px;
-  align-items: center;
-  padding: 10px 0;
-  color: inherit;
-  text-decoration: none;
+.af-speaker {
+  margin-top: 3px;
 }
-.af-line svg {
-  flex: none;
-  color: var(--af-color);
+.af summary svg {
+  width: 16px;
+  height: 16px;
 }
-.af-line svg:last-child {
+.af-venue {
+  grid-column: 1/-1;
+  min-height: 42px;
+  border-top: 1px solid var(--af-edge);
+  padding: 5px 0;
+  box-sizing: border-box;
+}
+.af-venue svg:last-child,
+.af-detail svg:last-child {
   margin-left: auto;
 }
-.af-line > div {
-  min-width: 0;
+.af-venue svg:last-child {
+  width: 20px;
+  height: 20px;
 }
-.af-line small {
-  font-size: 14px;
-  color: var(--af-sub);
-  display: block;
-  margin: 0 0 2px;
+.af details[open] .af-venue svg:last-child {
+  transform: rotate(180deg);
 }
-.af-line strong {
-  font-weight: 600;
-  display: block;
+.af-detail {
+  padding: 0 16px 14px;
+  font-size: 15px;
+  line-height: 1.45;
 }
-.af-line + .af-line {
-  border-top: 1px solid var(--hairline);
-}
-.af-description {
+.af-detail p {
+  margin: 8px 0;
   white-space: pre-line;
-  font-size: 16px;
-  line-height: 1.5;
-  color: var(--body);
+}
+.af-detail a {
+  color: var(--af-accent);
+  gap: 10px;
+  min-height: 44px;
+  text-decoration: none;
+  font-weight: 600;
+  margin-top: 12px;
 }
 .af-note {
-  padding: 36px 12px;
+  padding: 28px 12px;
+  color: var(--af-caption);
   text-align: center;
-  line-height: 1.5;
 }
 .af-note button {
   display: block;
-  min-height: 44px;
-  color: var(--af-color);
   margin: 8px auto;
-  font-weight: 600;
+  text-decoration: underline;
 }
-.af :focus-visible,
-.pod-afisha:focus-visible {
-  outline: 3px solid currentColor;
-  outline-offset: 2px;
+.af-wrap > p {
+  color: var(--af-caption);
+  margin-top: 18px;
+}
+/* Белая галерея */
+.af[data-layout='grid'] .af-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px 11px;
+}
+.af[data-layout='grid'] article {
+  box-shadow:
+    0 2px 10px #21183a09,
+    inset 0 0 0 1px var(--af-edge);
+}
+.af[data-layout='grid'] summary {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+  padding: 9px 9px 4px;
+}
+.af[data-layout='grid'] .af-picture {
+  width: 100%;
+}
+.af[data-layout='grid'] .af-schedule span,
+.af[data-layout='grid'] .af-speaker svg {
+  display: none;
+}
+.af[data-layout='grid'] .af-info strong {
+  font-size: 17px;
+}
+.af[data-layout='grid'] .af-speaker {
+  font-size: 13px;
+}
+.af[data-layout='grid'] .af-venue {
+  font-size: 12px;
+  gap: 3px;
+  line-height: 1.25;
+}
+.af[data-layout='grid'] .af-venue svg {
+  width: 14px;
+}
+.af[data-layout='grid'] article:has(details[open]) {
+  grid-column: 1/-1;
+}
+/* Вечерний список */
+.af[data-layout='list'] {
+  --af-bg: #101e2c;
+  --af-surface: #192d40;
+  --af-ink: #fff8ed;
+  --af-body: #d1dce7;
+  --af-edge: #425262;
+  --af-accent: #ffdb98;
+  --af-soft: #2b4153;
+  --af-chrome: #25394b;
+  --af-caption: #fff5df;
+}
+.af[data-layout='list'] h1 {
+  font:
+    600 38px/1 'EB Garamond',
+    serif;
+  letter-spacing: -0.6px;
+}
+.af[data-layout='list'] .af-tabs {
+  padding: 0;
+  gap: 20px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--af-edge);
+  background: none;
+}
+.af[data-layout='list'] .af-tabs button {
+  box-shadow: none;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  flex: none;
+  padding: 0 3px;
+}
+.af[data-layout='list'] .af-tabs button[aria-pressed='true'] {
+  background: none;
+  border-color: currentColor;
+}
+.af[data-layout='list'] .af-day {
+  font:
+    500 18px 'Alice',
+    serif;
+  color: var(--af-accent);
+}
+.af[data-layout='list'] article {
+  border: 1px solid #d9bb833d;
+}
+.af[data-layout='list'] summary {
+  padding: 12px;
+  grid-template-columns: 32% minmax(0, 1fr);
+  row-gap: 7px;
+}
+.af[data-layout='list'] .af-picture {
+  grid-row: 1/3;
+  aspect-ratio: auto;
+  background: #0f1b26;
+  box-shadow: 0 0 0 1px #ffffff1c;
+}
+.af[data-layout='list'] .af-info strong {
+  font:
+    500 23px/1.04 'Alice',
+    serif;
+  letter-spacing: -0.45px;
+}
+.af[data-layout='list'] .af-venue {
+  grid-column: 2;
+  padding: 6px 0 0;
+  min-height: 24px;
+  font-size: 13px;
+}
+.af[data-layout='list'] .af-speaker svg,
+.af[data-layout='list'] .af-venue svg:first-child {
+  color: var(--af-accent);
+}
+/* Билеты */
+.af[data-layout='ticket'] {
+  --af-bg: #095347;
+  --af-surface: #fffdf3;
+  --af-ink: #113a31;
+  --af-body: #36584e;
+  --af-edge: #90a894;
+  --af-accent: #125447;
+  --af-soft: #e4f1b0;
+  --af-caption: #fffef3;
+  --af-chrome: #ffffff1a;
+}
+.af[data-layout='ticket'] .af-tabs {
+  padding: 0;
+  gap: 9px;
+  background: none;
+}
+.af[data-layout='ticket'] .af-tabs button {
+  border-radius: 24px;
+  background: var(--af-chrome);
+  flex: initial;
+  padding: 0 16px;
+}
+.af[data-layout='ticket'] .af-tabs button[aria-pressed='true'] {
+  background: #def399;
+  color: #103e35;
+}
+.af[data-layout='ticket'] .af-tabs button span {
+  background: #082b282c;
+  color: inherit;
+}
+.af[data-layout='ticket'] .af-day {
+  font-size: 15px;
+}
+.af[data-layout='ticket'] summary {
+  padding: 10px 14px 0;
+  row-gap: 9px;
+  grid-template-columns: 28% minmax(0, 1fr);
+}
+.af[data-layout='ticket'] article {
+  position: relative;
+  box-shadow: 0 5px 10px #00282022;
+}
+.af[data-layout='ticket'] .af-picture {
+  aspect-ratio: auto;
+  background: #eef1e6;
+}
+.af[data-layout='ticket'] .af-venue {
+  position: relative;
+  border-top: 1.5px dashed var(--af-edge);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 6px;
+  min-height: 38px;
+}
+.af[data-layout='ticket'] .af-venue:before,
+.af[data-layout='ticket'] .af-venue:after {
+  position: absolute;
+  content: '';
+  top: -10px;
+  width: 18px;
+  height: 18px;
+  background: var(--af-bg);
+  border-radius: 50%;
+}
+.af[data-layout='ticket'] .af-venue:before {
+  left: -23px;
+}
+.af[data-layout='ticket'] .af-venue:after {
+  right: -23px;
+}
+.af[data-layout='ticket'] .af-schedule b {
+  background: var(--af-soft);
+  padding: 4px 8px;
+  border-radius: 7px;
+}
+.af[data-layout='ticket'] .af-venue svg:last-child {
+  background: var(--af-soft);
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+}
+.af[data-layout='ticket'] .af-speaker {
+  font-size: 13px;
+}
+:is([data-theme='dark'], [data-theme='aurora2'], [data-theme='cosmos']) .af[data-layout='ticket'] {
+  --af-bg: #062c27;
+  --af-surface: #153e35;
+  --af-ink: #fcf9eb;
+  --af-body: #d0e5df;
+  --af-edge: #749f91;
+  --af-accent: #e0f8ae;
+  --af-soft: #345541;
+}
+.af details[open] summary {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+.af details[open] summary .af-picture {
+  width: 100%;
+  aspect-ratio: auto;
+  background: none;
+}
+.af details[open] summary .af-picture img {
+  max-height: 60vh;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+.af details[open] summary .af-venue {
+  padding-bottom: 8px;
+}
+@media (max-width: 365px) {
+  .af-wrap {
+    padding-inline: 10px;
+  }
+  .af summary {
+    column-gap: 10px;
+  }
+  .af[data-layout='ticket'] .af-tabs button {
+    padding-inline: 12px;
+  }
+  .af[data-layout='grid'] .af-cards {
+    gap: 9px;
+  }
+  .af[data-layout='grid'] summary {
+    padding: 6px;
+  }
+  .af[data-layout='grid'] .af-schedule b {
+    font-size: 12px;
+  }
+  .af[data-layout='list'] .af-info strong {
+    font-size: 20px;
+  }
 }

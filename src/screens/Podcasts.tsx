@@ -278,7 +278,7 @@ function Recording({
   );
 }
 
-export function Podcasts({ openPlayer, openAfisha }: { openPlayer: () => void; openAfisha: () => void }) {
+export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
   const [selected, select] = useState<Podcast>();
   const [query, search] = useState('');
   const [quick, setQuick] = useState<(typeof chips)[number]>();
@@ -324,13 +324,6 @@ export function Podcasts({ openPlayer, openAfisha }: { openPlayer: () => void; o
     <div className="pod pod-library">
       <header>
         <h1>{files ? 'Загрузки' : 'Подкасты'}</h1>
-        <button type="button" className="pod-afisha" onClick={openAfisha}>
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
-            <rect x="3" y="5" width="18" height="16" rx="4" />
-            <path d="M3 10h18M8 3v4m8-4v4m-9 7h2m3 0h2m-7 3h2" />
-          </svg>
-          Афиша
-        </button>
         <Button label={files ? 'Все подкасты' : 'Загрузки'} action={() => setFiles(!files)}>
           {files ? <Close /> : <Download size={24} />}
         </Button>

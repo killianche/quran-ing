@@ -329,6 +329,13 @@ export const Microphone = ({ size = ICON_SIZE.md, className, style }: Props) => 
   </svg>
 );
 
+export const TabCalendar = ({ size = ICON_SIZE.md, className, style }: Props) => (
+  <svg {...stroke(size, className, style)}>
+    <rect x="3" y="5" width="18" height="16" rx="4" />
+    <path d="M3 10h18M8 3v4m8-4v4m-9 7h2m3 0h2m-7 3h2" />
+  </svg>
+);
+
 /** Список — «все суры» в плеере (как `list.bullet` в SF Symbols). */
 export const ListBullet = ({ size = ICON_SIZE.md, className, style }: Props) => (
   <svg {...stroke(size, className, style)}>

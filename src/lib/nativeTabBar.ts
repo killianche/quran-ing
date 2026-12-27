@@ -70,6 +70,7 @@ const NATIVE_TABS: { id: TabId; title: string; systemImage: string }[] = [
   { id: 'player', title: 'Плеер', systemImage: 'play.circle.fill' },
   { id: 'quran', title: 'Коран', systemImage: 'book.fill' },
   { id: 'podcasts', title: 'Подкасты', systemImage: 'mic.fill' },
+  { id: 'afisha', title: 'Афиша', systemImage: 'calendar' },
   { id: 'azkar', title: 'Азкары', systemImage: 'moon.fill' },
 ];
 
