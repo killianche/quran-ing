@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Bookmark, Close, Clock } from '../components/icons';
+import { Close, Clock } from '../components/icons';
 import { agenda, dateLabel, dayInIngushetia, isListing, scheduleLabel, type Listing } from '../lib/afisha';
 import '../styles/afisha.css';
 
@@ -32,16 +32,6 @@ function Glyph({ name }: { name: keyof typeof paths }) {
 }
 
 const Editor = lazy(() => import('./AfishaEditor'));
-const planKey = 'afisha.plan.v1';
-function readPlan(): string[] {
-  try {
-    const ids: unknown = JSON.parse(localStorage.getItem(planKey) || '[]');
-    if (Array.isArray(ids)) return ids.filter((x) => typeof x === 'string');
-  } catch {
-    /* Storage can be disabled. */
-  }
-  return [];
-}
 function Poster({ event }: { event: Listing }) {
   const [broken, fail] = useState(false);
   return broken ? (
@@ -143,8 +133,6 @@ function Details({ event: e, day, close }: { event: Listing; day: string; close:
   );
 }
 export default function Afisha({ active }: { active: boolean }) {
-  const [plan, setPlan] = useState(readPlan);
-  const [planned, showPlan] = useState(false);
   const [selected, select] = useState<string>();
   const [admin, manage] = useState(false);
   const closeEditor = useCallback(() => {
@@ -157,15 +145,6 @@ export default function Afisha({ active }: { active: boolean }) {
       manage(false);
     }
   }, [active]);
-  function toggle(id: string) {
-    const next = plan.includes(id) ? plan.filter((key) => key !== id) : [...plan, id];
-    setPlan(next);
-    try {
-      localStorage.setItem(planKey, JSON.stringify(next));
-    } catch {
-      /* Keep the in-memory plan. */
-    }
-  }
   const [day, setDay] = useState(() => dayInIngushetia());
   const [items, setItems] = useState<Listing[]>();
   const [failed, setFailed] = useState(false);
@@ -215,8 +194,7 @@ export default function Afisha({ active }: { active: boolean }) {
   const all = agenda(items || [], day, false);
   const current = all.filter((r) => r.day === day);
   const today = filter ? filter === 'today' : current.length > 0;
-  const rows = (today ? current : all).filter((row) => !planned || plan.includes(row.event.id));
-  const count = all.filter((row) => plan.includes(row.event.id)).length;
+  const rows = today ? current : all;
   const detail = rows.find((row) => row.event.id === selected);
   const groups = new Map<string, Listing[]>();
   for (const row of rows) {
@@ -228,17 +206,6 @@ export default function Afisha({ active }: { active: boolean }) {
       <div className="af-wrap">
         <header>
           <h1>Афиша</h1>
-          <button
-            aria-label={'Мой план, ' + count}
-            aria-pressed={planned}
-            onClick={() => {
-              showPlan(!planned);
-              if (!planned) choose('all');
-            }}
-          >
-            <Bookmark size={18} isFilled={planned} />
-            {count}
-          </button>
           <button aria-label="Управление афишей" aria-haspopup="dialog" onClick={() => manage(true)}>
             <Glyph name="gear" />
           </button>
@@ -251,11 +218,6 @@ export default function Afisha({ active }: { active: boolean }) {
             Все лекции
           </button>
         </div>
-        {planned && (
-          <div className="af-filter">
-            Мой план<button onClick={() => showPlan(false)}>Сбросить</button>
-          </div>
-        )}
         {failed && (
           <p className="af-note" role="alert">
             Не удалось обновить афишу.{' '}
@@ -266,21 +228,8 @@ export default function Afisha({ active }: { active: boolean }) {
         {!items && !failed && <p role="status">Загружаем расписание…</p>}
         {items && !rows.length && (
           <p role="status" className="af-note">
-            {planned
-              ? 'В плане на эти даты нет лекций.'
-              : today
-                ? 'На сегодня лекций нет.'
-                : 'Пока нет ближайших лекций.'}
-            {(today || planned) && (
-              <button
-                onClick={() => {
-                  choose('all');
-                  showPlan(false);
-                }}
-              >
-                Смотреть все лекции
-              </button>
-            )}
+            {today ? 'На сегодня лекций нет.' : 'Пока нет ближайших лекций.'}
+            {today && <button onClick={() => choose('all')}>Смотреть все лекции</button>}
           </p>
         )}
 
@@ -321,14 +270,6 @@ export default function Afisha({ active }: { active: boolean }) {
                         <span>{venue(event)}</span>
                       </span>
                     )}
-                  </button>
-                  <button
-                    className="af-bookmark"
-                    aria-label={'В моём плане · ' + event.title}
-                    aria-pressed={plan.includes(event.id)}
-                    onClick={() => toggle(event.id)}
-                  >
-                    <Bookmark size={18} isFilled={plan.includes(event.id)} />
                   </button>
                 </article>
               ))}

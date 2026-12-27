@@ -75,7 +75,6 @@
 .af-tabs,
 .af-day,
 .af-venue,
-.af-filter,
 .af-text p,
 .af-text a {
   display: flex;
@@ -100,13 +99,6 @@
   font-weight: 600;
   font-size: 14px;
 }
-.af header button:first-of-type {
-  padding: 0 14px;
-}
-.af header button[aria-pressed='true'] {
-  background: var(--af-tone);
-  color: var(--af-on-tone);
-}
 .af-tabs {
   gap: 22px;
   border-bottom: 1px solid var(--af-line);
@@ -128,11 +120,6 @@
   border-radius: 3px;
   background: currentColor;
 }
-.af-filter {
-  justify-content: space-between;
-  margin-top: 8px;
-}
-.af-filter button,
 .af-note button {
   color: var(--af-tone);
   text-decoration: underline;
@@ -240,7 +227,7 @@
 .af-venue {
   grid-column: 1/-1;
   border-top: 1px solid var(--af-line);
-  padding: 10px 30px 0 0;
+  padding-top: 10px;
   gap: 6px;
   color: var(--af-faint);
   font-size: 13px;
@@ -353,16 +340,6 @@
   width: 18px;
   height: 18px;
 }
-.af .af-bookmark {
-  position: absolute;
-  right: 1px;
-  bottom: 15px;
-  color: var(--af-faint);
-  border-radius: 12px;
-}
-.af-bookmark[aria-pressed='true'] {
-  color: var(--af-tone);
-}
 @media (max-width: 370px) {
   :is([data-theme='dark'], [data-theme='aurora2'], [data-theme='cosmos']) .af {
     --af-scheme: dark;
@@ -420,12 +397,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .af .af-card[data-no-venue] {
-  padding-right: 49px;
   min-height: 58px;
-}
-.af-card[data-no-venue] + .af-bookmark {
-  bottom: calc(50% + 7px);
-  transform: translateY(50%);
 }
 .af .af-details:has(.af-pan) .af-text {
   padding-bottom: 14px;
