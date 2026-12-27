@@ -72,3 +72,12 @@ assert.deepEqual([1, 2, 8, 11, 21, 112].map(lessonCount), [
   '112 уроков',
 ]);
 console.log('Mixed feed and Russian lesson counts passed');
+
+const { quickTopics, quickAuthor } = await import('../src/lib/podcastModel.ts');
+assert.equal(quickTopics('Сира пророка ﷺ'), 'Сира');
+assert.equal(quickTopics('Важность намаза'), 'Намаз');
+assert.equal(quickTopics('Лекции'), '');
+assert.equal(quickTopics('Акида'), 'Акида');
+assert.equal(quickAuthor('Шейх Абдурразак Аль-Бадр'), quickAuthor('Шейх АбдурРаззак Аль Бадр'));
+assert.equal(quickAuthor('Шейх Усман Аль Хамис'), 'Усман Аль Хамис');
+console.log('Quick topic and author labels passed');

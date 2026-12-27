@@ -6,6 +6,8 @@ import {
   lessonCount,
   mixedFeed,
   normalize,
+  quickAuthor,
+  quickTopics,
   searchWords,
   summary,
   timeLabel,
@@ -109,6 +111,35 @@ function Sheet({ title, close, children }: { title: string; close: () => void; c
 const authors = Array.from(new Set(recordings.map(({ l }) => l.author)));
 const topics = Array.from(new Set(recordings.map(({ l }) => l.topic)));
 
+const topicChips = [...new Set(topics.map(quickTopics).filter(Boolean))].sort((a, b) =>
+  a.localeCompare(b, 'ru'),
+);
+const authorChips = [...new Set(authors.map(quickAuthor))];
+const chips = [
+  ...topicChips.map((label) => ({ label, field: 'topic' as const })),
+  ...authorChips.map((label) => ({ label, field: 'author' as const })),
+];
+
+function Headphones() {
+  return (
+    <svg
+      aria-hidden
+      width="17"
+      height="17"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3 15v-3a9 9 0 0 1 18 0v3" />
+      <rect x="3" y="12" width="5" height="9" rx="2" />
+      <rect x="16" y="12" width="5" height="9" rx="2" />
+    </svg>
+  );
+}
+
 function Highlight({ text, words }: { text: string; words: string[] }) {
   if (!words.length) return <>{text}</>;
   const parts = text.split(/([\p{L}\p{N}]+)/gu);
@@ -175,7 +206,11 @@ function Recording({
     >
       <span className="pod-preview">
         <img src={l.cover} loading="lazy" alt="" />
-        <span>{timeLabel(Math.round(l.seconds))}</span>
+        <span>
+          <Headphones />
+          <b>Аудио · </b>
+          {timeLabel(Math.round(l.seconds))}
+        </span>
         {active && <progress value={time} max={l.seconds} aria-label="Прослушано" />}
       </span>
       <span className="pod-caption">
@@ -203,6 +238,8 @@ function Recording({
 export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
   const [selected, select] = useState<Podcast>();
   const [query, search] = useState('');
+  const [quick, setQuick] = useState<(typeof chips)[number]>();
+  const [showSearch, setShowSearch] = useState(false);
   const [filters, setFilters] = useState(false);
   const [author, setAuthor] = useState('');
   const [length, setLength] = useState('');
@@ -217,9 +254,10 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
   if (selected) return <Course course={selected} back={() => show()} openPlayer={openPlayer} />;
   const words = searchWords(query);
   const filtered = !!(topic || author || length);
-  const searching = !!(words.length || filtered || files);
+  const searching = !!(words.length || filtered || files || quick);
   const matches = recordings.filter(
     ({ l, text }) =>
+      (!quick || (quick.field === 'topic' ? quickTopics(l.topic) : quickAuthor(l.author)) === quick.label) &&
       (!topic || l.topic === topic) &&
       (!author || l.author === author) &&
       (!length || durationGroup(l.seconds) === length) &&
@@ -246,43 +284,103 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
         <Button label={files ? 'Все подкасты' : 'Загрузки'} action={() => setFiles(!files)}>
           {files ? <Close /> : <Download size={24} />}
         </Button>
-      </header>
-      <div className="pod-find">
-        <label>
-          <Search size={21} />
-          <input
-            type="search"
-            aria-label="Поиск подкастов"
-            placeholder="Название, автор или слова"
-            value={query}
-            onChange={(e) => search(e.target.value)}
-          />
-        </label>
-        <Button label="Фильтры" kind={filtered ? 'applied' : ''} action={() => setFilters(!filters)}>
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-          >
-            <path d="M3 7h4m5 0h9M3 17h9m5 0h4" />
-            <circle cx="9.5" cy="7" r="2.5" />
-            <circle cx="14.5" cy="17" r="2.5" />
-          </svg>
+        <Button
+          label={showSearch ? 'Закрыть поиск' : 'Поиск'}
+          action={() => {
+            if (showSearch) {
+              search('');
+              setFilters(false);
+              resetFilters();
+            }
+            setShowSearch(!showSearch);
+          }}
+        >
+          {showSearch ? <Close /> : <Search size={24} />}
         </Button>
+      </header>
+      <div className="pod-chips" role="group" aria-label="Быстрые фильтры">
+        <button
+          aria-pressed={!quick && !filtered}
+          onClick={() => {
+            setQuick(undefined);
+            resetFilters();
+          }}
+        >
+          Все
+        </button>
+        {chips.map((c) => (
+          <button
+            key={c.field + ':' + c.label}
+            aria-pressed={quick === c}
+            onClick={(e) => {
+              setQuick(quick === c ? undefined : c);
+              if (c.field === 'topic') setTopic('');
+              else setAuthor('');
+              const row = e.currentTarget.parentElement!;
+              const rect = e.currentTarget.getBoundingClientRect();
+              row.scrollBy({
+                left: rect.left + rect.width / 2 - row.getBoundingClientRect().left - row.clientWidth / 2,
+              });
+            }}
+          >
+            {c.label}
+            {quick === c && <Close size={15} />}
+          </button>
+        ))}
       </div>
+      {showSearch && (
+        <div className="pod-find">
+          <label>
+            <Search size={21} />
+            <input
+              type="search"
+              autoFocus
+              aria-label="Поиск подкастов"
+              placeholder="Название, автор или слова"
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
+          </label>
+          <Button label="Фильтры" kind={filtered ? 'applied' : ''} action={() => setFilters(!filters)}>
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            >
+              <path d="M3 7h4m5 0h9M3 17h9m5 0h4" />
+              <circle cx="9.5" cy="7" r="2.5" />
+              <circle cx="14.5" cy="17" r="2.5" />
+            </svg>
+          </Button>
+        </div>
+      )}
       {(filters || filtered) && (
         <div className="pod-filters">
-          <select aria-label="Все темы" value={topic} onChange={(e) => setTopic(e.target.value)}>
+          <select
+            aria-label="Все темы"
+            value={topic}
+            onChange={(e) => {
+              setTopic(e.target.value);
+              if (quick?.field === 'topic') setQuick(undefined);
+            }}
+          >
             <option value="">Все темы</option>
             {topics.map((t) => (
               <option key={t}>{t}</option>
             ))}
           </select>
-          <select aria-label="Все авторы" value={author} onChange={(e) => setAuthor(e.target.value)}>
+          <select
+            aria-label="Все авторы"
+            value={author}
+            onChange={(e) => {
+              setAuthor(e.target.value);
+              if (quick?.field === 'author') setQuick(undefined);
+            }}
+          >
             <option value="">Все авторы</option>
             {authors.map((a) => (
               <option key={a}>{a}</option>
@@ -301,7 +399,7 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
         <p className="pod-matches" role="status">
           {results.length
             ? 'Найдено записей: ' + results.length
-            : files && !words.length && !filtered
+            : files && !words.length && !filtered && !quick
               ? 'Здесь появятся скачанные уроки.'
               : 'Ничего не найдено. Попробуйте другие слова или измените фильтры.'}
         </p>
@@ -516,6 +614,9 @@ export function LessonPlayer({
   }
   return (
     <div className={'pod pod-playing' + (p.single ? ' pod-standalone' : '')}>
+      <div className="pod-aura" aria-hidden>
+        <img src={l.cover} alt="" />
+      </div>
       <LargeTitleHeader
         title="Плеер"
         frame={frame}
@@ -530,7 +631,9 @@ export function LessonPlayer({
           <b>{p.title}</b> · Урок {s.index + 1} из {p.lessons.length}
         </div>
       )}
-      <img className="pod-poster" src={l.cover} alt="" />
+      <div className="pod-art">
+        <img className="pod-poster" src={l.cover} alt="" />
+      </div>
       <div className="pod-info">
         <div>
           <h2>{l.title}</h2>

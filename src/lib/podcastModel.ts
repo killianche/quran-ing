@@ -85,3 +85,16 @@ export function lessonCount(n: number) {
   const form = ru.select(n);
   return n + ' ' + (form === 'one' ? 'урок' : form === 'few' ? 'урока' : 'уроков');
 }
+
+// Short labels for filters only. Keep the source credits and titles intact.
+export function quickTopics(topic: string) {
+  if (topic === 'Лекции') return '';
+  if (topic === 'Важность намаза') return 'Намаз';
+  if (topic === 'Сира пророка ﷺ') return 'Сира';
+  return topic;
+}
+
+export function quickAuthor(author: string) {
+  const name = author.replace(/^Шейх\s+/i, '');
+  return /^Абдурраз{1,2}ак Аль[ -]Бадр$/i.test(name) ? 'Аль-Бадр' : name;
+}
