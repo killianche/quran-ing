@@ -47,24 +47,18 @@ export function isListing(value: unknown): value is Listing {
   return !!(
     x.id &&
     /^[a-f0-9]{32}$/.test(x.id) &&
-    x.photo &&
-    /^[a-f0-9]{64}$/.test(x.photo) &&
-    x.title &&
-    x.topic &&
-    x.city &&
-    x.place &&
-    x.speaker &&
+    (x.photo === '' || (x.photo && /^[a-f0-9]{64}$/.test(x.photo))) &&
+    x.title?.trim() &&
     x.start &&
     x.until &&
     validDate(x.start) &&
     validDate(x.until) &&
     x.start < x.until &&
-    x.time &&
-    (x.time === 'isha' || /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time)) &&
+    (x.time === '' || x.time === 'isha' || (x.time && /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time))) &&
     Array.isArray(x.days) &&
     (x.days.length
       ? !x.date && x.days.every((d) => Number.isInteger(d) && d >= 1 && d <= 7)
-      : x.date && validDate(x.date) && x.date >= x.start && x.date < x.until)
+      : x.date === '' || (x.date && validDate(x.date) && x.date >= x.start && x.date < x.until))
   );
 }
 
@@ -81,12 +75,17 @@ export function nextSlot(e: Listing, day: string) {
 export function agenda(items: Listing[], day: string, todayOnly: boolean) {
   return items
     .flatMap((event) => {
+      if (!event.date && !event.days.length) {
+        return !todayOnly && event.start <= day && day < event.until ? [{ event, day: '' }] : [];
+      }
       const slot = nextSlot(event, day);
       return slot && (!todayOnly || slot === day) ? [{ event, day: slot }] : [];
     })
     .sort(
       (a, b) =>
+        Number(!a.day) - Number(!b.day) ||
         a.day.localeCompare(b.day) ||
+        Number(!a.event.time) - Number(!b.event.time) ||
         a.event.time.localeCompare(b.event.time) ||
         a.event.title.localeCompare(b.event.title, 'ru'),
     );

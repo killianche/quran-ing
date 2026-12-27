@@ -42,6 +42,10 @@ def expiry(start, duration):
 
 
 def validate(raw):
+    raw = {'start': str(datetime.now(ZoneInfo('Europe/Moscow')).date()), 'status':'active',
+           'date':'', 'time':'', 'days':[], **raw}
+    if not raw.get('duration') and 'until' not in raw:
+        raw['duration']='week'
     data = {}
     for key, limit in [('title',120), ('topic',200), ('speaker',100), ('place',140),
                        ('city',90), ('address',240), ('description',2000)]:
@@ -49,8 +53,8 @@ def validate(raw):
         if not isinstance(text, str) or len(text.strip()) > limit:
             raise ValueError('Проверьте длину текста.')
         data[key] = text.strip()
-        if not data[key] and key not in ('address','description'):
-            raise ValueError('Укажите название, тему, лектора, город и место.')
+        if key=='title' and not data[key]:
+            raise ValueError('Укажите название.')
     first = parse(raw.get('start'))
     end = parse(expiry(raw['start'],raw['duration']) if raw.get('duration') else raw.get('until'))
     if end <= first:
@@ -58,22 +62,20 @@ def validate(raw):
     days = raw.get('days')
     if not isinstance(days, list) or len(days)>7 or any(type(d) is not int or not 1<=d<=7 for d in days):
         raise ValueError('Проверьте дни недели.')
+    if not isinstance(raw['date'],str):
+        raise ValueError('Проверьте дату.')
     if days:
         if raw.get('date') or not any(first+timedelta(days=(d-first.isoweekday())%7)<end for d in days):
             raise ValueError('В срок показа не попадает ни одна встреча.')
-    elif not first <= parse(raw.get('date')) < end:
+    elif raw['date'] and not first <= parse(raw['date']) < end:
         raise ValueError('Дата лекции должна входить в срок показа.')
     time = raw.get('time')
-    if not isinstance(time,str) or not re.fullmatch(r'isha|(?:[01]\d|2[0-3]):[0-5]\d',time):
+    if not isinstance(time,str) or time and not re.fullmatch(r'isha|(?:[01]\d|2[0-3]):[0-5]\d',time):
         raise ValueError('Проверьте время.')
     if raw.get('status') not in ('active','paused','archived'):
         raise ValueError('Проверьте статус.')
     return dict(data, time=time, start=str(first), until=str(end), days=sorted(set(days)),
                 date='' if days else raw['date'], status=raw['status'])
-
-
-class AspectError(ValueError):
-    pass
 
 
 def picture_bytes(encoded):
@@ -87,8 +89,6 @@ def picture_bytes(encoded):
             if im.width*im.height>20000000 or getattr(im, 'is_animated', False):
                 raise ValueError()
             # Preserve text at the edges of portrait and square posters, strip metadata.
-            if max(im.size) > 2*min(im.size):
-                raise AspectError('Выберите изображение с пропорциями от 1:2 до 2:1.')
             oriented = ImageOps.exif_transpose(im)
             oriented.thumbnail((1400, 1600))
             rgba = oriented.convert('RGBA')
@@ -97,8 +97,6 @@ def picture_bytes(encoded):
             buf=io.BytesIO()
             output.save(buf,format='JPEG',quality=91)
             return buf.getvalue()
-    except AspectError:
-        raise
     except (ValueError,OSError,Image.DecompressionBombError,SyntaxError):
         raise ValueError('Нужна фотография JPEG, PNG или WebP до 8 МБ и 20 мегапикселей.') from None
 
@@ -152,13 +150,15 @@ class Catalog:
         with closing(self.connect()) as db, db:
             if key is None:
                 if not image:
-                    raise ValueError('Выберите фотографию.')
+                    digest,image='',b''
                 key=uuid4().hex
                 revision=1
                 db.execute('INSERT INTO events VALUES (?,?,?,?,?)',(key,revision,data,digest,image))
             else:
                 if not isinstance(key,str) or type(revision) is not int:
                     raise ValueError('Проверьте номер записи.')
+                if raw.get('removePhoto') is True and image is None:
+                    digest,image='',b''
                 row=db.execute('''UPDATE events SET data=?, photo=coalesce(?,photo),
                     image=coalesce(?,image),revision=revision+1 WHERE id=? AND revision=?
                     RETURNING photo,revision''',(data,digest,image,key,revision)).fetchone()

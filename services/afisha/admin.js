@@ -12,6 +12,12 @@ export function mountAdmin(root, base, close) {
     current,
     preview,
     pending = false;
+  let removePhoto = false;
+  const thumbs = new Set();
+  function clearThumbs() {
+    for (const url of thumbs) URL.revokeObjectURL(url);
+    thumbs.clear();
+  }
   let expiry,
     disposed = false;
   const key = by('login').elements.key;
@@ -25,6 +31,7 @@ export function mountAdmin(root, base, close) {
   }
   function logout() {
     clearTimeout(expiry);
+    clearThumbs();
     if (embedded && auth)
       void fetch(base + '/logout', {
         method: 'POST',
@@ -39,6 +46,10 @@ export function mountAdmin(root, base, close) {
     by('message').textContent = text;
   };
   const show = (id) => {
+    if (id !== 'journal') {
+      clearThumbs();
+      by('items').replaceChildren();
+    }
     for (const name of ['login', 'journal', 'editor']) by(name).hidden = name !== id;
     by('logout').hidden = id === 'login';
     say('');
@@ -109,6 +120,7 @@ export function mountAdmin(root, base, close) {
     if (preview) URL.revokeObjectURL(preview);
     if (disposed) return;
     by('preview').hidden = !blob;
+    by('drop-photo').hidden = !blob;
     by('poster-caption').textContent = blob ? 'Заменить фотографию' : 'Выбрать фотографию или афишу';
     if (blob) {
       preview = URL.createObjectURL(blob);
@@ -126,64 +138,132 @@ export function mountAdmin(root, base, close) {
       box.showModal();
     });
   }
+  const symbols = {
+    edit: 'M15 5l4 4M4 20l5-1L21 7a2.8 2.8 0 0 0-4-4L5 15Z',
+    archive: 'M3 4h18v4H3zM5 8v12h14V8M10 12h4',
+    trash: 'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
+    date: 'M4 5h16v16H4zM4 10h16M8 3v4m8-4v4',
+    pin: 'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Zm-5 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+  };
+  function icon(name) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(svg.namespaceURI, 'path');
+    path.setAttribute('d', symbols[name]);
+    svg.append(path);
+    return svg;
+  }
+  function node(tag, cls, text = '') {
+    const el = document.createElement(tag);
+    el.className = cls;
+    el.textContent = text;
+    return el;
+  }
+  function summaryLine(name, text) {
+    const row = node('p', 'meta', text);
+    row.prepend(icon(name));
+    return row;
+  }
+  async function thumbnail(img, photo) {
+    try {
+      const blob = await api('preview/' + photo);
+      if (!img.isConnected || disposed || !auth) return;
+      const url = URL.createObjectURL(blob);
+      thumbs.add(url);
+      img.src = url;
+    } catch {
+      img.remove();
+    }
+  }
   async function list() {
     const data = await api('manage');
     today = data.today;
     show('journal');
     displayPhoto();
+    clearThumbs();
     const box = by('items');
     box.replaceChildren();
     by('archive').textContent = archive ? 'К списку' : 'Архив';
     by('archive').setAttribute('aria-pressed', String(archive));
     for (const e of data.events.filter((e) => (e.status === 'archived') === archive)) {
-      const card = document.createElement('article'),
-        caption = document.createElement('h2'),
-        meta = document.createElement('p'),
-        actions = document.createElement('div');
-      caption.textContent = e.title;
-      const status =
-        e.status === 'paused'
-          ? 'Выключено'
-          : archive
-            ? 'В архиве'
-            : today < e.start
-              ? 'Запланировано'
-              : 'Включено';
-      meta.textContent = [
-        status,
-        e.speaker,
-        e.city,
-        e.date ? format(e.date) : e.days.map((n) => names[n - 1]).join(', '),
-        e.time === 'isha' ? 'После Иша-намаза' : e.time,
-        'Показ до ' + format(shift(e.until, -1)) + ' включительно',
-      ].join(' · ');
+      const card = node('article', 'listing');
       const change = (status) =>
         run(async () => {
           await api('manage', { ...e, status });
           await list();
         });
-      actions.append(button(archive ? 'Изменить и восстановить' : 'Изменить', () => run(() => edit(e))));
-      if (!archive)
-        actions.append(
-          button(e.status === 'active' ? 'Отключить' : 'Включить', () =>
-            change(e.status === 'active' ? 'paused' : 'active'),
-          ),
-          button('В архив', () => change('archived')),
-        );
-      actions.append(
-        button(
-          'Удалить',
-          () =>
-            run(async () => {
-              if (await confirmRemoval(e.title)) {
-                await api('delete', { id: e.id, revision: e.revision });
-                await list();
-              }
-            }),
-          'danger',
+      const active = e.status === 'active';
+      const status = archive
+        ? 'В архиве'
+        : !active
+          ? 'Выключено'
+          : today < e.start
+            ? 'Запланировано'
+            : 'Включено';
+      const top = node('div', 'visibility');
+      if (!archive) {
+        const toggle = button(status, () => change(active ? 'paused' : 'active'), 'toggle');
+        toggle.setAttribute('role', 'switch');
+        toggle.setAttribute('aria-label', 'Показ в афише · ' + e.title);
+        toggle.setAttribute('aria-checked', String(active));
+        top.append(toggle);
+      } else top.append(node('span', '', status));
+      top.append(node('small', '', 'До ' + format(shift(e.until, -1))));
+      const info = node('div', 'headline'),
+        text = node('div', 'title');
+      text.append(node('h2', '', e.title));
+      if (e.speaker) text.append(node('p', 'speaker', e.speaker));
+      if (e.photo) {
+        const img = node('img', 'thumbnail');
+        img.alt = '';
+        info.append(img);
+        void thumbnail(img, e.photo);
+      }
+      info.append(text);
+      const when = e.date
+        ? format(e.date)
+        : e.days.length
+          ? e.days.map((n) => names[n - 1]).join(', ')
+          : 'Дата уточняется';
+      card.append(
+        top,
+        info,
+        summaryLine(
+          'date',
+          [when, e.time === 'isha' ? 'После Иша-намаза' : e.time].filter(Boolean).join(' · '),
         ),
       );
-      card.append(caption, meta, actions);
+      const place = [e.city, e.place || e.address].filter(Boolean).join(' · ');
+      if (place) card.append(summaryLine('pin', place));
+      const actions = node('div', 'actions');
+      const editButton = button(
+        archive ? 'Изменить и восстановить' : 'Изменить',
+        () => run(() => edit(e)),
+        'modify',
+      );
+      editButton.prepend(icon('edit'));
+      actions.append(editButton);
+      if (!archive) {
+        const store = button('В архив', () => change('archived'), 'store');
+        store.prepend(icon('archive'));
+        actions.append(store);
+      }
+      const remove = button(
+        '',
+        () =>
+          run(async () => {
+            if (await confirmRemoval(e.title)) {
+              await api('delete', { id: e.id, revision: e.revision });
+              await list();
+            }
+          }),
+        'danger',
+      );
+      remove.append(icon('trash'));
+      remove.setAttribute('aria-label', 'Удалить · ' + e.title);
+      actions.append(remove);
+      card.append(actions);
       box.append(card);
     }
     if (!box.children.length)
@@ -222,14 +302,14 @@ export function mountAdmin(root, base, close) {
       for (const k of ['title', 'speaker', 'place', 'city', 'address', 'topic', 'description', 'start'])
         f[k].value = e[k];
     f.frequency.value = e?.days.length ? 'week' : 'once';
-    f.date.value = e?.date || today;
+    f.date.value = e?.date || '';
     f.clock.value = e?.time === 'isha' ? 'isha' : 'exact';
-    f.time.value = e && e.time !== 'isha' ? e.time : '17:00';
+    f.time.value = e && e.time !== 'isha' ? e.time : '';
     f.start.value = e?.start || today;
     f.duration.value = e ? '' : 'week';
     f.last.value = e ? shift(e.until, -1) : shift(today, 6);
     f.status.value = e?.status === 'paused' ? 'paused' : 'active';
-    f.poster.required = !e;
+    removePhoto = false;
     by('days').replaceChildren(
       ...names.map((name, i) => {
         const b = button(name, () =>
@@ -241,7 +321,7 @@ export function mountAdmin(root, base, close) {
     );
     show('editor');
     adjust();
-    if (e) {
+    if (e?.photo) {
       const original = await api('preview/' + e.photo);
       if (!f.poster.files.length) displayPhoto(original);
     }
@@ -261,17 +341,24 @@ export function mountAdmin(root, base, close) {
       })
       .then(() => {
         const { naturalWidth: w, naturalHeight: h } = im;
-        if (Math.max(w, h) > 2 * Math.min(w, h)) throw Error('Выберите плакат с пропорциями от 1:2 до 2:1.');
+
         if (w * h > 20000000) throw Error('Размер фотографии превышает 20 Мп.');
       })
       .finally(() => URL.revokeObjectURL(url));
   }
+  by('drop-photo').onclick = () => {
+    removePhoto = true;
+    f.poster.value = '';
+    displayPhoto();
+    say('');
+  };
   f.poster.onchange = async () => {
     const file = f.poster.files[0];
     if (!file) return;
     try {
       await checkFile(file);
       if (file === f.poster.files[0]) {
+        removePhoto = false;
         displayPhoto(file);
         say('');
       }
@@ -279,7 +366,8 @@ export function mountAdmin(root, base, close) {
       if (file === f.poster.files[0]) {
         f.poster.value = '';
         displayPhoto();
-        if (current) run(async () => displayPhoto(await api('preview/' + current.photo)));
+        if (current?.photo && !removePhoto)
+          run(async () => displayPhoto(await api('preview/' + current.photo)));
         if (!disposed) say(err.message);
       }
     }
@@ -314,6 +402,7 @@ export function mountAdmin(root, base, close) {
     run(async () => {
       const item = Object.fromEntries(new FormData(form));
       delete item.poster;
+      item.removePhoto = removePhoto;
       if (current) {
         item.id = current.id;
         item.revision = current.revision;

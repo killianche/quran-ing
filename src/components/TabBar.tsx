@@ -198,7 +198,6 @@ export function TabBar({ active: accepted, onSelect, theme, parked = false }: {
     <>
     <TabBarEdge />
     <nav
-      data-current-tab={active}
       aria-label="Разделы"
       className="liquid-glass"
       style={{

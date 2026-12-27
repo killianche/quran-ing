@@ -17,8 +17,8 @@ class Schedule(unittest.TestCase):
         self.assertEqual(expiry('2026-12-25','week'),'2027-01-01')
         self.assertEqual(expiry('2026-11-30','quarter'),'2027-02-28')
         self.assertEqual(expiry('2027-01-31','month'),'2027-02-28')
-        for override in [dict(days=[]), dict(days=[0]), dict(time='25:00'),dict(until='2026-12-25'),
-                dict(date='2027-01-02',days=[]), dict(speaker=' '),dict(days=[1],until='2026-12-26')]:
+        for override in [dict(days=None), dict(days=[0]), dict(time='25:00'),dict(until='2026-12-25'),
+                dict(date='2027-01-02',days=[]), dict(title=' '),dict(days=[1],until='2026-12-26')]:
             with self.assertRaises(ValueError):
                 validate({**self.item,**override})
     def test_lifecycle(self):
@@ -52,16 +52,23 @@ class Schedule(unittest.TestCase):
                 poster=self.catalog.picture(e['photo'],'2026-12-25')
                 self.assertEqual(Image.open(io.BytesIO(poster)).size,(800,800))
 
+    def test_title_only(self):
+        x=self.catalog.save({'title':'Объявление'})
+        for field in ['photo','topic','speaker','city','place','address','date','time']:
+            self.assertEqual(x[field],'')
+        self.assertEqual(x['days'],[])
+        y=self.catalog.save({**x,'image':self.item['image']})
+        self.assertTrue(y['photo'])
+        self.assertEqual(self.catalog.save({**y,'removePhoto':True})['photo'],'')
+        with self.assertRaises(ValueError): self.catalog.save({'title':'   '})
+
     def test_aspect_ratio(self):
-        for size in [(450,900),(900,450),(500,500),(449,900),(900,449)]:
+        for size in [(450,900),(900,450),(500,500),(300,990),(990,300)]:
             buf=io.BytesIO()
             Image.new('RGB',size,'navy').save(buf,format='JPEG')
             raw=dict(self.item,image=base64.b64encode(buf.getvalue()).decode())
-            if min(size)*2<max(size):
-                with self.assertRaisesRegex(ValueError,'1:2'): self.catalog.save(raw)
-            else:
-                saved=self.catalog.save(raw)
-                self.assertEqual(Image.open(io.BytesIO(self.catalog.picture(saved['photo'],'',True))).size,size)
+            saved=self.catalog.save(raw)
+            self.assertEqual(Image.open(io.BytesIO(self.catalog.picture(saved['photo'],'',True))).size,size)
         buf=io.BytesIO()
         exif=Image.Exif()
         exif[274]=6

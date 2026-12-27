@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Bookmark, Close, Clock, Plus, Check } from '../components/icons';
+import { Bookmark, Close, Clock } from '../components/icons';
 import { agenda, dateLabel, dayInIngushetia, isListing, scheduleLabel, type Listing } from '../lib/afisha';
 import '../styles/afisha.css';
 
@@ -50,19 +50,11 @@ function Poster({ event }: { event: Listing }) {
     <img src={base + '/pictures/' + event.photo} alt="" onError={() => fail(true)} />
   );
 }
-function Details({
-  event: e,
-  day,
-  close,
-  toggle,
-  saved,
-}: {
-  event: Listing;
-  day: string;
-  close: () => void;
-  toggle: () => void;
-  saved: boolean;
-}) {
+function venue(e: Listing) {
+  return [e.city, e.place].filter(Boolean).join(' · ') || e.address;
+}
+
+function Details({ event: e, day, close }: { event: Listing; day: string; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [large, zoom] = useState(false);
   useEffect(() => {
@@ -82,60 +74,69 @@ function Details({
       }}
     >
       <div>
-        <div className="af-toolbar">
-          <button onClick={() => zoom(!large)}>{large ? 'Уменьшить плакат' : 'Увеличить плакат'}</button>
-          <button className="af-close" aria-label="Закрыть" onClick={close}>
-            <Close />
-          </button>
-        </div>
-        <div className="af-pan">
-          <button
-            className="af-poster"
-            aria-expanded={large}
-            aria-label={large ? 'Уменьшить плакат' : 'Увеличить плакат'}
-            onClick={() => zoom(!large)}
-          >
-            <Poster key={e.photo} event={e} />
-          </button>
-        </div>
+        {e.photo && (
+          <div className="af-pan">
+            <button
+              className="af-poster"
+              aria-expanded={large}
+              aria-label={large ? 'Уменьшить плакат' : 'Увеличить плакат'}
+              onClick={() => zoom(!large)}
+            >
+              <Poster key={e.photo} event={e} />
+            </button>
+          </div>
+        )}
         <div className="af-text">
-          <h2>{e.title}</h2>
-          <p>{e.topic}</p>
-          <p>
-            <Glyph name="person" />
-            {e.speaker}
-          </p>
-          <p>
-            <Glyph name="date" />
-            {dateLabel(day, true)}
-          </p>
-          <p>
-            <Clock size={18} />
-            {e.time === 'isha' ? 'После Иша-намаза' : e.time + ' МСК'}
-            {!e.date && ' · ' + scheduleLabel(e)}
-          </p>
+          <div className="af-title">
+            <h2>{e.title}</h2>
+            <button className="af-close" aria-label="Закрыть" onClick={close}>
+              <Close />
+            </button>
+          </div>
+          {e.topic && <p>{e.topic}</p>}
+          {e.speaker && (
+            <p>
+              <Glyph name="person" />
+              {e.speaker}
+            </p>
+          )}
+          {day && (
+            <p>
+              <Glyph name="date" />
+              {dateLabel(day, true)}
+            </p>
+          )}
+          {(e.time || e.days.length > 0) && (
+            <p>
+              <Clock size={18} />
+              {[
+                e.time === 'isha' ? 'После Иша-намаза' : e.time && e.time + ' МСК',
+                e.days.length ? scheduleLabel(e) : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          )}
           {e.description && <p>{e.description}</p>}
-          <a
-            target="_blank"
-            rel="noopener noreferrer"
-            href={'https://yandex.ru/maps/?text=' + encodeURIComponent(where)}
-          >
-            <Glyph name="pin" />
-            <span>
-              {e.city} · {e.place}
-              {e.address && (
-                <>
-                  <br />
-                  {e.address}
-                </>
-              )}
-            </span>
-            <Glyph name="arrow" />
-          </a>
-          <button className="af-save" onClick={toggle} aria-pressed={saved}>
-            {saved ? <Check /> : <Plus />}
-            {saved ? 'Убрать из плана' : 'Добавить в план'}
-          </button>
+          {where && (
+            <a
+              target="_blank"
+              rel="noopener noreferrer"
+              href={'https://yandex.ru/maps/?text=' + encodeURIComponent(where)}
+            >
+              <Glyph name="pin" />
+              <span>
+                {venue(e)}
+                {e.address && (e.city || e.place) && (
+                  <>
+                    <br />
+                    {e.address}
+                  </>
+                )}
+              </span>
+              <Glyph name="arrow" />
+            </a>
+          )}
         </div>
       </div>
     </dialog>
@@ -164,7 +165,6 @@ export default function Afisha({ active }: { active: boolean }) {
     } catch {
       /* Keep the in-memory plan. */
     }
-    select(undefined);
   }
   const [day, setDay] = useState(() => dayInIngushetia());
   const [items, setItems] = useState<Listing[]>();
@@ -288,35 +288,47 @@ export default function Afisha({ active }: { active: boolean }) {
           <section key={slot}>
             <h2 className="af-day">
               <Glyph name="date" />
-              {dateLabel(slot, true)}
-              <span>МСК</span>
+              {slot ? dateLabel(slot, true) : 'Дата уточняется'}
+              {slot && <span>МСК</span>}
             </h2>
             <div className="af-cards">
               {events.map((event) => (
                 <article key={event.id}>
                   <div className="af-track" id={'time-' + event.id}>
-                    <span>{event.time === 'isha' ? 'После Иша' : event.time}</span>
+                    <span>{event.time === 'isha' ? 'После Иша' : event.time || null}</span>
                   </div>
                   <button
+                    data-no-venue={!venue(event) || undefined}
+                    data-no-photo={!event.photo || undefined}
                     className="af-card"
                     aria-describedby={'time-' + event.id}
                     aria-haspopup="dialog"
                     onClick={() => select(event.id)}
                   >
-                    <span className="af-thumb">
-                      <Poster event={event} key={event.photo} />
-                    </span>
+                    {event.photo && (
+                      <span className="af-thumb">
+                        <Poster event={event} key={event.photo} />
+                      </span>
+                    )}
                     <span className="af-info">
                       <strong>{event.title}</strong>
-                      <span>{event.speaker}</span>
-                      <span>{event.topic}</span>
+                      {event.speaker && <span>{event.speaker}</span>}
+                      {event.topic && <span className="af-topic">{event.topic}</span>}
                     </span>
-                    <span className="af-venue">
-                      <Glyph name="pin" />
-                      <span>
-                        {event.city} · {event.place}
+                    {venue(event) && (
+                      <span className="af-venue">
+                        <Glyph name="pin" />
+                        <span>{venue(event)}</span>
                       </span>
-                    </span>
+                    )}
+                  </button>
+                  <button
+                    className="af-bookmark"
+                    aria-label={'В моём плане · ' + event.title}
+                    aria-pressed={plan.includes(event.id)}
+                    onClick={() => toggle(event.id)}
+                  >
+                    <Bookmark size={18} isFilled={plan.includes(event.id)} />
                   </button>
                 </article>
               ))}
@@ -324,14 +336,7 @@ export default function Afisha({ active }: { active: boolean }) {
           </section>
         ))}
       </div>
-      {active && detail && (
-        <Details
-          {...detail}
-          saved={plan.includes(detail.event.id)}
-          toggle={() => toggle(detail.event.id)}
-          close={() => select(undefined)}
-        />
-      )}
+      {active && detail && <Details {...detail} close={() => select(undefined)} />}
       {active && admin && (
         <Suspense fallback={<span role="status">Загрузка…</span>}>
           <Editor base={base} close={closeEditor} />

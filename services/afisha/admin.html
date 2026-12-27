@@ -24,7 +24,7 @@
       </form>
       <section id="journal" hidden>
         <nav>
-          <button id="create" class="primary">Добавить лекцию</button
+          <button id="create" class="primary">＋ Добавить лекцию</button
           ><button id="archive" aria-pressed="false">Архив</button>
         </nav>
         <div id="items"></div>
@@ -34,23 +34,26 @@
           <h2>Лекция</h2>
           <button type="button" id="cancel">Отмена</button>
         </header>
+        <label
+          >Название <span class="required-mark">*</span
+          ><input name="title" required maxlength="120" placeholder="Название лекции"
+        /></label>
         <div class="grid">
           <div>
             <label class="poster-label"
               ><span id="poster-caption">Выбрать фотографию или афишу</span
               ><input type="file" name="poster" accept="image/jpeg,image/png,image/webp"
             /></label>
-            <small
-              >JPEG, PNG или WebP до 8 МБ и 20 Мп. Пропорции от 1:2 до 2:1. Плакат будет виден целиком.</small
-            >
-            <img hidden id="preview" alt="Предпросмотр афиши" />
+            <small>JPEG, PNG или WebP · до 8 МБ</small>
+            <img hidden id="preview" alt="Предпросмотр афиши" /><button id="drop-photo" type="button" hidden>
+              Убрать фото
+            </button>
           </div>
           <div>
-            <label>Название<input name="title" required maxlength="120" /></label>
-            <label>Тема<input name="topic" required maxlength="200" /></label>
-            <label>Лектор<input name="speaker" required maxlength="100" /></label>
-            <label>Город или село<input name="city" required maxlength="90" /></label>
-            <label>Место встречи<input name="place" required maxlength="140" /></label>
+            <label>Тема<input name="topic" maxlength="200" /></label>
+            <label>Лектор<input name="speaker" maxlength="100" /></label>
+            <label>Город или село<input name="city" maxlength="90" /></label>
+            <label>Место встречи<input name="place" maxlength="140" /></label>
             <label>Улица и дом<input name="address" maxlength="240" /></label>
           </div>
         </div>
@@ -65,18 +68,18 @@
           >
           <label
             >Начало, время Ингушетии<select name="clock">
-              <option value="exact">В указанное время</option>
+              <option value="exact">По времени</option>
               <option value="isha">После Иша-намаза</option>
             </select></label
           >
         </div>
         <div class="grid">
-          <label id="once">Дата лекции<input required type="date" name="date" /></label>
+          <label id="once">Дата лекции<input type="date" name="date" /></label>
           <fieldset hidden id="weekly">
             <legend>Дни недели</legend>
             <div id="days"></div>
           </fieldset>
-          <label id="exact">Время<input type="time" name="time" value="17:00" required /></label>
+          <label id="exact">Время<input type="time" name="time" /></label>
         </div>
         <h3>Показ в приложении</h3>
         <div class="grid">

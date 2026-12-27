@@ -25,7 +25,7 @@ assert.ok(isListing({ ...weekly, time: 'isha' }));
 assert.ok(isListing(weekly) && isListing(once));
 for (const x of [
   { time: '24:01' },
-  { days: [] },
+  { days: null },
   { photo: '../private' },
   { until: '2026-02-30' },
   { days: [9] },
@@ -46,3 +46,21 @@ assert.deepEqual(
 );
 assert.match(scheduleLabel(weekly), /Пн.*Ср.*Пт/);
 console.log('Afisha: dates, weekly/once, validation, visibility and ordering passed');
+
+const simple = { ...once, speaker: '', topic: '', city: '', place: '', date: '', time: '', photo: '' };
+assert.ok(isListing(simple));
+assert.ok(!isListing({ ...simple, title: '  ' }));
+assert.deepEqual(
+  agenda([simple, weekly], friday, true).map((r) => r.event.id),
+  [weekly.id],
+);
+assert.deepEqual(
+  agenda([simple, weekly], friday, false).map((r) => r.day),
+  [friday, ''],
+);
+assert.deepEqual(agenda([simple], simple.until, false), []);
+assert.deepEqual(
+  agenda([{ ...simple, date: friday }, weekly], friday, false).map((r) => r.event.id),
+  [weekly.id, simple.id],
+);
+console.log('Afisha: title-only announcements, ordering and expiry passed');
