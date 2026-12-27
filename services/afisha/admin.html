@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Управление афишей · Quran Ing</title>
     <link rel="stylesheet" href="./admin.css" />
-    <script src="./admin.js" defer></script>
+    <script src="./admin.js" type="module"></script>
   </head>
-  <body>
+  <body data-standalone-afisha>
     <main>
       <header>
-        <h1>Афиша</h1>
+        <h1>Управление афишей</h1>
         <button id="logout" hidden>Выйти</button>
       </header>
       <form id="login">
@@ -36,10 +36,13 @@
         </header>
         <div class="grid">
           <div>
-            <label
-              >Фотография или афиша<input type="file" name="poster" accept="image/jpeg,image/png,image/webp"
+            <label class="poster-label"
+              ><span id="poster-caption">Выбрать фотографию или афишу</span
+              ><input type="file" name="poster" accept="image/jpeg,image/png,image/webp"
             /></label>
-            <small>Квадратный снимок или вертикальный плакат, до 8 МБ. Все края сохранятся.</small>
+            <small
+              >JPEG, PNG или WebP до 8 МБ и 20 Мп. Пропорции от 1:2 до 2:1. Плакат будет виден целиком.</small
+            >
             <img hidden id="preview" alt="Предпросмотр афиши" />
           </div>
           <div>
@@ -101,6 +104,10 @@
         <button class="primary" id="save">Сохранить</button>
       </form>
       <p role="status" id="message"></p>
+      <dialog id="confirmation">
+        <p></p>
+        <button id="keep">Отмена</button> <button id="remove" class="danger">Удалить</button>
+      </dialog>
     </main>
   </body>
 </html>

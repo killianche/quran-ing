@@ -15,6 +15,7 @@ from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageOps
+import access
 
 ROOT = Path(__file__).parent
 LIMIT = 12 * 1024 * 1024
@@ -71,29 +72,42 @@ def validate(raw):
                 date='' if days else raw['date'], status=raw['status'])
 
 
+class AspectError(ValueError):
+    pass
+
+
 def picture_bytes(encoded):
     try:
         if not isinstance(encoded,str):
             raise ValueError()
-        with Image.open(io.BytesIO(base64.b64decode(encoded, validate=True)), formats=['PNG','JPEG','WEBP']) as im:
+        content = base64.b64decode(encoded, validate=True)
+        if len(content) > 8*1024*1024:
+            raise ValueError()
+        with Image.open(io.BytesIO(content), formats=['PNG','JPEG','WEBP']) as im:
             if im.width*im.height>20000000 or getattr(im, 'is_animated', False):
                 raise ValueError()
             # Preserve text at the edges of portrait and square posters, strip metadata.
-            im.thumbnail((1400, 1600))
-            rgba = ImageOps.exif_transpose(im).convert('RGBA')
+            if max(im.size) > 2*min(im.size):
+                raise AspectError('Выберите изображение с пропорциями от 1:2 до 2:1.')
+            oriented = ImageOps.exif_transpose(im)
+            oriented.thumbnail((1400, 1600))
+            rgba = oriented.convert('RGBA')
             output = Image.new('RGB',rgba.size,'white')
             output.paste(rgba, mask=rgba.getchannel('A'))
             buf=io.BytesIO()
             output.save(buf,format='JPEG',quality=91)
             return buf.getvalue()
+    except AspectError:
+        raise
     except (ValueError,OSError,Image.DecompressionBombError,SyntaxError):
-        raise ValueError('Нужна фотография JPEG, PNG или WebP до 20 мегапикселей.') from None
+        raise ValueError('Нужна фотография JPEG, PNG или WebP до 8 МБ и 20 мегапикселей.') from None
 
 
 class Catalog:
     def __init__(self, path):
         self.path=path
         with closing(self.connect()) as db:
+            db.execute('CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY, expires INTEGER)')
             db.execute('''CREATE TABLE IF NOT EXISTS events(
                 id TEXT PRIMARY KEY, revision INTEGER NOT NULL, data TEXT NOT NULL,
                 photo TEXT NOT NULL, image BLOB NOT NULL)''')
@@ -165,6 +179,10 @@ def application(env, respond):
     path=env['PATH_INFO']
     method=env['REQUEST_METHOD']
     today=str(datetime.now(ZoneInfo('Europe/Moscow')).date())
+    origin=env.get('HTTP_ORIGIN','')
+    trusted={'capacitor://localhost','https://localhost'}
+    if os.getenv('AFISHA_WEB_ORIGIN'):
+        trusted.add(os.environ['AFISHA_WEB_ORIGIN'])
     def send(value,code='200 OK',mime='application/json',public=False):
         payload=value if isinstance(value,bytes) else json.dumps(value,ensure_ascii=False).encode()
         headers=[('Content-Type',mime),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),
@@ -172,11 +190,17 @@ def application(env, respond):
                  ('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; img-src 'self' blob:; base-uri 'none'")]
         if public:
             headers.append(('Access-Control-Allow-Origin','*'))
+        elif origin in trusted:
+            headers.extend([('Access-Control-Allow-Origin',origin),('Vary','Origin'),
+                            ('Access-Control-Allow-Headers','Authorization, Content-Type'),
+                            ('Access-Control-Allow-Methods','GET, POST, OPTIONS')])
         respond(code,headers)
         return [payload]
     if path in ('/admin','/admin.js','/admin.css') and method=='GET':
         name,mime={'/admin':('admin.html','text/html; charset=utf-8'),'/admin.js':('admin.js','text/javascript'),'/admin.css':('admin.css','text/css')}[path]
         return send((ROOT/name).read_bytes(),mime=mime)
+    if method=='OPTIONS':
+        return send({},'200 OK' if origin in trusted else '403 Forbidden')
     catalog=Catalog(os.environ['AFISHA_DB'])
     if method=='GET' and path=='/events':
         return send(catalog.listing(today),public=True)
@@ -185,9 +209,26 @@ def application(env, respond):
         if content:
             return send(content,mime='image/jpeg',public=True)
         return send({},'404 Not Found',public=True)
+    if path=='/session' and method=='POST':
+        try:
+            length=int(env.get('CONTENT_LENGTH') or 0)
+            if not 0<length<=256:
+                raise ValueError()
+            body=json.loads(env['wsgi.input'].read(length))
+            if not isinstance(body,dict):
+                raise ValueError()
+        except ValueError:
+            return send({'error':'Проверьте данные.'},'400 Bad Request')
+        return send(*access.login(catalog.path,env.get('REMOTE_ADDR',''),body.get('code')))
+    auth=env.get('HTTP_AUTHORIZATION','')
+    token=auth[7:] if auth.startswith('Bearer ') else ''
+    if path=='/logout' and method=='POST':
+        access.allowed(catalog.path, token, logout=True)
+        return send({'loggedOut':True})
     secret=os.environ.get('AFISHA_KEY','')
-    if len(secret)<32 or not compare_digest(env.get('HTTP_AUTHORIZATION','').encode(),('Bearer '+secret).encode()):
-        return send({'error':'Проверьте ключ доступа.'},'401 Unauthorized')
+    if not ((len(secret)>=32 and compare_digest(token.encode(),secret.encode()))
+            or access.allowed(catalog.path,token)):
+        return send({'error':'Войдите в управление афишей заново.'},'401 Unauthorized')
     if path=='/manage' and method=='GET':
         return send(dict(today=today,events=catalog.listing(today,True)))
     if path.startswith('/preview/') and method=='GET':
@@ -213,7 +254,7 @@ def application(env, respond):
 
 if __name__=='__main__':
     from wsgiref.simple_server import make_server
-    if len(os.getenv('AFISHA_KEY',''))<32:
+    if len(os.getenv('AFISHA_KEY',''))<32 and not access.config():
         raise SystemExit('Задайте AFISHA_KEY длиной не менее 32 символов.')
     Catalog(os.environ['AFISHA_DB'])
     make_server('127.0.0.1',int(os.getenv('PORT','19821')),application).serve_forever()

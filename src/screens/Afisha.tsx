@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { scrollTabToTop } from '../components/TabPager';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { Bookmark, Close, Clock, Plus, Check } from '../components/icons';
 import { agenda, dateLabel, dayInIngushetia, isListing, scheduleLabel, type Listing } from '../lib/afisha';
 import '../styles/afisha.css';
 
@@ -11,13 +11,7 @@ const paths = {
   pin: 'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Zm-5 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
   date: 'M3 10h18M8 3v4m8-4v4M7 5h10a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4Zm0 9h2m3 0h2m-7 3h2',
   arrow: 'M6 18 18 6M7 6h11v11',
-  grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
-  list: 'M3 5h4v4H3zm8 2h10M3 15h4v4H3zm8 2h10',
-  ticket:
-    'M4 5h16a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6V6a1 1 0 0 1 1-1ZM15 5v3m0 3v2m0 3v3',
-  clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l3 2',
-  more: 'm7 10 5 5 5-5',
-  refresh: 'M20 11a8 8 0 1 0-1.3 5.5M20 5v6h-6',
+  gear: 'M10 2h4l.6 2.5 1.8.9 2.4-.8 2 3.4-1.9 1.8v3.9l2 1.9-2 3.5-2.6-.7-1.7 1L14 22h-4l-.6-2.6-1.7-1-2.6.7-2-3.5 2-1.9V9.8L3.2 8l2-3.4 2.4.8 1.8-.9L10 2ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0',
 };
 function Glyph({ name }: { name: keyof typeof paths }) {
   return (
@@ -36,91 +30,141 @@ function Glyph({ name }: { name: keyof typeof paths }) {
     </svg>
   );
 }
-const layouts = ['ticket', 'grid', 'list'] as const;
-const names = { ticket: 'Билеты', grid: 'Сетка', list: 'Список' };
-type Layout = (typeof layouts)[number];
-function initialLayout() {
-  try {
-    return layouts.find((l) => l === localStorage.getItem('afisha.layout')) ?? 'ticket';
-  } catch {
-    return 'ticket';
-  }
-}
 
-function Card({ event: e, day }: { event: Listing; day: string }) {
-  const where = [e.city, e.address].filter(Boolean).join(', ');
+const Editor = lazy(() => import('./AfishaEditor'));
+const planKey = 'afisha.plan.v1';
+function readPlan(): string[] {
+  try {
+    const ids: unknown = JSON.parse(localStorage.getItem(planKey) || '[]');
+    if (Array.isArray(ids)) return ids.filter((x) => typeof x === 'string');
+  } catch {
+    /* Storage can be disabled. */
+  }
+  return [];
+}
+function Poster({ event }: { event: Listing }) {
   const [broken, fail] = useState(false);
-  const time = e.time === 'isha' ? 'После Иша-намаза' : e.time;
+  return broken ? (
+    <Glyph name="date" />
+  ) : (
+    <img src={base + '/pictures/' + event.photo} alt="" onError={() => fail(true)} />
+  );
+}
+function Details({
+  event: e,
+  day,
+  close,
+  toggle,
+  saved,
+}: {
+  event: Listing;
+  day: string;
+  close: () => void;
+  toggle: () => void;
+  saved: boolean;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [large, zoom] = useState(false);
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  const where = [e.city, e.address, e.place].filter(Boolean).join(', ');
   return (
-    <article>
-      <details>
-        <summary>
-          <span className="af-picture">
-            {!broken ? (
-              <img src={base + '/pictures/' + e.photo} alt="" onError={() => fail(true)} />
-            ) : (
-              <Glyph name="date" />
-            )}
-          </span>
-          <span className="af-info">
-            <span className="af-schedule">
-              <b>
-                <Glyph name="clock" />
-                {time}
-              </b>
-              {!e.date && <span>{scheduleLabel(e)}</span>}
-            </span>
-            <strong>{e.title}</strong>
-            <span className="af-topic">{e.topic}</span>
-            <span className="af-speaker">
-              <Glyph name="person" />
-              {e.speaker}
-            </span>
-          </span>
-          <span className="af-venue">
-            <Glyph name="pin" />
-            <span>
-              {e.city} · {e.place}
-            </span>
-            <Glyph name="more" />
-          </span>
-        </summary>
-        <div className="af-detail">
+    <dialog
+      ref={ref}
+      className="af-details"
+      aria-label={e.title}
+      onCancel={close}
+      onClick={(ev) => {
+        if (ev.target === ref.current) close();
+      }}
+    >
+      <div>
+        <div className="af-toolbar">
+          <button onClick={() => zoom(!large)}>{large ? 'Уменьшить плакат' : 'Увеличить плакат'}</button>
+          <button className="af-close" aria-label="Закрыть" onClick={close}>
+            <Close />
+          </button>
+        </div>
+        <div className="af-pan">
+          <button
+            className="af-poster"
+            aria-expanded={large}
+            aria-label={large ? 'Уменьшить плакат' : 'Увеличить плакат'}
+            onClick={() => zoom(!large)}
+          >
+            <Poster key={e.photo} event={e} />
+          </button>
+        </div>
+        <div className="af-text">
+          <h2>{e.title}</h2>
+          <p>{e.topic}</p>
           <p>
-            <b>{dateLabel(day, true)}</b> · {time}
-            {e.time !== 'isha' && ' МСК'}
+            <Glyph name="person" />
+            {e.speaker}
           </p>
-          {!e.date && <p>Каждую неделю · {scheduleLabel(e)}</p>}
+          <p>
+            <Glyph name="date" />
+            {dateLabel(day, true)}
+          </p>
+          <p>
+            <Clock size={18} />
+            {e.time === 'isha' ? 'После Иша-намаза' : e.time + ' МСК'}
+            {!e.date && ' · ' + scheduleLabel(e)}
+          </p>
           {e.description && <p>{e.description}</p>}
           <a
             target="_blank"
             rel="noopener noreferrer"
-            href={'https://yandex.ru/maps/?text=' + encodeURIComponent(where + ', ' + e.place)}
+            href={'https://yandex.ru/maps/?text=' + encodeURIComponent(where)}
           >
             <Glyph name="pin" />
             <span>
-              {where}
-              <br />
-              {e.place}
+              {e.city} · {e.place}
+              {e.address && (
+                <>
+                  <br />
+                  {e.address}
+                </>
+              )}
             </span>
             <Glyph name="arrow" />
           </a>
+          <button className="af-save" onClick={toggle} aria-pressed={saved}>
+            {saved ? <Check /> : <Plus />}
+            {saved ? 'Убрать из плана' : 'Добавить в план'}
+          </button>
         </div>
-      </details>
-    </article>
+      </div>
+    </dialog>
   );
 }
 export default function Afisha({ active }: { active: boolean }) {
-  const [layout, setLayout] = useState<Layout>(initialLayout);
-  const next = layouts[(layouts.indexOf(layout) + 1) % layouts.length];
-  function changeLayout() {
-    setLayout(next);
-    try {
-      localStorage.setItem('afisha.layout', next);
-    } catch {
-      /* Preference is optional in private webviews. */
+  const [plan, setPlan] = useState(readPlan);
+  const [planned, showPlan] = useState(false);
+  const [selected, select] = useState<string>();
+  const [admin, manage] = useState(false);
+  const closeEditor = useCallback(() => {
+    manage(false);
+    refresh((n) => n + 1);
+  }, []);
+  useEffect(() => {
+    if (!active) {
+      select(undefined);
+      manage(false);
     }
-    scrollTabToTop('afisha');
+  }, [active]);
+  function toggle(id: string) {
+    const next = plan.includes(id) ? plan.filter((key) => key !== id) : [...plan, id];
+    setPlan(next);
+    try {
+      localStorage.setItem(planKey, JSON.stringify(next));
+    } catch {
+      /* Keep the in-memory plan. */
+    }
+    select(undefined);
   }
   const [day, setDay] = useState(() => dayInIngushetia());
   const [items, setItems] = useState<Listing[]>();
@@ -171,35 +215,47 @@ export default function Afisha({ active }: { active: boolean }) {
   const all = agenda(items || [], day, false);
   const current = all.filter((r) => r.day === day);
   const today = filter ? filter === 'today' : current.length > 0;
-  const rows = today ? current : all;
+  const rows = (today ? current : all).filter((row) => !planned || plan.includes(row.event.id));
+  const count = all.filter((row) => plan.includes(row.event.id)).length;
+  const detail = rows.find((row) => row.event.id === selected);
   const groups = new Map<string, Listing[]>();
   for (const row of rows) {
     if (!groups.has(row.day)) groups.set(row.day, []);
     groups.get(row.day)?.push(row.event);
   }
   return (
-    <main className="af" data-layout={layout}>
+    <main className="af">
       <div className="af-wrap">
         <header>
           <h1>Афиша</h1>
           <button
-            aria-label={'Вид: ' + names[layout] + '. Переключить на «' + names[next] + '»'}
-            onClick={changeLayout}
+            aria-label={'Мой план, ' + count}
+            aria-pressed={planned}
+            onClick={() => {
+              showPlan(!planned);
+              if (!planned) choose('all');
+            }}
           >
-            <Glyph name={next} />
+            <Bookmark size={18} isFilled={planned} />
+            {count}
           </button>
-          <button aria-label="Обновить афишу" onClick={() => refresh((n) => n + 1)}>
-            <Glyph name="refresh" />
+          <button aria-label="Управление афишей" aria-haspopup="dialog" onClick={() => manage(true)}>
+            <Glyph name="gear" />
           </button>
         </header>
         <div className="af-tabs" role="group" aria-label="Период">
           <button aria-pressed={today} onClick={() => choose('today')}>
-            Сегодня{items && <span>{current.length}</span>}
+            Сегодня
           </button>
           <button aria-pressed={!today} onClick={() => choose('all')}>
-            Все лекции{items && <span>{all.length}</span>}
+            Все лекции
           </button>
         </div>
+        {planned && (
+          <div className="af-filter">
+            Мой план<button onClick={() => showPlan(false)}>Сбросить</button>
+          </div>
+        )}
         {failed && (
           <p className="af-note" role="alert">
             Не удалось обновить афишу.{' '}
@@ -210,8 +266,21 @@ export default function Afisha({ active }: { active: boolean }) {
         {!items && !failed && <p role="status">Загружаем расписание…</p>}
         {items && !rows.length && (
           <p role="status" className="af-note">
-            {today ? 'На сегодня лекций нет.' : 'Пока нет ближайших лекций.'}
-            {today && <button onClick={() => choose('all')}>Смотреть все лекции</button>}
+            {planned
+              ? 'В плане на эти даты нет лекций.'
+              : today
+                ? 'На сегодня лекций нет.'
+                : 'Пока нет ближайших лекций.'}
+            {(today || planned) && (
+              <button
+                onClick={() => {
+                  choose('all');
+                  showPlan(false);
+                }}
+              >
+                Смотреть все лекции
+              </button>
+            )}
           </p>
         )}
 
@@ -224,12 +293,50 @@ export default function Afisha({ active }: { active: boolean }) {
             </h2>
             <div className="af-cards">
               {events.map((event) => (
-                <Card key={event.id + event.photo} event={event} day={slot} />
+                <article key={event.id}>
+                  <div className="af-track" id={'time-' + event.id}>
+                    <span>{event.time === 'isha' ? 'После Иша' : event.time}</span>
+                  </div>
+                  <button
+                    className="af-card"
+                    aria-describedby={'time-' + event.id}
+                    aria-haspopup="dialog"
+                    onClick={() => select(event.id)}
+                  >
+                    <span className="af-thumb">
+                      <Poster event={event} key={event.photo} />
+                    </span>
+                    <span className="af-info">
+                      <strong>{event.title}</strong>
+                      <span>{event.speaker}</span>
+                      <span>{event.topic}</span>
+                    </span>
+                    <span className="af-venue">
+                      <Glyph name="pin" />
+                      <span>
+                        {event.city} · {event.place}
+                      </span>
+                    </span>
+                  </button>
+                </article>
               ))}
             </div>
           </section>
         ))}
       </div>
+      {active && detail && (
+        <Details
+          {...detail}
+          saved={plan.includes(detail.event.id)}
+          toggle={() => toggle(detail.event.id)}
+          close={() => select(undefined)}
+        />
+      )}
+      {active && admin && (
+        <Suspense fallback={<span role="status">Загрузка…</span>}>
+          <Editor base={base} close={closeEditor} />
+        </Suspense>
+      )}
     </main>
   );
 }

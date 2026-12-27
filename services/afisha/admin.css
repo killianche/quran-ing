@@ -155,3 +155,181 @@ select:focus-visible {
 [hidden] {
   display: none !important;
 }
+dialog {
+  margin: auto;
+  width: min(90%, 360px);
+  border: none;
+  border-radius: 18px;
+  padding: 18px;
+}
+dialog::backdrop {
+  background: #05111fd1;
+}
+dialog p {
+  margin: 0 0 16px;
+  overflow-wrap: anywhere;
+}
+:host {
+  isolation: isolate;
+  display: block;
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 94px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font:
+    16px/1.35 Inter,
+    system-ui,
+    sans-serif;
+  color: #fffaf1;
+  background: #0e1b2b;
+  color-scheme: dark;
+}
+:host main {
+  padding: 0 15px 18px;
+}
+:host main > header {
+  padding-right: 40px;
+  min-height: 64px;
+  flex-wrap: nowrap;
+}
+:host h1 {
+  font:
+    400 23px/1.05 Alice,
+    serif;
+  margin: 0;
+}
+:host h2 {
+  font:
+    400 22px/1.08 Alice,
+    serif;
+  margin: 0 0 6px;
+}
+:host h3 {
+  font-size: 16px;
+  color: #f9d797;
+}
+:host nav {
+  justify-content: start;
+  margin: 8px 0 12px;
+}
+:host button {
+  color: #ffdf9d;
+  background: #2b4159;
+  font-size: 14px;
+}
+:host button[aria-pressed='true'],
+:host .primary {
+  background: #f9d797;
+  color: #0e1b2b;
+}
+:host .danger {
+  color: #ffbdba;
+  background: #5d2836;
+}
+:host button:focus-visible,
+:host input:focus-visible,
+:host select:focus-visible,
+:host textarea:focus-visible {
+  outline-color: #f5d498;
+}
+:host input,
+:host select,
+:host textarea {
+  background: #0e1b2b;
+  color: white;
+  border-color: #657a90;
+}
+:host form,
+:host article,
+:host dialog {
+  margin: 8px 0 12px;
+  background: #192d42;
+  color: #fffbf3;
+  padding: 15px;
+}
+:host dialog {
+  margin: auto;
+}
+:host #login {
+  margin: 5px auto 0;
+}
+:host #login label {
+  margin-top: 0;
+}
+:host #login input {
+  font-size: 19px;
+  letter-spacing: 2px;
+}
+:host #login input::placeholder {
+  font-size: 15px;
+  letter-spacing: 0;
+  color: #c0ccdb;
+}
+:host small,
+:host p {
+  color: #d1dbea;
+  font-size: 14px;
+}
+:host #message:not(:empty) {
+  background: #ffe4a9;
+  color: #192b3f;
+  overflow-wrap: anywhere;
+}
+:host #preview {
+  max-height: 240px;
+}
+:host #items article p {
+  margin: 8px 0 12px;
+}
+:host #days {
+  gap: 5px;
+}
+:host ::file-selector-button {
+  margin-right: 8px;
+}
+
+.poster-label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  cursor: pointer;
+  text-align: center;
+  border-radius: 12px;
+  background: #eee8f5;
+  color: #562582;
+  padding: 6px;
+}
+.poster-label:focus-within {
+  outline: 2px solid currentColor;
+}
+.poster-label input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+:host .poster-label {
+  background: #2b4159;
+  color: #ffdf9d;
+}
+:host main > header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #0e1b2b;
+}
+:host main > header h1 {
+  overflow-wrap: anywhere;
+}
+:host main > header button {
+  padding-inline: 9px;
+}
+:host main {
+  scroll-padding-top: 70px;
+}
+:host {
+  scroll-padding-top: 70px;
+}

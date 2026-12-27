@@ -51,3 +51,20 @@ class Schedule(unittest.TestCase):
                 e=self.catalog.save({**self.item,'image':base64.b64encode(buf.getvalue()).decode()})
                 poster=self.catalog.picture(e['photo'],'2026-12-25')
                 self.assertEqual(Image.open(io.BytesIO(poster)).size,(800,800))
+
+    def test_aspect_ratio(self):
+        for size in [(450,900),(900,450),(500,500),(449,900),(900,449)]:
+            buf=io.BytesIO()
+            Image.new('RGB',size,'navy').save(buf,format='JPEG')
+            raw=dict(self.item,image=base64.b64encode(buf.getvalue()).decode())
+            if min(size)*2<max(size):
+                with self.assertRaisesRegex(ValueError,'1:2'): self.catalog.save(raw)
+            else:
+                saved=self.catalog.save(raw)
+                self.assertEqual(Image.open(io.BytesIO(self.catalog.picture(saved['photo'],'',True))).size,size)
+        buf=io.BytesIO()
+        exif=Image.Exif()
+        exif[274]=6
+        Image.new('RGB',(1800,900)).save(buf,format='JPEG',exif=exif)
+        saved=self.catalog.save(dict(self.item,image=base64.b64encode(buf.getvalue()).decode()))
+        self.assertEqual(Image.open(io.BytesIO(self.catalog.picture(saved['photo'],'',True))).size,(800,1600))
