@@ -18,7 +18,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/A_JqmFWJO7Q.jpg",
         "seconds": 1912.22,
         "bytes": 15970127,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/001.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/001.m4a",
+        "wave": [3, 3, 4, 6, 6, 7, 5, 6, 8, 7, 6, 9, 6, 8, 7, 4, 5, 5, 8, 10, 6, 5, 7, 9, 6, 5, 8, 7, 9, 10, 8, 7, 8, 5, 5, 7, 8, 6, 4, 1]
       },
       {
         "id": "BJrsfOrOC2s",
@@ -29,7 +30,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/BJrsfOrOC2s.jpg",
         "seconds": 694.144,
         "bytes": 5821650,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/002.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/002.m4a",
+        "wave": [8, 8, 9, 5, 7, 9, 8, 6, 7, 5, 10, 7, 9, 9, 7, 8, 7, 7, 9, 9, 8, 9, 8, 7, 8, 7, 8, 6, 4, 7, 1, 8, 7, 4, 4, 4, 7, 5, 6, 4]
       },
       {
         "id": "Qtp7Kty6_4M",
@@ -40,7 +42,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/Qtp7Kty6_4M.jpg",
         "seconds": 1177.862,
         "bytes": 9802084,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/003.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/003.m4a",
+        "wave": [5, 5, 6, 5, 5, 8, 6, 6, 4, 1, 6, 5, 3, 1, 2, 6, 9, 7, 4, 7, 6, 5, 8, 8, 5, 7, 4, 5, 3, 8, 5, 8, 7, 5, 8, 10, 7, 5, 5, 3]
       },
       {
         "id": "kYMfW7d2ZxY",
@@ -51,7 +54,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/kYMfW7d2ZxY.jpg",
         "seconds": 1048.341,
         "bytes": 8752613,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/004.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/004.m4a",
+        "wave": [5, 2, 6, 5, 8, 7, 5, 7, 6, 10, 8, 8, 5, 9, 5, 8, 2, 4, 6, 10, 8, 6, 8, 9, 6, 1, 6, 8, 7, 3, 6, 7, 3, 7, 3, 8, 8, 7, 5, 1]
       },
       {
         "id": "_DkRlXSUiqU",
@@ -62,7 +66,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/_DkRlXSUiqU.jpg",
         "seconds": 1831.759,
         "bytes": 15218001,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/005.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/005.m4a",
+        "wave": [1, 5, 4, 6, 5, 7, 7, 7, 4, 5, 5, 8, 9, 10, 8, 7, 5, 8, 6, 6, 7, 6, 6, 6, 6, 6, 5, 6, 4, 7, 8, 8, 10, 6, 6, 6, 4, 7, 8, 1]
       },
       {
         "id": "EVgNpu5VBL8",
@@ -73,7 +78,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/EVgNpu5VBL8.jpg",
         "seconds": 2580.649,
         "bytes": 21336423,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/006.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/006.m4a",
+        "wave": [6, 5, 9, 7, 7, 9, 6, 9, 7, 8, 5, 3, 10, 3, 7, 6, 6, 1, 6, 6, 4, 4, 5, 6, 5, 5, 6, 8, 6, 6, 9, 7, 7, 5, 3, 9, 10, 9, 3, 6]
       },
       {
         "id": "kSM0Srz2ezQ",
@@ -84,7 +90,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/kSM0Srz2ezQ.jpg",
         "seconds": 1792.959,
         "bytes": 14914911,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/007.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/007.m4a",
+        "wave": [1, 4, 6, 6, 6, 7, 5, 7, 5, 9, 7, 4, 8, 8, 7, 7, 9, 8, 9, 7, 7, 5, 7, 8, 8, 6, 3, 4, 3, 3, 5, 4, 5, 9, 6, 9, 7, 7, 10, 4]
       },
       {
         "id": "I1A2uMhjvtE",
@@ -95,7 +102,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/I1A2uMhjvtE.jpg",
         "seconds": 1862.108,
         "bytes": 15466441,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/008.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/008.m4a",
+        "wave": [2, 4, 4, 6, 7, 6, 7, 6, 9, 8, 8, 9, 8, 6, 9, 5, 6, 7, 5, 7, 8, 5, 8, 4, 6, 10, 6, 10, 10, 5, 8, 8, 6, 9, 1, 5, 4, 4, 1, 2]
       },
       {
         "id": "Y_CxQFxp9GE",
@@ -106,7 +114,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/Y_CxQFxp9GE.jpg",
         "seconds": 2530.053,
         "bytes": 21016975,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/009.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/009.m4a",
+        "wave": [1, 3, 6, 4, 7, 6, 9, 5, 2, 1, 2, 4, 5, 7, 5, 7, 8, 9, 9, 7, 9, 7, 4, 7, 8, 7, 10, 7, 8, 9, 7, 7, 9, 9, 6, 4, 5, 9, 4, 7]
       },
       {
         "id": "SCbHt2sG0pA",
@@ -117,7 +126,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/SCbHt2sG0pA.jpg",
         "seconds": 2390.896,
         "bytes": 19831639,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/010.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/010.m4a",
+        "wave": [5, 4, 6, 3, 10, 7, 6, 10, 4, 7, 9, 7, 5, 8, 10, 6, 5, 7, 6, 5, 8, 7, 9, 5, 7, 8, 6, 5, 2, 3, 1, 1, 3, 3, 5, 5, 5, 6, 8, 5]
       },
       {
         "id": "oI6t_9NvTas",
@@ -128,7 +138,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/oI6t_9NvTas.jpg",
         "seconds": 2967.656,
         "bytes": 24554238,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/011.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/011.m4a",
+        "wave": [1, 1, 3, 6, 7, 6, 5, 6, 9, 8, 6, 7, 8, 7, 9, 8, 8, 7, 7, 8, 7, 9, 5, 9, 8, 7, 10, 6, 5, 2, 3, 2, 3, 6, 4, 8, 5, 7, 8, 8]
       },
       {
         "id": "6MWAOUspAEM",
@@ -139,7 +150,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/6MWAOUspAEM.jpg",
         "seconds": 2736.827,
         "bytes": 22670988,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/012.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/012.m4a",
+        "wave": [2, 5, 5, 7, 7, 8, 2, 8, 6, 7, 10, 6, 8, 7, 8, 8, 5, 10, 8, 6, 5, 8, 7, 4, 5, 8, 7, 6, 8, 9, 8, 2, 2, 7, 5, 3, 5, 5, 3, 1]
       },
       {
         "id": "6vwtrKl6IJY",
@@ -150,7 +162,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/6vwtrKl6IJY.jpg",
         "seconds": 2330.361,
         "bytes": 19237869,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/013.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/013.m4a",
+        "wave": [2, 3, 4, 7, 8, 8, 8, 4, 9, 5, 8, 6, 7, 6, 7, 7, 5, 8, 8, 7, 8, 3, 10, 1, 5, 7, 10, 3, 6, 6, 6, 3, 3, 7, 6, 7, 9, 7, 6, 2]
       },
       {
         "id": "oQrnPK3g7gs",
@@ -161,7 +174,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/oQrnPK3g7gs.jpg",
         "seconds": 2967.285,
         "bytes": 24605160,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/014.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/014.m4a",
+        "wave": [2, 5, 7, 6, 4, 3, 7, 9, 4, 5, 3, 4, 1, 4, 2, 1, 7, 6, 5, 4, 4, 7, 7, 10, 5, 6, 7, 2, 6, 6, 3, 4, 5, 4, 6, 6, 5, 7, 7, 5]
       },
       {
         "id": "3_AsK0SviRM",
@@ -172,7 +186,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/3_AsK0SviRM.jpg",
         "seconds": 2319.541,
         "bytes": 19206284,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/015.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/015.m4a",
+        "wave": [2, 6, 7, 4, 4, 8, 7, 5, 6, 5, 4, 9, 9, 7, 8, 5, 7, 6, 5, 4, 10, 7, 5, 6, 5, 6, 7, 9, 6, 3, 2, 4, 6, 5, 1, 4, 2, 8, 6, 3]
       },
       {
         "id": "1vkMPU5OG5s",
@@ -183,7 +198,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/1vkMPU5OG5s.jpg",
         "seconds": 2457.723,
         "bytes": 20401115,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/016.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/016.m4a",
+        "wave": [1, 2, 4, 7, 6, 8, 10, 9, 8, 9, 8, 4, 6, 6, 7, 4, 6, 7, 6, 6, 2, 5, 8, 6, 7, 7, 5, 5, 3, 6, 2, 1, 5, 3, 2, 4, 3, 5, 4, 1]
       },
       {
         "id": "PNNHviMB__s",
@@ -194,7 +210,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/PNNHviMB__s.jpg",
         "seconds": 3464.587,
         "bytes": 28705254,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/017.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/017.m4a",
+        "wave": [5, 8, 10, 9, 9, 10, 7, 6, 8, 9, 7, 9, 6, 6, 5, 5, 9, 6, 5, 6, 1, 7, 6, 10, 4, 4, 5, 3, 5, 7, 6, 7, 9, 7, 10, 1, 5, 4, 7, 7]
       },
       {
         "id": "8t3lCjd265w",
@@ -205,7 +222,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/8t3lCjd265w.jpg",
         "seconds": 3203.919,
         "bytes": 26573351,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/018.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/018.m4a",
+        "wave": [1, 2, 6, 5, 7, 8, 8, 5, 9, 9, 6, 6, 9, 9, 8, 6, 7, 4, 10, 7, 8, 5, 3, 6, 8, 10, 7, 7, 7, 7, 5, 9, 7, 4, 9, 7, 7, 7, 7, 4]
       },
       {
         "id": "GTiVXJY16cE",
@@ -216,7 +234,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/GTiVXJY16cE.jpg",
         "seconds": 2666.888,
         "bytes": 22138390,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/019.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/sira-dzeytov/019.m4a",
+        "wave": [1, 4, 6, 3, 7, 6, 6, 6, 5, 5, 5, 6, 4, 6, 7, 6, 4, 9, 9, 7, 5, 8, 7, 5, 7, 8, 6, 7, 7, 5, 5, 2, 10, 7, 5, 7, 5, 7, 5, 5]
       }
     ]
   },
@@ -236,7 +255,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/4LXwSCiF_n8.jpg",
         "seconds": 571.438,
         "bytes": 4816291,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/001.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/001.m4a",
+        "wave": [4, 5, 1, 8, 8, 9, 7, 9, 9, 9, 8, 9, 9, 6, 9, 8, 8, 6, 7, 7, 10, 6, 9, 9, 7, 3, 6, 8, 8, 2, 8, 7, 9, 8, 6, 2, 6, 5, 7, 5]
       },
       {
         "id": "ZsLyDSuz9SY",
@@ -247,7 +267,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/ZsLyDSuz9SY.jpg",
         "seconds": 1743.756,
         "bytes": 14266564,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/002.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/002.m4a",
+        "wave": [6, 8, 8, 8, 8, 8, 9, 9, 10, 10, 10, 7, 7, 8, 6, 7, 8, 3, 8, 7, 7, 6, 6, 5, 7, 6, 8, 9, 10, 8, 9, 8, 9, 7, 10, 7, 6, 5, 7, 1]
       },
       {
         "id": "MAEnxbRS1h4",
@@ -258,7 +279,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/MAEnxbRS1h4.jpg",
         "seconds": 2605.146,
         "bytes": 21626061,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/003.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/003.m4a",
+        "wave": [4, 5, 6, 7, 7, 6, 6, 5, 4, 10, 5, 8, 7, 4, 5, 1, 4, 4, 4, 6, 5, 7, 7, 5, 5, 3, 7, 6, 7, 8, 7, 5, 4, 5, 2, 6, 3, 4, 2, 4]
       },
       {
         "id": "stPspC8x0bI",
@@ -269,7 +291,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/stPspC8x0bI.jpg",
         "seconds": 633.134,
         "bytes": 5278885,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/004.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/004.m4a",
+        "wave": [8, 7, 5, 6, 8, 7, 6, 7, 8, 10, 8, 10, 6, 9, 6, 4, 5, 5, 4, 3, 5, 6, 8, 4, 7, 8, 6, 8, 8, 8, 7, 3, 6, 9, 8, 4, 5, 4, 6, 1]
       },
       {
         "id": "xSY9DnAwlR0",
@@ -280,7 +303,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/xSY9DnAwlR0.jpg",
         "seconds": 1019.305,
         "bytes": 8434499,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/005.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/005.m4a",
+        "wave": [6, 8, 8, 8, 8, 8, 7, 7, 10, 7, 5, 5, 5, 5, 7, 9, 7, 5, 5, 3, 2, 4, 6, 5, 5, 5, 3, 3, 1, 6, 6, 4, 4, 4, 4, 4, 1, 3, 3, 2]
       },
       {
         "id": "CSEy4F_A__E",
@@ -292,7 +316,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/CSEy4F_A__E.jpg",
         "seconds": 154.861,
         "bytes": 1282478,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/006.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/006.m4a",
+        "wave": [3, 3, 5, 9, 6, 7, 8, 10, 9, 9, 9, 6, 3, 9, 7, 1, 7, 6, 6, 8, 5, 8, 5, 8, 7, 7, 8, 8, 7, 7, 1, 6, 5, 1, 7, 5, 8, 8, 6, 2]
       },
       {
         "id": "t3vDjJZ9D2Q",
@@ -303,7 +328,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/t3vDjJZ9D2Q.jpg",
         "seconds": 1398.858,
         "bytes": 11671378,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/007.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/007.m4a",
+        "wave": [4, 6, 5, 6, 4, 8, 1, 6, 5, 10, 7, 8, 6, 5, 5, 7, 9, 9, 8, 6, 9, 3, 8, 8, 5, 10, 7, 4, 4, 3, 4, 3, 7, 6, 4, 7, 3, 7, 5, 10]
       },
       {
         "id": "f_oLGcuVeSU",
@@ -314,7 +340,8 @@ export const podcasts: Podcast[] = [
         "cover": "/podcasts/covers/f_oLGcuVeSU.jpg",
         "seconds": 184.594,
         "bytes": 1534721,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/008.m4a"
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/008.m4a",
+        "wave": [6, 8, 6, 7, 6, 8, 7, 7, 6, 7, 8, 9, 8, 8, 8, 6, 7, 9, 9, 7, 8, 10, 7, 5, 5, 6, 5, 8, 7, 5, 7, 7, 6, 8, 6, 5, 6, 2, 1, 1]
       }
     ]
   }

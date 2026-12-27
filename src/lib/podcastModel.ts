@@ -1,4 +1,5 @@
 export interface Lesson {
+  wave?: number[];
   id: string;
   title: string;
   seconds: number;
@@ -107,4 +108,13 @@ export function podcastMode(value: unknown, single: boolean): EndMode {
 }
 export function endAction(mode: EndMode, index: number, length: number): EndMode {
   return mode === 'next' && index + 1 >= length ? 'stop' : mode;
+}
+
+export function cycleMode(mode: EndMode, single: boolean): EndMode {
+  if (mode === 'repeat') return 'stop';
+  return single || mode === 'next' ? 'repeat' : 'next';
+}
+
+export function wavePath(wave?: number[]) {
+  return wave?.map((h, i) => `M${4 * i + 2} ${12 - h}v${2 * h}`).join('') ?? '';
 }

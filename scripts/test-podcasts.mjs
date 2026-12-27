@@ -95,3 +95,21 @@ assert.equal(endAction('repeat', 1, 2), 'repeat');
 assert.equal(endAction('repeat', 0, 1), 'repeat');
 assert.equal(endAction('stop', 0, 2), 'stop');
 console.log('Podcast end actions and 10-second seeks passed');
+
+const { cycleMode, wavePath } = await import('../src/lib/podcastModel.ts');
+assert.equal(cycleMode('next', false), 'repeat');
+assert.equal(cycleMode('repeat', false), 'stop');
+assert.equal(cycleMode('stop', false), 'next');
+assert.equal(cycleMode('stop', true), 'repeat');
+assert.equal(cycleMode('repeat', true), 'stop');
+assert.equal(wavePath(undefined), '');
+assert.equal(wavePath([]), '');
+assert.equal(wavePath([2, 10]), 'M2 10v4M6 2v20');
+console.log('One-tap playback modes and waveform geometry passed');
+for (const entry of [...tracks, ...lectures]) {
+  assert.equal(entry.wave?.length, 40, entry.id);
+  assert.ok(
+    entry.wave.every((v) => Number.isInteger(v) && v >= 1 && v <= 10),
+    entry.id,
+  );
+}

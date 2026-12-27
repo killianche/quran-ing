@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect, type ReactNode } from 'react';
 import { podcasts, recordings } from '../lib/podcastLibrary';
 import {
+  cycleMode,
+  wavePath,
   durationGroup,
   PODCAST_JUMP,
   type EndMode,
@@ -185,6 +187,42 @@ function SeriesCard({ course: p, show }: { course: Podcast; show: (p: Podcast) =
   );
 }
 
+function RecordingWave({ lesson, played }: { lesson: Lesson; played: number }) {
+  const path = wavePath(lesson.wave);
+  const size = lesson.wave?.length ?? 0;
+  if (!path)
+    return (
+      <>
+        <Headphones /> Аудио ·
+      </>
+    );
+  const fraction = Math.min(1, Math.max(0, played / lesson.seconds));
+  const shape = <path d={path} strokeWidth="2.35" strokeLinecap="round" stroke="currentColor" />;
+  const box = '0 0 ' + size * 4 + ' 24';
+  return (
+    <span
+      className="pod-wave"
+      role="img"
+      aria-label={'Аудио, прослушано ' + Math.round(fraction * 100) + '%'}
+    >
+      <svg viewBox={box} preserveAspectRatio="none" aria-hidden>
+        {shape}
+      </svg>
+      {fraction > 0 && (
+        <svg
+          aria-hidden
+          viewBox={box}
+          preserveAspectRatio="none"
+          style={{ clipPath: 'inset(0 ' + (1 - fraction) * 100 + '% 0 0)' }}
+        >
+          {shape}
+        </svg>
+      )}
+      {fraction > 0 && fraction < 1 && <span className="pod-cursor" style={{ left: fraction * 100 + '%' }} />}
+    </span>
+  );
+}
+
 function Recording({
   item,
   words,
@@ -211,7 +249,7 @@ function Recording({
     >
       <span className="pod-preview">
         <img src={l.cover} loading="lazy" alt="" />
-        {active && <progress value={time} max={l.seconds} aria-label="Прослушано" />}
+        {active && !l.wave?.length && <progress value={time} max={l.seconds} aria-label="Прослушано" />}
       </span>
       <span className="pod-caption">
         <strong>
@@ -226,9 +264,9 @@ function Recording({
           </small>
         )}
         <span className="pod-format">
-          <Headphones /> Аудио · {timeLabel(Math.round(l.seconds))}
+          <RecordingWave lesson={l} played={done ? l.seconds : time} /> {timeLabel(Math.round(l.seconds))}
         </span>
-        {active && <small className="pod-continue">С {timeLabel(time)}</small>}
+        {active && <small className="pod-continue">Слушать с {timeLabel(time)}</small>}
         {done && <small>✓ Прослушано</small>}
       </span>
       <span className="pod-start">
@@ -556,26 +594,29 @@ function Course({
   );
 }
 
-const modes = {
-  next: { short: 'Далее', label: 'Следующий урок' },
-  repeat: { short: 'Повтор', label: 'Повторять запись' },
-  stop: { short: 'Стоп', label: 'Остановиться' },
-};
+function modeText(mode: EndMode, single: boolean) {
+  if (mode === 'next') return 'Далее';
+  if (mode === 'repeat') return 'Повтор';
+  return single ? 'Без повтора' : 'Один урок';
+}
+
 function EndIcon({ mode }: { mode: EndMode }) {
   if (mode === 'next') return <SkipForward size={24} />;
   if (mode === 'repeat') return <Repeat size={28} />;
   return (
     <svg
       aria-hidden
-      width="25"
-      height="25"
+      width="26"
+      height="26"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
     >
       <circle cx="12" cy="12" r="9.5" />
-      <rect x="8.5" y="8.5" width="7" height="7" rx="1" fill="currentColor" stroke="none" />
+      <path d="M9.5 9.5 12.5 7.5V16.5M10 16.5h5" />
     </svg>
   );
 }
@@ -602,7 +643,8 @@ export function LessonPlayer({
   const playing = s.playing || s.loading;
   const close = () => setMenu('');
   const mode = p.single ? s.singleMode : s.seriesMode;
-  const choices: EndMode[] = p.single ? ['repeat', 'stop'] : ['next', 'repeat', 'stop'];
+  const single = !!p.single;
+  const upcoming = cycleMode(mode, single);
   return (
     <div className={'pod pod-playing' + (p.single ? ' pod-standalone' : '')}>
       <div className="pod-aura" aria-hidden>
@@ -680,9 +722,19 @@ export function LessonPlayer({
           <b>{s.speed.toLocaleString('ru', { minimumFractionDigits: 1 })}×</b>
           <small>Скорость</small>
         </Button>
-        <Button label={'После записи: ' + modes[mode].label} action={() => setMenu('После записи')}>
+        <Button
+          kind={'pod-end mode-' + mode}
+          label={
+            'После записи: ' +
+            modeText(mode, single) +
+            '. Переключить на «' +
+            modeText(upcoming, single) +
+            '»'
+          }
+          action={() => setPodcastMode(upcoming)}
+        >
           <EndIcon mode={mode} />
-          <small>{modes[mode].short}</small>
+          <small aria-live="polite">{modeText(mode, single)}</small>
         </Button>
         {!p.single && (
           <Button label="Список уроков" action={() => setMenu('Уроки')}>
@@ -762,31 +814,6 @@ export function LessonPlayer({
                 }}
               >
                 {v}× {s.speed === v ? '✓' : ''}
-              </button>
-            ))}
-          {menu === 'После записи' &&
-            choices.map((choice) => (
-              <button
-                className="pod-end-option"
-                key={choice}
-                aria-pressed={choice === mode}
-                onClick={() => {
-                  setPodcastMode(choice);
-                  close();
-                }}
-              >
-                <EndIcon mode={choice} />
-                <span>
-                  {modes[choice].label}
-                  <small>
-                    {choice === 'repeat'
-                      ? 'Слушать эту запись по кругу'
-                      : choice === 'next'
-                        ? 'До конца этой подборки'
-                        : 'Завершить после текущей записи'}
-                  </small>
-                </span>
-                {choice === mode && <Check size={21} />}
               </button>
             ))}
           {menu === 'Закладка' && bookmark !== undefined && (
