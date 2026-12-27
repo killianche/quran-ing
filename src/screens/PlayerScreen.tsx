@@ -69,7 +69,7 @@ import { TAB_BAR_SPACE } from '../components/TabBar';
 import { SurahPickerSheet } from '../components/SurahPickerSheet';
 import {
   SkipBack, SkipForward, SeekBack10, SeekForward10,
-  ChevronDown, ListBullet, Microphone, Appearance, Repeat, BookOpen, NoEntry, ArrowRight, ICON_SIZE,
+  ChevronDown, ListBullet, Appearance, Repeat, BookOpen, NoEntry, ArrowRight, ICON_SIZE,
 } from '../components/icons';
 import {
   ChoiceRow, MihrabButton, ReciterKey, ReciterSheet, SideButton, SurahStepButton, reciterInitials,
@@ -87,6 +87,7 @@ import { SURAH_BY_NUMBER } from '../content/surahs';
 import { readLastPlayback, type LastPlayback } from '../lib/lastPlayback';
 import { OfflinePill, surahOffline, useOfflineTick } from '../components/SurahOfflineStatus';
 import type { Theme } from '../hooks/useTheme';
+import { PlayerMode } from '../components/PlayerMode';
 import type { TabFrame } from '../components/TabPager';
 
 type Props =
@@ -556,9 +557,7 @@ export function PlayerScreen(props: Props) {
               onClick: () => setThemeOpen(v => !v),
             }]}
           />
-          <button type="button" className="player-switch" aria-label="Плеер подкастов" onClick={props.onPodcasts}>
-            <Microphone size={20}/> Подкасты
-          </button>
+          <PlayerMode podcast={false} onSwitch={props.onPodcasts} />
           <div style={column}>{content}</div>
         </div>
       ) : (<>

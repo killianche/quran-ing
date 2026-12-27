@@ -272,21 +272,15 @@
 }
 .pod-playing {
   background: linear-gradient(#efd6c6, #fff9f5 51%, white 80%);
-  padding: env(safe-area-inset-top) 22px calc(var(--tabbar-top, 80px) + 16px);
+  padding: 0 20px calc(var(--tabbar-top, 80px) + 16px);
 }
 :is([data-theme='dark'], [data-theme='cosmos'], [data-theme='aurora2']) .pod-playing {
   background: linear-gradient(#235058, #152d32 43%, #101416 72%, #101314);
 }
-.pod-playing header {
-  display: grid;
-  grid-template-columns: 44px 1fr 44px;
+.pod-now-series {
   text-align: center;
-}
-.pod-playing header > div {
-  grid-column: 2;
-}
-.pod-playing header small {
-  font-size: 12px;
+  font-size: 15px;
+  margin-bottom: 12px;
 }
 .pod-poster {
   display: block;
@@ -294,11 +288,11 @@
   aspect-ratio: 16 / 9;
   object-fit: contain;
   background: #111;
-  margin: clamp(15px, 4vh, 40px) auto 28px;
+  margin: 0 auto 20px;
   border-radius: 21px;
   box-shadow: 0 12px 24px #15111722;
 }
-.pod-info h1 {
+.pod-info h2 {
   font-size: 26px;
   letter-spacing: -1px;
 }
@@ -368,6 +362,7 @@
 .timed {
   color: var(--pc);
 }
+[aria-label="Меню плеера"] svg circle,
 .pod-icon svg circle[r='1.75'] {
   fill: currentColor;
 }
@@ -400,20 +395,6 @@
   stroke-width: 2.5;
 }
 
-.pod-playing header {
-  grid-template-columns: 88px minmax(0, 1fr) 88px;
-  margin: 0 -8px;
-}
-.pod-playing header .pod-icon {
-  justify-self: end;
-}
-.pod-playing button.player-switch {
-  align-self: center;
-  gap: 4px;
-  margin: 0;
-  font-size: 13px;
-  padding: 0 7px;
-}
 [data-theme='aurora'] :is(.pod, .pod-sheet) {
   --pc: var(--brand);
   --pc-bg: var(--brand-soft);
@@ -432,18 +413,6 @@
 :is([data-theme='cosmos'], [data-theme='aurora2']) .pod {
   background: linear-gradient(rgb(4 5 10 / 0.15), rgb(6 7 13 / 0.5));
 }
-@media (max-width: 370px) {
-  .pod-playing header {
-    grid-template-columns: 76px minmax(0, 1fr) 54px;
-  }
-  .pod-playing header b {
-    font-size: 14px;
-  }
-  .pod-playing button.player-switch {
-    padding: 0 4px;
-  }
-}
-
 .pod-find,
 .pod-find label {
   display: flex;
@@ -664,4 +633,67 @@
 .pod-row > svg {
   color: var(--pc-muted);
   margin-right: 8px;
+}
+
+.pod-standalone {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.pod-standalone > * {
+  flex-shrink: 0;
+}
+.pod-standalone .pod-poster {
+  width: calc(100% + 40px);
+  max-width: none;
+  height: auto;
+  aspect-ratio: auto;
+  margin: 0 -20px;
+  border-radius: 0;
+  box-shadow: none;
+}
+.pod-standalone .pod-info {
+  margin-top: auto;
+  padding: 20px 0 8px;
+}
+.pod-standalone .pod-info h2 {
+  font-size: clamp(21px, 6.3vw, 27px);
+  line-height: 1.15;
+}
+.pod-standalone .pod-info small {
+  margin-top: 7px;
+}
+.pod-standalone .pod-solo {
+  margin: auto 0;
+  min-height: 96px;
+}
+.pod-standalone .secondary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 -10px;
+  height: 66px;
+}
+.pod-standalone .secondary .pod-icon {
+  height: 60px;
+  border-radius: 12px;
+  grid-template-rows: 30px auto;
+}
+.pod-standalone .secondary small {
+  font-size: clamp(11px, 3vw, 13px);
+  margin-top: 4px;
+}
+@media (max-height: 780px) {
+  .pod-standalone .pod-info {
+    padding: 14px 0 0;
+  }
+  .pod-standalone .pod-solo {
+    min-height: 78px;
+    height: 78px;
+  }
+  .pod-standalone .player-modes {
+    margin-bottom: 10px;
+  }
+  .pod-standalone .secondary {
+    height: 56px;
+  }
 }

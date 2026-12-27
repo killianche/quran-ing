@@ -1917,21 +1917,32 @@ body {
   pointer-events: none;
 }
 
-/* The mode button changes only the view until the listener presses Play. */
-button.player-switch {
-  display: inline-flex;
-  align-self: flex-start;
+/* Browsing another player does not change audio until Play. */
+.player-modes {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  background: rgb(var(--ink-rgb) / .08);
+  border-radius: 28px;
+  padding: 4px;
+  margin: 0 auto 16px;
+  width: 100%;
+  max-width: 480px;
+  flex: none;
+}
+.player-modes button {
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 7px;
   min-height: 44px;
-  padding: 0 14px;
-  margin: 0 0 8px;
-  border: 1px solid rgb(var(--ink-rgb) / 0.09);
   border-radius: 24px;
   color: var(--ink);
-  background: rgb(var(--surface-rgb) / .88);
-  font: 600 14px Inter, sans-serif;
+  font: 600 15px Inter, sans-serif;
   cursor: pointer;
 }
-button.player-switch:active { opacity: .7; }
+.player-modes button[aria-pressed="true"] {
+  color: var(--pc-fg, var(--on-brand));
+  background: var(--pc, var(--brand));
+  box-shadow: 0 2px 5px #0002;
+  cursor: default;
+}

@@ -31,7 +31,6 @@ import {
   sleep,
 } from '../lib/podcastPlayer';
 import {
-  BookOpen,
   Bookmark,
   Check,
   ChevronLeft,
@@ -47,7 +46,9 @@ import {
   SkipBack,
   SkipForward,
 } from '../components/icons';
-import { scrollTabToTop } from '../components/TabPager';
+import { PlayerMode } from '../components/PlayerMode';
+import { LargeTitleHeader } from '../components/ScreenHeader';
+import { type TabFrame, scrollTabToTop } from '../components/TabPager';
 import '../styles/podcasts.css';
 
 function Button({
@@ -480,7 +481,15 @@ function Jump({ seconds }: { seconds: number }) {
     </Button>
   );
 }
-export function LessonPlayer({ onQuran }: { onQuran: () => void }) {
+export function LessonPlayer({
+  onQuran,
+  frame,
+  active,
+}: {
+  onQuran: () => void;
+  frame: TabFrame | null;
+  active: boolean;
+}) {
   const s = usePodcast();
   const [menu, setMenu] = useState('');
   const [notice, setNotice] = useState('');
@@ -506,27 +515,25 @@ export function LessonPlayer({ onQuran }: { onQuran: () => void }) {
     }
   }
   return (
-    <div className="pod pod-playing">
-      <header>
-        <button type="button" className="player-switch" aria-label="Плеер Корана" onClick={onQuran}>
-          <BookOpen size={19} /> Коран
-        </button>
-        <div>
-          <b>{p.title}</b>
-          {!p.single && (
-            <small>
-              Урок {s.index + 1} из {p.lessons.length}
-            </small>
-          )}
+    <div className={'pod pod-playing' + (p.single ? ' pod-standalone' : '')}>
+      <LargeTitleHeader
+        title="Плеер"
+        frame={frame}
+        active={active}
+        actions={[
+          { key: 'menu', label: 'Меню плеера', icon: <More size={25} />, onClick: () => setMenu('Плеер') },
+        ]}
+      />
+      <PlayerMode podcast onSwitch={onQuran} />
+      {!p.single && (
+        <div className="pod-now-series">
+          <b>{p.title}</b> · Урок {s.index + 1} из {p.lessons.length}
         </div>
-        <Button label="Меню плеера" action={() => setMenu('Плеер')}>
-          <More size={26} />
-        </Button>
-      </header>
+      )}
       <img className="pod-poster" src={l.cover} alt="" />
       <div className="pod-info">
         <div>
-          <h1>{l.title}</h1>
+          <h2>{l.title}</h2>
           <small>{l.author}</small>
           {l.narrator && <small>Озвучка · {l.narrator}</small>}
         </div>
@@ -573,6 +580,7 @@ export function LessonPlayer({ onQuran }: { onQuran: () => void }) {
       <div className="pod-controls secondary">
         <Button label="Скорость" action={() => setMenu('Скорость')}>
           <b>{s.speed.toLocaleString('ru', { minimumFractionDigits: 1 })}×</b>
+          {p.single && <small>Скорость</small>}
         </Button>
         <Button label="Таймер" kind={s.sleepUntil ? 'timed' : ''} action={() => setMenu('Таймер')}>
           {s.sleepUntil ? (
@@ -580,6 +588,7 @@ export function LessonPlayer({ onQuran }: { onQuran: () => void }) {
           ) : (
             <Clock size={26} />
           )}
+          {p.single && <small>Таймер</small>}
         </Button>
         {!p.single && (
           <Button label="Список уроков" action={() => setMenu('Уроки')}>
@@ -604,6 +613,7 @@ export function LessonPlayer({ onQuran }: { onQuran: () => void }) {
             }}
           >
             {saving ? '…' : offline(l) ? <Check size={25} /> : <Download size={25} />}
+            <small>{offline(l) ? 'Удалить' : 'Скачать'}</small>
           </Button>
         )}
         <Button label="Поделиться" action={share}>
@@ -619,6 +629,7 @@ export function LessonPlayer({ onQuran }: { onQuran: () => void }) {
           >
             <path d="M12 15V2m-4 4 4-4 4 4M7 10H4v11h16V10h-3" />
           </svg>
+          {p.single && <small>Поделиться</small>}
         </Button>
       </div>
       {notice && (
