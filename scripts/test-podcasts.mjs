@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { statSync } from 'node:fs';
 import { position, summary, normalize, timeLabel } from '../src/lib/podcastModel.ts';
 const lessons = ['a', 'b', 'c'].map((id) => ({ id, title: id, seconds: 120, src: id + '.mp3' }));
 const course = { id: 'one', lessons };
@@ -37,6 +38,16 @@ console.log('Verified', tracks.length, 'podcast entries and', shared.size, 'uniq
 
 const { searchText, searchWords, makeSingle } = await import('../src/lib/podcastModel.ts');
 const { lectures } = await import('../src/content/podcasts.ts');
+assert.ok(lectures.length >= 7);
+assert.equal(new Set(lectures.map((l) => l.id)).size, lectures.length);
+for (const lecture of lectures) {
+  assert.ok(lecture.title && lecture.author && lecture.seconds > 0 && lecture.bytes > 0);
+  const audio = new URL(lecture.src);
+  assert.equal(audio.protocol, 'https:');
+  assert.ok(audio.pathname.endsWith('/' + lecture.id + '.m4a'));
+  assert.ok(statSync(new URL('../public' + lecture.cover, import.meta.url)).size > 0);
+}
+console.log('Verified', lectures.length, 'standalone recordings and bundled covers');
 const example = {
   ...tracks[0],
   title: 'Уповай на Аллаха и добьёшься всего, чего захочешь!',

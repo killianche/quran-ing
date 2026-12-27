@@ -347,4 +347,89 @@ export const podcasts: Podcast[] = [
   }
 ];
 
-export const lectures: Lesson[] = [];
+export const lectures: Lesson[] = [
+  {
+    "id": "jpTqmhX_4y0",
+    "title": "У тебя есть шанс",
+    "author": "Шейх Усман Аль Хамис",
+    "topic": "Лекции",
+    "source": "https://youtu.be/jpTqmhX_4y0",
+    "cover": "/podcasts/covers/jpTqmhX_4y0.jpg",
+    "seconds": 2148.081,
+    "bytes": 18138527,
+    "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/lessons/jpTqmhX_4y0.m4a",
+    "wave": [1, 6, 5, 3, 4, 4, 5, 6, 9, 5, 4, 5, 6, 6, 7, 6, 6, 4, 6, 6, 5, 5, 8, 10, 8, 9, 7, 7, 8, 6, 7, 8, 7, 10, 9, 6, 9, 8, 9, 8]
+  },
+  {
+    "id": "py0ywtmD29I",
+    "title": "На небе находится ваш удел",
+    "author": "Шейх Усман Аль Хамис",
+    "topic": "Лекции",
+    "source": "https://youtu.be/py0ywtmD29I",
+    "cover": "/podcasts/covers/py0ywtmD29I.jpg",
+    "seconds": 1865.811,
+    "bytes": 15740593,
+    "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/lessons/py0ywtmD29I.m4a",
+    "wave": [1, 3, 4, 3, 2, 4, 4, 6, 6, 6, 2, 5, 2, 3, 4, 3, 4, 5, 5, 3, 5, 6, 6, 8, 7, 8, 8, 8, 7, 5, 8, 9, 8, 7, 6, 9, 9, 10, 8, 7]
+  },
+  {
+    "id": "4jo2NU39924",
+    "title": "Как нам жить с Кораном",
+    "author": "Шейх Усман Аль Хамис",
+    "topic": "Лекции",
+    "source": "https://youtu.be/4jo2NU39924",
+    "cover": "/podcasts/covers/4jo2NU39924.jpg",
+    "seconds": 2110.062,
+    "bytes": 17671793,
+    "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/lessons/4jo2NU39924.m4a",
+    "wave": [8, 8, 8, 8, 7, 7, 8, 6, 3, 4, 8, 8, 6, 9, 9, 10, 9, 7, 9, 9, 4, 10, 9, 8, 10, 1, 9, 9, 8, 8, 3, 5, 6, 7, 5, 6, 7, 5, 5, 8]
+  },
+  {
+    "id": "Sbv5_Qtfrc0",
+    "title": "Жизнь коротка и полна испытаний",
+    "author": "Шейх Усман Аль Хамис",
+    "topic": "Лекции",
+    "source": "https://youtu.be/Sbv5_Qtfrc0",
+    "cover": "/podcasts/covers/Sbv5_Qtfrc0.jpg",
+    "seconds": 1644.177,
+    "bytes": 13732050,
+    "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/lessons/Sbv5_Qtfrc0.m4a",
+    "wave": [1, 2, 5, 6, 5, 8, 5, 10, 2, 5, 4, 8, 1, 2, 3, 5, 5, 4, 4, 8, 5, 5, 3, 9, 4, 7, 5, 4, 8, 4, 4, 9, 10, 6, 6, 5, 7, 7, 5, 2]
+  },
+  {
+    "id": "nLUrJP-ucjM",
+    "title": "Отличайся",
+    "author": "Шейх Усман Аль Хамис",
+    "topic": "Лекции",
+    "source": "https://youtu.be/nLUrJP-ucjM",
+    "cover": "/podcasts/covers/nLUrJP-ucjM.jpg",
+    "seconds": 3206.613,
+    "bytes": 26614057,
+    "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/lessons/nLUrJP-ucjM.m4a",
+    "wave": [5, 1, 5, 8, 8, 7, 8, 7, 6, 7, 6, 6, 7, 7, 7, 7, 7, 8, 7, 6, 8, 10, 8, 8, 8, 9, 8, 8, 7, 10, 9, 8, 8, 9, 9, 8, 8, 7, 8, 8]
+  },
+  {
+    "id": "fOgMgSBvDrw",
+    "title": "Уповай на Аллаха и добьёшься всего, чего захочешь!",
+    "author": "Шейх АбдурРаззак Аль Бадр",
+    "topic": "Лекции",
+    "source": "https://youtu.be/fOgMgSBvDrw",
+    "cover": "/podcasts/covers/fOgMgSBvDrw.jpg",
+    "seconds": 3272.349,
+    "bytes": 27582152,
+    "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/lessons/fOgMgSBvDrw.m4a",
+    "wave": [4, 8, 5, 5, 7, 6, 9, 6, 2, 5, 6, 7, 6, 6, 7, 8, 6, 5, 4, 6, 6, 4, 9, 9, 7, 6, 7, 5, 4, 2, 1, 5, 2, 2, 7, 7, 10, 7, 10, 10]
+  },
+  {
+    "id": "KxHpnQnlG3s",
+    "title": "Как стать угодником Аллаха",
+    "author": "Шейх Усман Аль Хамис",
+    "topic": "Лекции",
+    "source": "https://youtu.be/KxHpnQnlG3s",
+    "cover": "/podcasts/covers/KxHpnQnlG3s.jpg",
+    "seconds": 2570.456,
+    "bytes": 21355768,
+    "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/lessons/KxHpnQnlG3s.m4a",
+    "wave": [5, 3, 1, 5, 1, 2, 4, 5, 3, 4, 5, 6, 3, 7, 7, 6, 7, 4, 7, 8, 6, 4, 9, 8, 6, 6, 6, 6, 9, 10, 8, 8, 9, 9, 8, 9, 9, 8, 6, 7]
+  }
+];
