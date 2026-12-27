@@ -48,6 +48,7 @@ const loadSurahScreen = () => import('./screens/SurahScreen');
 const SurahScreen = lazy(() => loadSurahScreen().then(m => ({ default: m.SurahScreen })));
 const AzkarScreen = lazy(() => import('./screens/AzkarScreen').then(m => ({ default: m.AzkarScreen })));
 const AzkarCategoryScreen = lazy(() => import('./screens/AzkarCategoryScreen').then(m => ({ default: m.AzkarCategoryScreen })));
+const Afisha = lazy(() => import('./screens/Afisha'));
 const Podcasts = lazy(() => import('./screens/Podcasts').then(m => ({ default:m.Podcasts })));
 const LessonPlayer = lazy(() => import('./screens/Podcasts').then(m => ({ default:m.LessonPlayer })));
 const PlayerScreen = lazy(() => import('./screens/PlayerScreen').then(m => ({ default: m.PlayerScreen })));
@@ -84,6 +85,7 @@ type Screen =
   // запись в истории, поэтому системная «назад» возвращает к намазу.
   // Намаз — отдельный экран по кнопке на главной (владелец 2026-10-04: в
   // нижнем меню только «Коран» и «Азкары»), со своей записью в истории.
+  | { name: 'afisha' }
   | { name: 'prayer' }
   | { name: 'qibla' }
   // Плеер — отдельный экран, а не лист поверх: слушают Коран иначе, чем
@@ -494,6 +496,18 @@ export default function App() {
     );
   }
 
+  if (screen.name === 'afisha') {
+    overlay = (
+      <Shell key="afisha" isCosmic={isCosmic} isDotted={isDotted} animateEnter={animateEnter} onEdgeBack={edgeBack} edgeBackPreview={backPreview}>
+        <Suspense fallback={<ScreenFallback />}>
+          <ErrorBoundary name="Афиша" onReset={goBack}>
+            <Afisha onBack={goBack} />
+          </ErrorBoundary>
+        </Suspense>
+      </Shell>
+    );
+  }
+
   if (screen.name === 'qibla') {
     overlay = (
       <Shell key="qibla" isCosmic={isCosmic} isDotted={isDotted} animateEnter={animateEnter} onEdgeBack={edgeBack} edgeBackPreview={backPreview}>
@@ -688,7 +702,7 @@ export default function App() {
           )
           : id === 'podcasts' ? (
             <ErrorBoundary name="Podcasts">
-              <Podcasts openPlayer={() => { switchPlayer(true); selectTab('player'); }} />
+              <Podcasts openAfisha={() => navigate({name:'afisha'})} openPlayer={() => { switchPlayer(true); selectTab('player'); }} />
             </ErrorBoundary>
           )
           : id === 'quran'

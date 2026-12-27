@@ -811,3 +811,12 @@
 .pod-playing .secondary .pod-end.mode-repeat small {
   color: inherit;
 }
+.pod .pod-afisha {
+  display:flex; align-items:center; justify-content:center; gap:5px;
+  color:var(--pc); padding:0 9px; font-size:15px; font-weight:600;
+}
+@media(max-width:355px) {
+  .pod .pod-afisha svg{display:none}
+  .pod .pod-afisha{padding:0 4px}
+  .pod-library header h1{font-size:21px}
+}

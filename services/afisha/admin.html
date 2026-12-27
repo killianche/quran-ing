@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Управление афишей · Quran Ing</title>
+    <link rel="stylesheet" href="./admin.css" />
+    <script src="./admin.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Афиша</h1>
+        <button id="logout" hidden>Выйти</button>
+      </header>
+      <form id="login">
+        <label
+          >Ключ администратора<input
+            required
+            type="password"
+            name="key"
+            autocomplete="current-password" /></label
+        ><button class="primary">Войти</button>
+      </form>
+      <section id="journal" hidden>
+        <nav>
+          <button id="create" class="primary">Добавить лекцию</button
+          ><button id="archive" aria-pressed="false">Архив</button>
+        </nav>
+        <div id="items"></div>
+      </section>
+      <form id="editor" hidden>
+        <header>
+          <h2>Лекция</h2>
+          <button type="button" id="cancel">Отмена</button>
+        </header>
+        <div class="grid">
+          <div>
+            <label
+              >Фотография или афиша<input type="file" name="poster" accept="image/jpeg,image/png,image/webp"
+            /></label>
+            <small>Квадратный снимок или вертикальный плакат, до 8 МБ. Все края сохранятся.</small>
+            <img hidden id="preview" alt="Предпросмотр афиши" />
+          </div>
+          <div>
+            <label>Название<input name="title" required maxlength="120" /></label>
+            <label>Тема<input name="topic" required maxlength="200" /></label>
+            <label>Лектор<input name="speaker" required maxlength="100" /></label>
+            <label>Город или село<input name="city" required maxlength="90" /></label>
+            <label>Место встречи<input name="place" required maxlength="140" /></label>
+            <label>Улица и дом<input name="address" maxlength="240" /></label>
+          </div>
+        </div>
+        <label>Описание<textarea name="description" maxlength="2000" rows="3"></textarea></label>
+        <h3>Расписание</h3>
+        <div class="grid">
+          <label
+            >Повторение<select name="frequency">
+              <option value="once">Один раз</option>
+              <option value="week">По дням недели</option>
+            </select></label
+          >
+          <label
+            >Начало, время Ингушетии<select name="clock">
+              <option value="exact">В указанное время</option>
+              <option value="isha">После Иша-намаза</option>
+            </select></label
+          >
+        </div>
+        <div class="grid">
+          <label id="once">Дата лекции<input required type="date" name="date" /></label>
+          <fieldset hidden id="weekly">
+            <legend>Дни недели</legend>
+            <div id="days"></div>
+          </fieldset>
+          <label id="exact">Время<input type="time" name="time" value="17:00" required /></label>
+        </div>
+        <h3>Показ в приложении</h3>
+        <div class="grid">
+          <label>Показывать с<input type="date" required name="start" /></label>
+          <label
+            >Срок показа<select name="duration">
+              <option value="week">Неделя</option>
+              <option value="month">Месяц</option>
+              <option value="quarter">Три месяца</option>
+              <option value="">Выбрать дату окончания</option>
+            </select></label
+          >
+        </div>
+        <label id="last" hidden
+          >Последний день показа включительно<input type="date" name="last" required
+        /></label>
+        <p id="range"></p>
+        <label
+          >Статус<select name="status">
+            <option value="active">Включено</option>
+            <option value="paused">Выключено</option>
+            <option value="archived">В архиве</option>
+          </select></label
+        >
+        <button class="primary" id="save">Сохранить</button>
+      </form>
+      <p role="status" id="message"></p>
+    </main>
+  </body>
+</html>

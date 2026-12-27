@@ -1,0 +1,157 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f6f5f9;
+  color: #201930;
+  font:
+    16px/1.4 system-ui,
+    sans-serif;
+}
+main {
+  max-width: 860px;
+  margin: auto;
+  padding: 20px 18px 90px;
+}
+header,
+nav,
+article div,
+#days {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+form,
+article {
+  background: white;
+  border-radius: 20px;
+  padding: 20px;
+  margin: 16px 0;
+}
+h1,
+h2,
+h3 {
+  letter-spacing: -0.6px;
+  margin: 12px 0;
+}
+h3 {
+  margin-top: 22px;
+}
+label,
+legend {
+  font-size: 14px;
+  font-weight: 600;
+}
+label {
+  display: block;
+  min-width: 0;
+  margin-top: 10px;
+}
+small,
+p {
+  color: #595268;
+}
+input,
+textarea,
+select,
+button {
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  color: inherit;
+  padding: 10px 12px;
+  min-height: 44px;
+  border: 1px solid #9790a5;
+  border-radius: 11px;
+  background: white;
+}
+input,
+select,
+textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 6px 0;
+}
+input[type='file'] {
+  font-size: 14px;
+}
+button {
+  cursor: pointer;
+  font-weight: 600;
+  border: 0;
+  background: #eee8f5;
+  color: #562582;
+}
+button[aria-pressed='true'],
+.primary {
+  color: white;
+  background: #682490;
+}
+#login {
+  max-width: 420px;
+  margin: 10vh auto;
+}
+form .primary {
+  margin-top: 20px;
+  width: 100%;
+}
+#days {
+  justify-content: start;
+}
+#days button {
+  padding: 8px;
+  width: 44px;
+}
+fieldset {
+  border: 0;
+  margin: 12px 0;
+  padding: 0;
+}
+article {
+  overflow-wrap: anywhere;
+}
+article div {
+  justify-content: start;
+}
+.danger {
+  color: #9a1733;
+  background: #fff0f1;
+}
+img {
+  width: 100%;
+  max-height: 440px;
+  object-fit: contain;
+  margin: 15px auto;
+}
+#message:not(:empty) {
+  position: sticky;
+  bottom: 8px;
+  background: #332441;
+  color: white;
+  border-radius: 12px;
+  padding: 14px;
+}
+button:disabled {
+  opacity: 0.6;
+}
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid #873abf;
+  outline-offset: 2px;
+}
+@media (min-width: 680px) {
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+}
+[hidden] {
+  display: none !important;
+}
