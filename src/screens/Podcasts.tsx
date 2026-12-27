@@ -3,6 +3,8 @@ import { podcasts, recordings } from '../lib/podcastLibrary';
 import {
   durationGroup,
   keyFor,
+  lessonCount,
+  mixedFeed,
   normalize,
   searchWords,
   summary,
@@ -103,7 +105,6 @@ function Sheet({ title, close, children }: { title: string; close: () => void; c
   );
 }
 
-const hasLectures = podcasts.some((p) => p.single);
 const authors = Array.from(new Set(recordings.map(({ l }) => l.author)));
 const topics = Array.from(new Set(recordings.map(({ l }) => l.topic)));
 
@@ -120,6 +121,30 @@ function Highlight({ text, words }: { text: string; words: string[] }) {
         ),
       )}
     </>
+  );
+}
+
+function SeriesCard({ course: p, show }: { course: Podcast; show: (p: Podcast) => void }) {
+  const { count } = summary(p, journal, recent[p.id]);
+  return (
+    <button className="pod-row" onClick={() => show(p)}>
+      <span className="pod-stack">
+        <span className="pod-preview">
+          <img src={p.cover} alt="" loading="lazy" />
+          <span>
+            <ListBullet size={18} /> {lessonCount(p.lessons.length)}
+          </span>
+          <progress value={count} max={p.lessons.length} aria-label="Завершено" />
+        </span>
+      </span>
+      <span className="pod-caption">
+        <strong>{p.title}</strong>
+        <small>
+          Тема · {p.author} · {count} из {p.lessons.length}
+        </small>
+      </span>
+      <ChevronRight size={23} />
+    </button>
   );
 }
 
@@ -158,13 +183,13 @@ function Recording({
         </strong>
         <small>
           <Highlight text={l.author} words={words} />
+          {active && <span className="pod-continue"> · с {timeLabel(time)}</span>}
         </small>
         {!p.single && (
           <small>
             {p.title} · Урок {index + 1}
           </small>
         )}
-        {active && <small className="pod-continue">С {timeLabel(time)}</small>}
         {done && <small>✓ Прослушано</small>}
       </span>
       <span className="pod-start">
@@ -177,7 +202,6 @@ function Recording({
 export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
   const [selected, select] = useState<Podcast>();
   const [query, search] = useState('');
-  const [kind, setKind] = useState('Все');
   const [filters, setFilters] = useState(false);
   const [author, setAuthor] = useState('');
   const [length, setLength] = useState('');
@@ -194,8 +218,7 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
   const filtered = !!(topic || author || length);
   const searching = !!(words.length || filtered || files);
   const matches = recordings.filter(
-    ({ p, l, text }) =>
-      (kind === 'Все' || (kind === 'Лекции' ? p.single : !p.single)) &&
+    ({ l, text }) =>
       (!topic || l.topic === topic) &&
       (!author || l.author === author) &&
       (!length || durationGroup(l.seconds) === length) &&
@@ -209,7 +232,7 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
     seen.add(l.id);
     return true;
   });
-  const compact = hasLectures && kind === 'Все' && !searching;
+  const feed = searching ? results : mixedFeed(results, series);
   const resetFilters = () => {
     setAuthor('');
     setTopic('');
@@ -250,15 +273,6 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
           </svg>
         </Button>
       </div>
-      {hasLectures && (
-        <div className="pod-kinds" role="group" aria-label="Вид записи">
-          {['Все', 'Темы', 'Лекции'].map((k) => (
-            <button key={k} aria-pressed={k === kind} onClick={() => setKind(k)}>
-              {k}
-            </button>
-          ))}
-        </div>
-      )}
       {(filters || filtered) && (
         <div className="pod-filters">
           <select aria-label="Все темы" value={topic} onChange={(e) => setTopic(e.target.value)}>
@@ -282,52 +296,24 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
           {filtered && <button onClick={resetFilters}>Сбросить фильтры</button>}
         </div>
       )}
-      {!searching && series.length > 0 && (
-        <>
-          {compact && (
-            <div className="pod-section">
-              <h2>Темы</h2>
-              {series.length > 2 && <button onClick={() => setKind('Темы')}>Все темы</button>}
-            </div>
-          )}
-          <div className={compact ? 'pod-cards' : ''}>
-            {(compact ? series.slice(0, 2) : series).map((p) => {
-              const { count } = summary(p, journal, recent[p.id]);
-              return (
-                <button key={p.id} className="pod-row" onClick={() => show(p)}>
-                  <img src={p.cover} alt="" />
-                  <span>
-                    <strong>{p.title}</strong>
-                    <small>{p.author}</small>
-                    <span className="pod-stat">
-                      <progress value={count} max={p.lessons.length} aria-label="Завершено" />
-                      {count} из {p.lessons.length}
-                    </span>
-                  </span>
-                  {!compact && <ChevronRight size={19} />}
-                </button>
-              );
-            })}
-          </div>
-        </>
-      )}
       {searching && (
         <p className="pod-matches" role="status">
           {results.length
             ? 'Найдено записей: ' + results.length
-            : files && !words.length && !filtered && kind === 'Все'
+            : files && !words.length && !filtered
               ? 'Здесь появятся скачанные уроки.'
               : 'Ничего не найдено. Попробуйте другие слова или измените фильтры.'}
         </p>
       )}
-      {compact && results.length > 0 && (
-        <div className="pod-section">
-          <h2>Лекции</h2>
-        </div>
-      )}
-      {results.map((item) => (
-        <Recording key={item.p.id + '/' + item.l.id} item={item} words={words} openPlayer={openPlayer} />
-      ))}
+      <div className={searching ? 'pod-hits' : 'pod-feed'}>
+        {feed.map((item) =>
+          'lessons' in item ? (
+            <SeriesCard key={item.id} course={item} show={show} />
+          ) : (
+            <Recording key={item.p.id + '/' + item.l.id} item={item} words={words} openPlayer={openPlayer} />
+          ),
+        )}
+      </div>
       {!podcasts.length && <p className="pod-note">Скоро здесь появятся аудиоуроки на ингушском языке.</p>}
     </div>
   );

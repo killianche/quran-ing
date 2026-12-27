@@ -69,3 +69,19 @@ export function searchText(p: Podcast, l: Lesson) {
 export function searchWords(query: string) {
   return fold(query).split(' ').filter(Boolean);
 }
+
+// Preserve the order of each source, including any remaining items in the longer list.
+export function mixedFeed<A, B>(singles: readonly A[], series: readonly B[]): (A | B)[] {
+  const feed: (A | B)[] = [];
+  for (let i = 0; i < Math.max(singles.length, series.length); i++) {
+    if (i < singles.length) feed.push(singles[i]);
+    if (i < series.length) feed.push(series[i]);
+  }
+  return feed;
+}
+
+const ru = new Intl.PluralRules('ru');
+export function lessonCount(n: number) {
+  const form = ru.select(n);
+  return n + ' ' + (form === 'one' ? 'урок' : form === 'few' ? 'урока' : 'уроков');
+}

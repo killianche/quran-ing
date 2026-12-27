@@ -59,7 +59,6 @@
 .pod-lesson,
 .pod-row,
 .pod-result,
-.pod-stat,
 .pod-filters {
   display: flex;
   align-items: center;
@@ -137,33 +136,13 @@
   width: 100%;
   text-align: left;
 }
-.pod-row {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--hairline);
-}
-.pod-row img {
-  width: clamp(60px, 20vw, 86px);
-  aspect-ratio: 1;
-  object-fit: cover;
-  border-radius: 15px;
-}
-.pod-row > span,
 .pod-lesson > span:nth-child(2),
 .pod-next span {
   flex: 1;
   min-width: 0;
 }
-.pod-row strong {
-  font-size: 18px;
-}
-.pod-row svg,
 .pod-lesson > span:first-child {
   color: var(--pc-muted);
-}
-.pod-stat {
-  font-size: 13px;
-  color: var(--pc-muted);
-  margin-top: 9px;
 }
 .pod progress {
   display: block;
@@ -466,9 +445,7 @@
 }
 
 .pod-find,
-.pod-find label,
-.pod-kinds,
-.pod-section {
+.pod-find label {
   display: flex;
   align-items: center;
 }
@@ -505,58 +482,16 @@
   border-radius: 14px;
   background: var(--surface-strong);
 }
-.pod-kinds {
-  gap: 8px;
-  margin: 0 0 10px;
-}
-.pod-kinds button {
-  padding: 0 18px;
-  font-size: 15px;
-  font-weight: 600;
-  border-radius: 25px;
-  background: var(--surface-strong);
-}
-.pod-kinds [aria-pressed='true'],
 .pod-find .applied {
   background: var(--pc);
   color: var(--pc-fg);
 }
-.pod-section {
-  justify-content: space-between;
-  min-height: 44px;
-}
-.pod-section button,
 .pod-filters button {
   color: var(--pc);
   font-size: 14px;
 }
 .pod-filters button {
   grid-column: 1/-1;
-}
-.pod-cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  margin: 4px 0 15px;
-}
-.pod-cards .pod-row {
-  display: block;
-  border: none;
-  padding: 0;
-}
-.pod-cards img {
-  width: 100%;
-  aspect-ratio: 1.95;
-  object-position: 50% 47%;
-  margin-bottom: 8px;
-  display: block;
-}
-.pod-cards strong {
-  font-size: 16px;
-}
-.pod-cards .pod-stat {
-  margin-top: 6px;
-  gap: 8px;
 }
 .pod-matches {
   color: var(--pc-muted);
@@ -649,7 +584,84 @@
   .pod-caption strong {
     font-size: 15px;
   }
-  .pod-kinds button {
-    padding: 0 14px;
-  }
+}
+
+/* A single stream on the home page. Keep keyword results compact. */
+.pod-feed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 23px;
+  margin: 18px -5px 0;
+}
+.pod-feed > button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 11px 14px;
+  padding: 0;
+  border: 0;
+}
+.pod-feed .pod-caption {
+  padding-left: 4px;
+}
+.pod-feed .pod-caption strong {
+  font-size: 17px;
+  line-height: 1.24;
+}
+.pod-feed .pod-caption small {
+  font-size: 14px;
+  margin-top: 4px;
+}
+.pod-feed .pod-preview {
+  display: block;
+  grid-column: 1/-1;
+  border-radius: 14px;
+}
+.pod-feed .pod-preview span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  right: 10px;
+  bottom: 10px;
+  background: #08090cdb;
+  border-radius: 6px;
+  padding: 4px 7px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.pod-feed .pod-start {
+  width: 38px;
+  height: 38px;
+  margin-right: 4px;
+}
+.pod-stack {
+  grid-column: 1/-1;
+  position: relative;
+  padding-top: 12px;
+}
+.pod-stack::before,
+.pod-stack::after {
+  content: '';
+  position: absolute;
+  inset: 0 8% auto;
+  height: 16px;
+  border-radius: 14px 14px 0 0;
+  background: var(--pc-muted);
+  opacity: 0.3;
+}
+.pod-stack::after {
+  inset: 6px 4% auto;
+  opacity: 0.62;
+  box-shadow: 0 -2px var(--canvas);
+}
+.pod-stack .pod-preview {
+  z-index: 1;
+  box-shadow: 0 -2px var(--canvas);
+}
+.pod-stack .pod-preview img {
+  object-fit: cover;
+  object-position: 50% 48%;
+}
+.pod-row > svg {
+  color: var(--pc-muted);
+  margin-right: 8px;
 }

@@ -56,3 +56,19 @@ assert.ok(!searchWords('намаз уповай').every((word) => text.includes(
 assert.ok(!searchText(podcasts[0], tracks[0]).includes('лекция'));
 assert.ok(lectures.every((l) => !shared.has(l.id) && l.cover.endsWith('/' + l.id + '.jpg')));
 console.log('Standalone lectures and multi-word search passed');
+
+const { mixedFeed, lessonCount } = await import('../src/lib/podcastModel.ts');
+assert.deepEqual(mixedFeed([1, 2, 3], ['a', 'b']), [1, 'a', 2, 'b', 3]);
+assert.deepEqual(mixedFeed([1], ['a', 'b']), [1, 'a', 'b']);
+assert.deepEqual(mixedFeed([], ['a']), ['a']);
+assert.deepEqual(mixedFeed([1], []), [1]);
+assert.deepEqual(mixedFeed([], []), []);
+assert.deepEqual([1, 2, 8, 11, 21, 112].map(lessonCount), [
+  '1 урок',
+  '2 урока',
+  '8 уроков',
+  '11 уроков',
+  '21 урок',
+  '112 уроков',
+]);
+console.log('Mixed feed and Russian lesson counts passed');
