@@ -98,3 +98,13 @@ export function quickAuthor(author: string) {
   const name = author.replace(/^Шейх\s+/i, '');
   return /^Абдурраз{1,2}ак Аль[ -]Бадр$/i.test(name) ? 'Аль-Бадр' : name;
 }
+
+export const PODCAST_JUMP = 10;
+export type EndMode = 'next' | 'repeat' | 'stop';
+export function podcastMode(value: unknown, single: boolean): EndMode {
+  if (value === 'stop' || value === 'repeat') return value;
+  return single ? 'stop' : 'next';
+}
+export function endAction(mode: EndMode, index: number, length: number): EndMode {
+  return mode === 'next' && index + 1 >= length ? 'stop' : mode;
+}

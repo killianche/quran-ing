@@ -1,7 +1,15 @@
 import { offline, readRecording, restoreFiles } from './podcastFiles';
 import { useSyncExternalStore } from 'react';
 import { podcasts } from './podcastLibrary';
-import { keyFor, position, type Journal, type Podcast } from './podcastModel';
+import {
+  endAction,
+  podcastMode,
+  type EndMode,
+  keyFor,
+  position,
+  type Journal,
+  type Podcast,
+} from './podcastModel';
 import {
   clearMediaSessionMetadata,
   setMediaSessionMetadata,
@@ -15,6 +23,8 @@ interface Saved {
   active: string | null;
   lastLesson?: string;
   speed: number;
+  seriesMode?: EndMode;
+  singleMode?: EndMode;
 }
 const storage = 'podcasts.v1';
 function load(): Saved {
@@ -44,7 +54,8 @@ let state = {
   loading: false,
   error: '',
   speed: saved.speed,
-  sleepUntil: 0,
+  seriesMode: podcastMode(saved.seriesMode, false),
+  singleMode: podcastMode(saved.singleMode, true),
   revision: 0,
 };
 const listeners = new Set<() => void>();
@@ -96,11 +107,13 @@ export function showPlayer(podcast: boolean) {
 export const journal = saved.log;
 export const recent = saved.recent;
 let element: HTMLAudioElement | undefined;
-let timer: ReturnType<typeof setTimeout> | undefined;
+
 let lastSaved = 0;
 function save(done = false) {
   const p = state.course;
   saved.speed = state.speed;
+  saved.seriesMode = state.seriesMode;
+  saved.singleMode = state.singleMode;
   if (p) {
     const key = keyFor(p, p.lessons[state.index]);
     saved.active = state.preview ? null : key;
@@ -130,7 +143,6 @@ export function stopPodcast() {
   if (!state.course) return;
   save();
   release();
-  clearTimeout(timer);
   if (!state.preview) {
     clearMediaSessionMetadata();
     setMediaSessionPlaybackState('none');
@@ -142,7 +154,6 @@ export function stopPodcast() {
     playing: false,
     loading: false,
     error: '',
-    sleepUntil: 0,
   });
   save();
 }
@@ -161,15 +172,25 @@ function fail(a: HTMLAudioElement) {
   update({ error: 'Не удалось воспроизвести урок. Проверьте подключение и повторите.' });
 }
 export function playLesson(course: Podcast, index: number, start?: number) {
+  loadLesson(course, index, start);
+}
+
+// Keep the same media element for automatic playback on iOS. Advancing a
+// series in the background must not switch the visible player or stop Quran.
+function loadLesson(course: Podcast, index: number, start?: number, continuing?: HTMLAudioElement) {
   const lesson = course.lessons[index];
   if (!lesson) return;
   if (state.course) save();
-  release();
-  window.dispatchEvent(new Event('podcast-start'));
+  if (!continuing) {
+    release();
+    window.dispatchEvent(new Event('podcast-start'));
+  } else if (continuing.src.startsWith('blob:')) {
+    URL.revokeObjectURL(continuing.src);
+  }
   const seconds = start ?? position(journal[keyFor(course, lesson)], lesson.seconds);
   update({
     course,
-    showPodcasts: true,
+    showPodcasts: continuing ? state.showPodcasts : true,
     preview: false,
     index,
     time: seconds,
@@ -179,7 +200,7 @@ export function playLesson(course: Podcast, index: number, start?: number) {
     error: '',
   });
   save();
-  const a = new Audio();
+  const a = continuing ?? new Audio();
   element = a;
   const current = () => a === element;
   a.onloadedmetadata = () => {
@@ -204,10 +225,6 @@ export function playLesson(course: Podcast, index: number, start?: number) {
   };
   a.ontimeupdate = () => {
     if (!current() || !a.readyState) return;
-    if (state.sleepUntil && Date.now() >= state.sleepUntil) {
-      sleep(0);
-      pausePodcast();
-    }
     update({ time: a.currentTime });
     if (Date.now() - lastSaved > 4000) {
       save();
@@ -216,10 +233,28 @@ export function playLesson(course: Podcast, index: number, start?: number) {
   };
   a.onended = () => {
     if (!current()) return;
+    // WebKit can resume after a seek and reach the end while still reporting
+    // "waiting". An explicit pause clears both flags and must not advance.
+    const action =
+      state.playing || state.loading
+        ? endAction(course.single ? state.singleMode : state.seriesMode, index, course.lessons.length)
+        : 'stop';
     update({ playing: false, loading: false, time: state.duration });
     save(true);
     update({ revision: state.revision + 1 });
-    setMediaSessionPlaybackState('paused');
+    if (action === 'next') {
+      loadLesson(course, index + 1, 0, a);
+    } else if (action === 'repeat') {
+      a.currentTime = 0;
+      update({ time: 0, loading: true });
+      save();
+      setMediaSessionPosition(0, state.duration, state.speed);
+      void a.play().catch((err) => {
+        if (err.name !== 'AbortError') fail(a);
+      });
+    } else {
+      setMediaSessionPlaybackState('paused');
+    }
   };
   a.onerror = () => fail(a);
 
@@ -275,14 +310,10 @@ export function changeSpeed(speed: number) {
   update({ speed });
   save();
 }
-export function sleep(minutes: number) {
-  clearTimeout(timer);
-  update({ sleepUntil: minutes ? Date.now() + minutes * 60000 : 0 });
-  if (minutes)
-    timer = setTimeout(() => {
-      sleep(0);
-      pausePodcast();
-    }, minutes * 60000);
+export function setPodcastMode(mode: EndMode) {
+  if (state.course?.single) update({ singleMode: podcastMode(mode, true) });
+  else update({ seriesMode: mode });
+  save();
 }
 export function markPodcast() {
   if (!state.course) return;
@@ -297,7 +328,7 @@ window.addEventListener('podcast-reset', () => {
   saved.lastLesson = undefined;
   Object.keys(journal).forEach((key) => delete journal[key]);
   Object.keys(recent).forEach((key) => delete recent[key]);
-  update({ speed: 1, revision: state.revision + 1 });
+  update({ speed: 1, seriesMode: 'next', singleMode: 'stop', revision: state.revision + 1 });
 });
 window.addEventListener('pagehide', () => {
   if (state.course) save();

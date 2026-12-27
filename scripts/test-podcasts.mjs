@@ -81,3 +81,17 @@ assert.equal(quickTopics('Акида'), 'Акида');
 assert.equal(quickAuthor('Шейх Абдурразак Аль-Бадр'), quickAuthor('Шейх АбдурРаззак Аль Бадр'));
 assert.equal(quickAuthor('Шейх Усман Аль Хамис'), 'Усман Аль Хамис');
 console.log('Quick topic and author labels passed');
+
+const { endAction, podcastMode, PODCAST_JUMP } = await import('../src/lib/podcastModel.ts');
+assert.equal(PODCAST_JUMP, 10);
+assert.equal(podcastMode(undefined, false), 'next');
+assert.equal(podcastMode('next', true), 'stop');
+assert.equal(podcastMode('repeat', true), 'repeat');
+assert.equal(podcastMode('invalid', false), 'next');
+assert.equal(endAction('next', 0, 2), 'next');
+assert.equal(endAction('next', 1, 2), 'stop');
+assert.equal(endAction('next', 0, 1), 'stop');
+assert.equal(endAction('repeat', 1, 2), 'repeat');
+assert.equal(endAction('repeat', 0, 1), 'repeat');
+assert.equal(endAction('stop', 0, 2), 'stop');
+console.log('Podcast end actions and 10-second seeks passed');

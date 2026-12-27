@@ -1,3 +1,4 @@
+import { PODCAST_JUMP } from '../lib/podcastModel';
 import { usePodcastActive, stopPodcast, pausePodcast, resumePodcast, stepPodcast, seekPodcast, skipPodcast } from '../lib/podcastPlayer';
 /**
  * AudioProvider — одно звучание на всё приложение.
@@ -266,7 +267,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
       bindMediaSessionHandlers({
         onPlay: resumePodcast, onPause: pausePodcast,
         onNext: () => stepPodcast(1), onPrev: () => stepPodcast(-1),
-        onSeekTo: seekPodcast, onSeekBackward: () => skipPodcast(-15), onSeekForward: () => skipPodcast(30),
+        onSeekTo: seekPodcast, onSeekBackward: () => skipPodcast(-PODCAST_JUMP), onSeekForward: () => skipPodcast(PODCAST_JUMP),
       });
       return;
     }

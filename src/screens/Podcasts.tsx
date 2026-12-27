@@ -2,6 +2,8 @@ import { useState, useRef, useEffect, type ReactNode } from 'react';
 import { podcasts, recordings } from '../lib/podcastLibrary';
 import {
   durationGroup,
+  PODCAST_JUMP,
+  type EndMode,
   keyFor,
   lessonCount,
   mixedFeed,
@@ -30,14 +32,16 @@ import {
   stopPodcast,
   changeSpeed,
   markPodcast,
-  sleep,
+  setPodcastMode,
 } from '../lib/podcastPlayer';
 import {
   Bookmark,
   Check,
   ChevronLeft,
   ChevronRight,
-  Clock,
+  Repeat,
+  SeekBack10,
+  SeekForward10,
   Close,
   Download,
   ListBullet,
@@ -163,17 +167,18 @@ function SeriesCard({ course: p, show }: { course: Podcast; show: (p: Podcast) =
       <span className="pod-stack">
         <span className="pod-preview">
           <img src={p.cover} alt="" loading="lazy" />
-          <span>
-            <ListBullet size={18} /> {lessonCount(p.lessons.length)}
-          </span>
+
           <progress value={count} max={p.lessons.length} aria-label="Завершено" />
         </span>
       </span>
       <span className="pod-caption">
         <strong>{p.title}</strong>
         <small>
-          Тема · {p.author} · {count} из {p.lessons.length}
+          {p.author} · {count} из {p.lessons.length}
         </small>
+        <span className="pod-format">
+          <ListBullet size={16} /> {lessonCount(p.lessons.length)}
+        </span>
       </span>
       <ChevronRight size={23} />
     </button>
@@ -206,11 +211,6 @@ function Recording({
     >
       <span className="pod-preview">
         <img src={l.cover} loading="lazy" alt="" />
-        <span>
-          <Headphones />
-          <b>Аудио · </b>
-          {timeLabel(Math.round(l.seconds))}
-        </span>
         {active && <progress value={time} max={l.seconds} aria-label="Прослушано" />}
       </span>
       <span className="pod-caption">
@@ -219,13 +219,16 @@ function Recording({
         </strong>
         <small>
           <Highlight text={l.author} words={words} />
-          {active && <span className="pod-continue"> · с {timeLabel(time)}</span>}
         </small>
         {!p.single && (
           <small>
             {p.title} · Урок {index + 1}
           </small>
         )}
+        <span className="pod-format">
+          <Headphones /> Аудио · {timeLabel(Math.round(l.seconds))}
+        </span>
+        {active && <small className="pod-continue">С {timeLabel(time)}</small>}
         {done && <small>✓ Прослушано</small>}
       </span>
       <span className="pod-start">
@@ -553,32 +556,30 @@ function Course({
   );
 }
 
-function Jump({ seconds }: { seconds: number }) {
+const modes = {
+  next: { short: 'Далее', label: 'Следующий урок' },
+  repeat: { short: 'Повтор', label: 'Повторять запись' },
+  stop: { short: 'Стоп', label: 'Остановиться' },
+};
+function EndIcon({ mode }: { mode: EndMode }) {
+  if (mode === 'next') return <SkipForward size={24} />;
+  if (mode === 'repeat') return <Repeat size={28} />;
   return (
-    <Button
-      kind="pod-jump"
-      label={(seconds < 0 ? 'Назад на ' : 'Вперёд на ') + Math.abs(seconds) + ' секунд'}
-      action={() => skipPodcast(seconds)}
+    <svg
+      aria-hidden
+      width="25"
+      height="25"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
     >
-      <svg
-        width="37"
-        height="37"
-        viewBox="0 0 36 36"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path
-          transform={seconds < 0 ? 'translate(36 0) scale(-1 1)' : undefined}
-          d="M18 5a14 14 0 1 0 10 4M14 1l4 4-4 4"
-        />
-      </svg>
-      <b>{Math.abs(seconds)}</b>
-    </Button>
+      <circle cx="12" cy="12" r="9.5" />
+      <rect x="8.5" y="8.5" width="7" height="7" rx="1" fill="currentColor" stroke="none" />
+    </svg>
   );
 }
+
 export function LessonPlayer({
   onQuran,
   frame,
@@ -600,18 +601,8 @@ export function LessonPlayer({
   const bookmark = journal[keyFor(p, l)]?.bookmark;
   const playing = s.playing || s.loading;
   const close = () => setMenu('');
-  async function share() {
-    const text = [p?.title, l.author, l.title, timeLabel(s.time), l.source].join(' · ').replace(/ · $/, '');
-    try {
-      if (navigator.share) await navigator.share({ text });
-      else {
-        await navigator.clipboard.writeText(text);
-        setNotice('Скопировано');
-      }
-    } catch (e) {
-      if ((e as Error).name !== 'AbortError') setNotice(text);
-    }
-  }
+  const mode = p.single ? s.singleMode : s.seriesMode;
+  const choices: EndMode[] = p.single ? ['repeat', 'stop'] : ['next', 'repeat', 'stop'];
   return (
     <div className={'pod pod-playing' + (p.single ? ' pod-standalone' : '')}>
       <div className="pod-aura" aria-hidden>
@@ -669,11 +660,15 @@ export function LessonPlayer({
             <SkipBack size={26} />
           </Button>
         )}
-        <Jump seconds={-15} />
+        <Button label="Назад на 10 секунд" action={() => skipPodcast(-PODCAST_JUMP)}>
+          <SeekBack10 size={38} />
+        </Button>
         <Button kind="pod-main" label={playing ? 'Пауза' : 'Продолжить'} action={togglePodcast}>
           {playing ? <Pause size={36} /> : <Play size={36} />}
         </Button>
-        <Jump seconds={30} />
+        <Button label="Вперёд на 10 секунд" action={() => skipPodcast(PODCAST_JUMP)}>
+          <SeekForward10 size={38} />
+        </Button>
         {!p.single && (
           <Button label="Следующий урок" disabled={!next} action={() => stepPodcast(1)}>
             <SkipForward size={26} />
@@ -683,56 +678,36 @@ export function LessonPlayer({
       <div className="pod-controls secondary">
         <Button label="Скорость" action={() => setMenu('Скорость')}>
           <b>{s.speed.toLocaleString('ru', { minimumFractionDigits: 1 })}×</b>
-          {p.single && <small>Скорость</small>}
+          <small>Скорость</small>
         </Button>
-        <Button label="Таймер" kind={s.sleepUntil ? 'timed' : ''} action={() => setMenu('Таймер')}>
-          {s.sleepUntil ? (
-            Math.max(1, Math.ceil((s.sleepUntil - Date.now()) / 60000)) + ' м'
-          ) : (
-            <Clock size={26} />
-          )}
-          {p.single && <small>Таймер</small>}
+        <Button label={'После записи: ' + modes[mode].label} action={() => setMenu('После записи')}>
+          <EndIcon mode={mode} />
+          <small>{modes[mode].short}</small>
         </Button>
         {!p.single && (
           <Button label="Список уроков" action={() => setMenu('Уроки')}>
             <ListBullet size={27} />
+            <small>Уроки</small>
           </Button>
         )}
-        {p.single && (
-          <Button
-            label={offline(l) ? 'Удалить из загрузок' : 'Скачать лекцию'}
-            disabled={saving}
-            action={async () => {
-              setSaving(true);
-              const remove = offline(l);
-              try {
-                await (remove ? removeFile(l) : downloadLesson(l));
-                setNotice(remove ? 'Удалено из загрузок' : 'Лекция скачана');
-              } catch {
-                setNotice('Не удалось изменить загрузки. Проверьте интернет и свободное место.');
-              } finally {
-                setSaving(false);
-              }
-            }}
-          >
-            {saving ? '…' : offline(l) ? <Check size={25} /> : <Download size={25} />}
-            <small>{offline(l) ? 'Удалить' : 'Скачать'}</small>
-          </Button>
-        )}
-        <Button label="Поделиться" action={share}>
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M12 15V2m-4 4 4-4 4 4M7 10H4v11h16V10h-3" />
-          </svg>
-          {p.single && <small>Поделиться</small>}
+        <Button
+          label={offline(l) ? 'Удалить из загрузок' : p.single ? 'Скачать лекцию' : 'Скачать урок'}
+          disabled={saving}
+          action={async () => {
+            setSaving(true);
+            const remove = offline(l);
+            try {
+              await (remove ? removeFile(l) : downloadLesson(l));
+              setNotice(remove ? 'Удалено из загрузок' : 'Запись скачана');
+            } catch {
+              setNotice('Не удалось изменить загрузки. Проверьте интернет и свободное место.');
+            } finally {
+              setSaving(false);
+            }
+          }}
+        >
+          {saving ? '…' : offline(l) ? <Check size={25} /> : <Download size={25} />}
+          <small>{offline(l) ? 'Удалить' : 'Скачать'}</small>
         </Button>
       </div>
       {notice && (
@@ -740,7 +715,7 @@ export function LessonPlayer({
           {notice} ×
         </button>
       )}
-      {next && (
+      {next && mode === 'next' && (
         <button className="pod-next" onClick={() => stepPodcast(1)}>
           <ListBullet size={24} />
           <span>
@@ -789,16 +764,29 @@ export function LessonPlayer({
                 {v}× {s.speed === v ? '✓' : ''}
               </button>
             ))}
-          {menu === 'Таймер' &&
-            [10, 15, 30, 45, 60, 0].map((v) => (
+          {menu === 'После записи' &&
+            choices.map((choice) => (
               <button
-                key={v}
+                className="pod-end-option"
+                key={choice}
+                aria-pressed={choice === mode}
                 onClick={() => {
-                  sleep(v);
+                  setPodcastMode(choice);
                   close();
                 }}
               >
-                {v ? v + ' мин' : 'Выключить'}
+                <EndIcon mode={choice} />
+                <span>
+                  {modes[choice].label}
+                  <small>
+                    {choice === 'repeat'
+                      ? 'Слушать эту запись по кругу'
+                      : choice === 'next'
+                        ? 'До конца этой подборки'
+                        : 'Завершить после текущей записи'}
+                  </small>
+                </span>
+                {choice === mode && <Check size={21} />}
               </button>
             ))}
           {menu === 'Закладка' && bookmark !== undefined && (
