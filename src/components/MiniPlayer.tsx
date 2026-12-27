@@ -197,7 +197,7 @@ export function MiniPlayer({ onOpen, placement = 'tabs', hidden = false }: {
               ? 'Загрузка…'
               // Повтор аята — сразу после номера: в капсуле нет его кнопки,
               // а без пометки «аят не сменяется» выглядело бы зависанием.
-              : lesson && pod.course ? pod.course.title : `${currentAyah && !timeline ? `Аят ${currentAyah} · ` : ''}${
+              : lesson && pod.course ? (pod.course.single ? lesson.author : pod.course.title) : `${currentAyah && !timeline ? `Аят ${currentAyah} · ` : ''}${
                 !timeline && repeatBadge ? `${repeatBadge} · ` : ''
               }${reciterShortLabel(reciter)}`}
           </span>

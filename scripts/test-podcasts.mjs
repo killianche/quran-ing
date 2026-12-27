@@ -28,9 +28,31 @@ for (const p of podcasts) {
   assert.equal(new Set(p.lessons.map((l) => l.id)).size, p.lessons.length);
   for (const l of p.lessons) {
     assert.ok(l.id && l.title && l.author && l.seconds > 0 && l.bytes > 0 && l.src.startsWith('https://'));
-    assert.equal(l.cover, "/podcasts/covers/" + l.id + ".jpg");
+    assert.equal(l.cover, '/podcasts/covers/' + l.id + '.jpg');
     if (shared.has(l.id)) assert.equal(shared.get(l.id), l.src);
     shared.set(l.id, l.src);
   }
 }
 console.log('Verified', tracks.length, 'podcast entries and', shared.size, 'unique files');
+
+const { searchText, searchWords, makeSingle } = await import('../src/lib/podcastModel.ts');
+const { lectures } = await import('../src/content/podcasts.ts');
+const example = {
+  ...tracks[0],
+  title: 'Уповай на Аллаха и добьёшься всего, чего захочешь!',
+  author: 'Шейх АбдурРаззак Аль-Бадр',
+};
+const single = makeSingle(example);
+assert.equal(single.single, true);
+assert.equal(single.lessons[0], example);
+const text = searchText(single, example);
+for (const q of ['бадр уповай', 'УПОВАЙ! добьешься', 'аллах  Аль Бадр', 'лекция упов']) {
+  assert.ok(
+    searchWords(q).every((word) => text.includes(word)),
+    q,
+  );
+}
+assert.ok(!searchWords('намаз уповай').every((word) => text.includes(word)));
+assert.ok(!searchText(podcasts[0], tracks[0]).includes('лекция'));
+assert.ok(lectures.every((l) => !shared.has(l.id) && l.cover.endsWith('/' + l.id + '.jpg')));
+console.log('Standalone lectures and multi-word search passed');

@@ -11,6 +11,7 @@ export interface Lesson {
   bytes: number;
 }
 export interface Podcast {
+  single?: boolean;
   id: string;
   title: string;
   author: string;
@@ -42,3 +43,29 @@ export const normalize = (s: string) => s.trim().toLowerCase().replace(/[ӏi1]/g
 
 export const durationGroup = (seconds: number) =>
   seconds < 300 ? 'short' : seconds <= 1200 ? 'medium' : 'long';
+
+// The player accepts a queue. A standalone recording needs no series in SQLite.
+export function makeSingle(l: Lesson): Podcast {
+  return {
+    id: 'single:' + l.id,
+    single: true,
+    title: 'Лекция',
+    author: l.author,
+    topic: l.topic,
+    cover: l.cover,
+    lessons: [l],
+  };
+}
+
+function fold(text: string) {
+  return normalize(text)
+    .replace(/ё/g, 'е')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+export function searchText(p: Podcast, l: Lesson) {
+  return fold([p.title, p.topic, l.title, l.author, l.topic, l.narrator].join(' '));
+}
+export function searchWords(query: string) {
+  return fold(query).split(' ').filter(Boolean);
+}

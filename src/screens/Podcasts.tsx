@@ -1,9 +1,10 @@
 import { useState, useRef, useEffect, type ReactNode } from 'react';
-import { podcasts } from '../content/podcasts';
+import { podcasts, recordings } from '../lib/podcastLibrary';
 import {
   durationGroup,
   keyFor,
   normalize,
+  searchWords,
   summary,
   timeLabel,
   type Podcast,
@@ -12,6 +13,8 @@ import {
 import { useFiles, offline, downloadLesson, removeFile } from '../lib/podcastFiles';
 import {
   useJournalRevision,
+  playingRecording,
+  useRecordingTime,
   usePodcast,
   journal,
   recent,
@@ -100,34 +103,118 @@ function Sheet({ title, close, children }: { title: string; close: () => void; c
   );
 }
 
+const hasLectures = podcasts.some((p) => p.single);
+const authors = Array.from(new Set(recordings.map(({ l }) => l.author)));
+const topics = Array.from(new Set(recordings.map(({ l }) => l.topic)));
+
+function Highlight({ text, words }: { text: string; words: string[] }) {
+  if (!words.length) return <>{text}</>;
+  const parts = text.split(/([\p{L}\p{N}]+)/gu);
+  return (
+    <>
+      {parts.map((part, i) =>
+        i % 2 && words.some((word) => normalize(part).replace(/ё/g, 'е').includes(word)) ? (
+          <mark key={i}>{part}</mark>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
+
+function Recording({
+  item,
+  words,
+  openPlayer,
+}: {
+  item: (typeof recordings)[number];
+  words: string[];
+  openPlayer: () => void;
+}) {
+  const { p, l, index } = item;
+  const saved = journal[keyFor(p, l)];
+  const current = useRecordingTime(p, index);
+  const time = current ?? saved?.seconds ?? 0;
+  const done = !!saved?.done && (current === undefined || current >= l.seconds - 0.5);
+  const active = time > 0 && !done;
+  return (
+    <button
+      className="pod-result"
+      onClick={() => {
+        const state = playingRecording(p, index);
+        if (!state) playLesson(p, index);
+        openPlayer();
+      }}
+    >
+      <span className="pod-preview">
+        <img src={l.cover} loading="lazy" alt="" />
+        <span>{timeLabel(Math.round(l.seconds))}</span>
+        {active && <progress value={time} max={l.seconds} aria-label="Прослушано" />}
+      </span>
+      <span className="pod-caption">
+        <strong>
+          <Highlight text={l.title} words={words} />
+        </strong>
+        <small>
+          <Highlight text={l.author} words={words} />
+        </small>
+        {!p.single && (
+          <small>
+            {p.title} · Урок {index + 1}
+          </small>
+        )}
+        {active && <small className="pod-continue">С {timeLabel(time)}</small>}
+        {done && <small>✓ Прослушано</small>}
+      </span>
+      <span className="pod-start">
+        <Play size={16} />
+      </span>
+    </button>
+  );
+}
+
 export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
   const [selected, select] = useState<Podcast>();
   const [query, search] = useState('');
-  const [showSearch, toggleSearch] = useState(false);
+  const [kind, setKind] = useState('Все');
+  const [filters, setFilters] = useState(false);
   const [author, setAuthor] = useState('');
   const [length, setLength] = useState('');
   const [topic, setTopic] = useState('');
   const [files, setFiles] = useState(false);
   useFiles();
-
   function show(p?: Podcast) {
     select(p);
     scrollTabToTop('podcasts');
   }
   useJournalRevision();
   if (selected) return <Course course={selected} back={() => show()} openPlayer={openPlayer} />;
-  function matches(p: Podcast, l: Lesson) {
-    return (
-      (!topic || p.topic === topic) &&
+  const words = searchWords(query);
+  const filtered = !!(topic || author || length);
+  const searching = !!(words.length || filtered || files);
+  const matches = recordings.filter(
+    ({ p, l, text }) =>
+      (kind === 'Все' || (kind === 'Лекции' ? p.single : !p.single)) &&
+      (!topic || l.topic === topic) &&
       (!author || l.author === author) &&
       (!length || durationGroup(l.seconds) === length) &&
       (!files || offline(l)) &&
-      [p.title, p.topic, l.title, l.author, l.narrator || ''].some((s) =>
-        normalize(s).includes(normalize(query)),
-      )
-    );
-  }
-  const visible = podcasts.filter((p) => p.lessons.some((l) => matches(p, l)));
+      words.every((w) => text.includes(w)),
+  );
+  const series = [...new Set(matches.map(({ p }) => p).filter((p) => !p.single))];
+  const seen = new Set<string>();
+  const results = matches.filter(({ l, p }) => {
+    if ((!p.single && !searching) || seen.has(l.id)) return false;
+    seen.add(l.id);
+    return true;
+  });
+  const compact = hasLectures && kind === 'Все' && !searching;
+  const resetFilters = () => {
+    setAuthor('');
+    setTopic('');
+    setLength('');
+  };
   return (
     <div className="pod pod-library">
       <header>
@@ -135,101 +222,113 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
         <Button label={files ? 'Все подкасты' : 'Загрузки'} action={() => setFiles(!files)}>
           {files ? <Close /> : <Download size={24} />}
         </Button>
-        <Button
-          label="Поиск"
-          action={() => {
-            toggleSearch(!showSearch);
-            search('');
-          }}
-        >
-          <Search size={24} />
-        </Button>
       </header>
-      {showSearch && (
-        <input
-          type="search"
-          autoFocus
-          aria-label="Поиск подкастов"
-          placeholder="Подкаст, автор или урок"
-          value={query}
-          onChange={(e) => search(e.target.value)}
-        />
-      )}
-      <div className="pod-filters">
-        {(['topic', 'author'] as const).map((key) => {
-          const first = key === 'topic';
-          const title = first ? 'Все темы' : 'Все авторы';
-          return (
-            <select
-              key={key}
-              aria-label={title}
-              value={first ? topic : author}
-              onChange={(e) => (first ? setTopic : setAuthor)(e.target.value)}
-            >
-              <option value="">{title}</option>
-              {Array.from(new Set(podcasts.flatMap((p) => p.lessons.map((l) => l[key])))).map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-          );
-        })}
-        <select aria-label="Длительность" value={length} onChange={(e) => setLength(e.target.value)}>
-          <option value="">Длительность</option>
-          <option value="short">До 5 мин</option>
-          <option value="medium">5–20 мин</option>
-          <option value="long">Более 20 мин</option>
-        </select>
+      <div className="pod-find">
+        <label>
+          <Search size={21} />
+          <input
+            type="search"
+            aria-label="Поиск подкастов"
+            placeholder="Название, автор или слова"
+            value={query}
+            onChange={(e) => search(e.target.value)}
+          />
+        </label>
+        <Button label="Фильтры" kind={filtered ? 'applied' : ''} action={() => setFilters(!filters)}>
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          >
+            <path d="M3 7h4m5 0h9M3 17h9m5 0h4" />
+            <circle cx="9.5" cy="7" r="2.5" />
+            <circle cx="14.5" cy="17" r="2.5" />
+          </svg>
+        </Button>
       </div>
-      {visible.map((p) => {
-        const { count } = summary(p, journal, recent[p.id]);
-        return (
-          <div key={p.id}>
-            <button className="pod-row" onClick={() => show(p)}>
-              <img src={p.cover} alt="" />
-              <span>
-                <strong>{p.title}</strong>
-                <small>{p.author}</small>
-                <span className="pod-stat">
-                  <progress value={count} max={p.lessons.length} aria-label="Завершено" />
-                  {count} из {p.lessons.length}
-                </span>
-              </span>
-              <ChevronRight size={19} />
+      {hasLectures && (
+        <div className="pod-kinds" role="group" aria-label="Вид записи">
+          {['Все', 'Темы', 'Лекции'].map((k) => (
+            <button key={k} aria-pressed={k === kind} onClick={() => setKind(k)}>
+              {k}
             </button>
-            {(files || length || author || normalize(query)) &&
-              p.lessons.map(
-                (l, index) =>
-                  matches(p, l) && (
-                    <button
-                      key={l.id}
-                      className="pod-result"
-                      onClick={() => {
-                        playLesson(p, index);
-                        openPlayer();
-                      }}
-                    >
-                      <Play />
-                      <span>
-                        {l.title}
-                        <small>
-                          {l.author} · {timeLabel(Math.round(l.seconds))}
-                        </small>
-                      </span>
-                    </button>
-                  ),
-              )}
+          ))}
+        </div>
+      )}
+      {(filters || filtered) && (
+        <div className="pod-filters">
+          <select aria-label="Все темы" value={topic} onChange={(e) => setTopic(e.target.value)}>
+            <option value="">Все темы</option>
+            {topics.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+          <select aria-label="Все авторы" value={author} onChange={(e) => setAuthor(e.target.value)}>
+            <option value="">Все авторы</option>
+            {authors.map((a) => (
+              <option key={a}>{a}</option>
+            ))}
+          </select>
+          <select aria-label="Длительность" value={length} onChange={(e) => setLength(e.target.value)}>
+            <option value="">Длительность</option>
+            <option value="short">До 5 мин</option>
+            <option value="medium">5–20 мин</option>
+            <option value="long">Более 20 мин</option>
+          </select>
+          {filtered && <button onClick={resetFilters}>Сбросить фильтры</button>}
+        </div>
+      )}
+      {!searching && series.length > 0 && (
+        <>
+          {compact && (
+            <div className="pod-section">
+              <h2>Темы</h2>
+              {series.length > 2 && <button onClick={() => setKind('Темы')}>Все темы</button>}
+            </div>
+          )}
+          <div className={compact ? 'pod-cards' : ''}>
+            {(compact ? series.slice(0, 2) : series).map((p) => {
+              const { count } = summary(p, journal, recent[p.id]);
+              return (
+                <button key={p.id} className="pod-row" onClick={() => show(p)}>
+                  <img src={p.cover} alt="" />
+                  <span>
+                    <strong>{p.title}</strong>
+                    <small>{p.author}</small>
+                    <span className="pod-stat">
+                      <progress value={count} max={p.lessons.length} aria-label="Завершено" />
+                      {count} из {p.lessons.length}
+                    </span>
+                  </span>
+                  {!compact && <ChevronRight size={19} />}
+                </button>
+              );
+            })}
           </div>
-        );
-      })}
-      {!visible.length && (
-        <p className="pod-note">
-          {files
-            ? 'Здесь появятся скачанные уроки.'
-            : podcasts.length
-              ? 'Ничего не найдено'
-              : 'Скоро здесь появятся аудиоуроки на ингушском языке.'}
+        </>
+      )}
+      {searching && (
+        <p className="pod-matches" role="status">
+          {results.length
+            ? 'Найдено записей: ' + results.length
+            : files && !words.length && !filtered && kind === 'Все'
+              ? 'Здесь появятся скачанные уроки.'
+              : 'Ничего не найдено. Попробуйте другие слова или измените фильтры.'}
         </p>
       )}
+      {compact && results.length > 0 && (
+        <div className="pod-section">
+          <h2>Лекции</h2>
+        </div>
+      )}
+      {results.map((item) => (
+        <Recording key={item.p.id + '/' + item.l.id} item={item} words={words} openPlayer={openPlayer} />
+      ))}
+      {!podcasts.length && <p className="pod-note">Скоро здесь появятся аудиоуроки на ингушском языке.</p>}
     </div>
   );
 }
@@ -317,7 +416,10 @@ function Course({
             className={'pod-lesson' + (highlight ? ' current' : '')}
             onClick={() => (now && active ? togglePodcast() : play(i))}
           >
-            <span className="pod-thumb"><img src={l.cover} alt="" /><span>{i + 1}</span></span>
+            <span className="pod-thumb">
+              <img src={l.cover} alt="" />
+              <span>{i + 1}</span>
+            </span>
             <span>
               <strong>{l.title}</strong>
               {p.author !== l.author && <small>{l.author}</small>}
@@ -396,6 +498,8 @@ export function LessonPlayer({ onQuran }: { onQuran: () => void }) {
   const s = usePodcast();
   const [menu, setMenu] = useState('');
   const [notice, setNotice] = useState('');
+  useFiles();
+  const [saving, setSaving] = useState(false);
   const p = s.course;
   if (!p) return null;
   const l = p.lessons[s.index],
@@ -423,9 +527,11 @@ export function LessonPlayer({ onQuran }: { onQuran: () => void }) {
         </button>
         <div>
           <b>{p.title}</b>
-          <small>
-            Урок {s.index + 1} из {p.lessons.length}
-          </small>
+          {!p.single && (
+            <small>
+              Урок {s.index + 1} из {p.lessons.length}
+            </small>
+          )}
         </div>
         <Button label="Меню плеера" action={() => setMenu('Плеер')}>
           <More size={26} />
@@ -461,18 +567,22 @@ export function LessonPlayer({ onQuran }: { onQuran: () => void }) {
         <span>−{timeLabel(s.duration - s.time)}</span>
       </div>
       {s.error && <div role="alert">{s.error}</div>}
-      <div className="pod-controls">
-        <Button label="Предыдущий урок" disabled={!s.index} action={() => stepPodcast(-1)}>
-          <SkipBack size={26} />
-        </Button>
+      <div className={p.single ? 'pod-controls pod-solo' : 'pod-controls'}>
+        {!p.single && (
+          <Button label="Предыдущий урок" disabled={!s.index} action={() => stepPodcast(-1)}>
+            <SkipBack size={26} />
+          </Button>
+        )}
         <Jump seconds={-15} />
         <Button kind="pod-main" label={playing ? 'Пауза' : 'Продолжить'} action={togglePodcast}>
           {playing ? <Pause size={36} /> : <Play size={36} />}
         </Button>
         <Jump seconds={30} />
-        <Button label="Следующий урок" disabled={!next} action={() => stepPodcast(1)}>
-          <SkipForward size={26} />
-        </Button>
+        {!p.single && (
+          <Button label="Следующий урок" disabled={!next} action={() => stepPodcast(1)}>
+            <SkipForward size={26} />
+          </Button>
+        )}
       </div>
       <div className="pod-controls secondary">
         <Button label="Скорость" action={() => setMenu('Скорость')}>
@@ -485,9 +595,31 @@ export function LessonPlayer({ onQuran }: { onQuran: () => void }) {
             <Clock size={26} />
           )}
         </Button>
-        <Button label="Список уроков" action={() => setMenu('Уроки')}>
-          <ListBullet size={27} />
-        </Button>
+        {!p.single && (
+          <Button label="Список уроков" action={() => setMenu('Уроки')}>
+            <ListBullet size={27} />
+          </Button>
+        )}
+        {p.single && (
+          <Button
+            label={offline(l) ? 'Удалить из загрузок' : 'Скачать лекцию'}
+            disabled={saving}
+            action={async () => {
+              setSaving(true);
+              const remove = offline(l);
+              try {
+                await (remove ? removeFile(l) : downloadLesson(l));
+                setNotice(remove ? 'Удалено из загрузок' : 'Лекция скачана');
+              } catch {
+                setNotice('Не удалось изменить загрузки. Проверьте интернет и свободное место.');
+              } finally {
+                setSaving(false);
+              }
+            }}
+          >
+            {saving ? '…' : offline(l) ? <Check size={25} /> : <Download size={25} />}
+          </Button>
+        )}
         <Button label="Поделиться" action={share}>
           <svg
             width="24"
@@ -522,7 +654,7 @@ export function LessonPlayer({ onQuran }: { onQuran: () => void }) {
         <Sheet title={menu} close={close}>
           {menu === 'Плеер' && (
             <>
-              <button onClick={() => setMenu('Уроки')}>Все уроки</button>
+              {!p.single && <button onClick={() => setMenu('Уроки')}>Все уроки</button>}
               <button
                 onClick={() => {
                   close();

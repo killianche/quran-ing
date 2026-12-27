@@ -1,6 +1,6 @@
 import { offline, readRecording, restoreFiles } from './podcastFiles';
 import { useSyncExternalStore } from 'react';
-import { podcasts } from '../content/podcasts';
+import { podcasts } from './podcastLibrary';
 import { keyFor, position, type Journal, type Podcast } from './podcastModel';
 import {
   clearMediaSessionMetadata,
@@ -305,3 +305,12 @@ window.addEventListener('pagehide', () => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && state.course) save();
 });
+
+export function useRecordingTime(p: Podcast, index: number) {
+  return useSyncExternalStore(subscribe, () =>
+    !state.preview && p === state.course && index === state.index ? state.time : undefined,
+  );
+}
+export function playingRecording(p: Podcast, index: number) {
+  return p === state.course && index === state.index && (state.playing || state.loading);
+}
