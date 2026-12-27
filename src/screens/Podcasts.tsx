@@ -193,7 +193,8 @@ function RecordingWave({ lesson, played }: { lesson: Lesson; played: number }) {
   if (!path)
     return (
       <>
-        <Headphones /> Аудио ·
+        <Headphones />
+        <progress value={played} max={lesson.seconds} aria-label="Прослушано" />
       </>
     );
   const fraction = Math.min(1, Math.max(0, played / lesson.seconds));
@@ -237,7 +238,8 @@ function Recording({
   const current = useRecordingTime(p, index);
   const time = current ?? saved?.seconds ?? 0;
   const done = !!saved?.done && (current === undefined || current >= l.seconds - 0.5);
-  const active = time > 0 && !done;
+  const duration = Math.round(l.seconds);
+  const elapsed = done ? duration : Math.min(time, duration);
   return (
     <button
       className="pod-result"
@@ -249,7 +251,6 @@ function Recording({
     >
       <span className="pod-preview">
         <img src={l.cover} loading="lazy" alt="" />
-        {active && !l.wave?.length && <progress value={time} max={l.seconds} aria-label="Прослушано" />}
       </span>
       <span className="pod-caption">
         <strong>
@@ -263,14 +264,15 @@ function Recording({
             {p.title} · Урок {index + 1}
           </small>
         )}
-        <span className="pod-format">
-          <RecordingWave lesson={l} played={done ? l.seconds : time} /> {timeLabel(Math.round(l.seconds))}
-        </span>
-        {active && <small className="pod-continue">Слушать с {timeLabel(time)}</small>}
         {done && <small>✓ Прослушано</small>}
       </span>
-      <span className="pod-start">
-        <Play size={16} />
+      <span className="pod-format">
+        <span className="pod-start" aria-hidden>
+          <Play size={12} />
+        </span>
+        <span className="pod-elapsed">{timeLabel(elapsed)}</span>
+        <RecordingWave lesson={l} played={done ? l.seconds : time} />
+        <span className="pod-duration">{timeLabel(duration)}</span>
       </span>
     </button>
   );

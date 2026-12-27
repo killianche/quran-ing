@@ -480,11 +480,6 @@
   font-size: 14px;
   margin: 18px 0 4px;
 }
-.pod-result {
-  gap: 11px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--hairline);
-}
 .pod-caption {
   flex: 1;
   min-width: 0;
@@ -498,12 +493,9 @@
   font-size: 13px;
   margin-top: 5px;
 }
-.pod-caption .pod-continue,
 .pod-caption mark {
   color: var(--pc);
   font-weight: 600;
-}
-.pod-caption mark {
   background: var(--pc-bg);
   border-radius: 3px;
 }
@@ -532,10 +524,10 @@
 .pod-start {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  color: var(--pc);
-  background: var(--pc-bg);
+  width: 30px;
+  height: 30px;
+  color: var(--on-brand);
+  background: var(--brand);
   border-radius: 50%;
   flex: none;
 }
@@ -548,9 +540,6 @@
 @media (max-width: 365px) {
   .pod-find input::placeholder {
     font-size: 14px;
-  }
-  .pod-result {
-    gap: 8px;
   }
   .pod-caption strong {
     font-size: 15px;
@@ -581,15 +570,9 @@
   line-height: 1.25;
   margin-top: 4px;
 }
-.pod-library .pod-start {
-  width: 32px;
-  height: 32px;
-  background: var(--ink);
-  color: var(--canvas);
-}
-.pod-library .pod-start svg {
-  width: 14px;
-  height: 14px;
+.pod-library .pod-result {
+  grid-template-columns: 36% minmax(0, 1fr);
+  gap: 9px 12px;
 }
 .pod-library .pod-format {
   display: flex;
@@ -602,7 +585,22 @@
   font-variant-numeric: tabular-nums;
 }
 .pod-library .pod-result .pod-format {
+  grid-column: 1 / -1;
+  gap: 9px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--pc-muted);
+}
+.pod-elapsed {
   color: var(--brand);
+  font-weight: 650;
+}
+.pod-elapsed,
+.pod-duration {
+  white-space: nowrap;
+}
+.pod-format progress {
+  min-width: 0;
 }
 .pod-format svg {
   flex: none;
@@ -784,10 +782,8 @@
 .pod-wave {
   position: relative;
   display: block;
-  height: 24px;
+  height: 25px;
   flex: 1;
-  max-width: 150px;
-  margin-right: 3px;
 }
 .pod-wave svg {
   position: absolute;
@@ -799,19 +795,14 @@
   position: absolute;
   top: 0;
   height: 100%;
-  width: 2px;
+  width: 3px;
   transform: translateX(-50%);
   background: currentColor;
   box-shadow: 0 0 0 1px var(--canvas);
-  border-radius: 2px;
+  border-radius: 3px;
 }
 .pod-wave :is(svg + svg, .pod-cursor) {
-  color: #c60036;
-}
-:is([data-theme='dark'], [data-theme='aurora2'], [data-theme='cosmos'])
-  .pod-wave
-  :is(svg + svg, .pod-cursor) {
-  color: #ff496c;
+  color: var(--brand);
 }
 .pod-playing .pod-end.mode-repeat {
   color: var(--pc);
