@@ -1919,30 +1919,53 @@ body {
 
 /* Browsing another player does not change audio until Play. */
 .player-modes {
+  --mode-accent: var(--pc, var(--brand));
   display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  background: rgb(var(--ink-rgb) / .08);
-  border-radius: 28px;
-  padding: 4px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 0 auto 16px;
   width: 100%;
   max-width: 480px;
   flex: none;
 }
-.player-modes button {
+div.player-modes button {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 44px;
-  border-radius: 24px;
-  color: var(--ink);
-  font: 600 15px Inter, sans-serif;
+  gap: 8px;
+  position: relative;
+  min-height: 54px;
+  padding: 0 0 14px;
+  font: 500 17px/1.25 Inter, sans-serif;
+  color: var(--body);
+  letter-spacing: -.4px;
   cursor: pointer;
 }
+.player-modes button[aria-pressed="false"]::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 8px;
+  height: 1px;
+  background: rgb(var(--ink-rgb) / .18);
+}
 .player-modes button[aria-pressed="true"] {
-  color: var(--pc-fg, var(--on-brand));
-  background: var(--pc, var(--brand));
-  box-shadow: 0 2px 5px #0002;
+  color: var(--mode-accent);
+  font-weight: 700;
   cursor: default;
+}
+.player-modes button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.mode-line {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+}
+.mode-line::before,
+.mode-line::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: currentColor;
 }
