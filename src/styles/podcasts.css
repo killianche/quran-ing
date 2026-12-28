@@ -521,19 +521,6 @@
 .pod-preview progress::-webkit-progress-bar {
   background: #fffd;
 }
-.pod-start {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  color: var(--on-brand);
-  background: var(--brand);
-  border-radius: 50%;
-  flex: none;
-}
-.pod-start svg {
-  fill: currentColor;
-}
 .pod-controls.pod-solo {
   justify-content: space-evenly;
 }
@@ -584,23 +571,30 @@
   margin-top: 6px;
   font-variant-numeric: tabular-nums;
 }
-.pod-library .pod-result .pod-format {
-  grid-column: 1 / -1;
-  gap: 9px;
-  margin: 0;
-  font-size: 12px;
+.pod-listen-time {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
   color: var(--pc-muted);
+  font-size: 12px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
 }
-.pod-elapsed {
-  color: var(--brand);
-  font-weight: 650;
+.pod-listen-time svg { width: 14px; height: 14px; }
+.pod-library .pod-row {
+  background: rgb(var(--ink-rgb) / 0.055);
+  border: 1px solid var(--hairline);
+  border-radius: 18px;
+  grid-template-columns: 28% minmax(0, 1fr) 18px;
+  padding: 13px 12px;
+  margin: 4px 0;
 }
-.pod-elapsed,
-.pod-duration {
-  white-space: nowrap;
-}
-.pod-format progress {
-  min-width: 0;
+.pod-library .pod-format { color: var(--brand); }
+.pod-library .pod-result:has(+ .pod-row) { border-bottom-color: transparent; }
+.pod-library :is(.pod-result, .pod-row):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
 }
 .pod-format svg {
   flex: none;
@@ -634,6 +628,7 @@
   box-shadow: 0 -2px var(--canvas);
 }
 .pod-stack .pod-preview img {
+  aspect-ratio: 1.45;
   object-fit: cover;
   object-position: 50% 48%;
 }
@@ -764,45 +759,6 @@
 .pod-chips button:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: -2px;
-}
-.pod-feed .pod-preview progress {
-  height: 3px;
-  border-radius: 0;
-}
-.pod-feed .pod-preview progress::-webkit-progress-value {
-  background: #ff0033;
-}
-.pod-feed .pod-preview progress::-moz-progress-bar {
-  background: #ff0033;
-}
-.pod-feed .pod-preview progress::-webkit-progress-bar {
-  background: #999;
-}
-
-.pod-wave {
-  position: relative;
-  display: block;
-  height: 25px;
-  flex: 1;
-}
-.pod-wave svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.pod-wave .pod-cursor {
-  position: absolute;
-  top: 0;
-  height: 100%;
-  width: 3px;
-  transform: translateX(-50%);
-  background: currentColor;
-  box-shadow: 0 0 0 1px var(--canvas);
-  border-radius: 3px;
-}
-.pod-wave :is(svg + svg, .pod-cursor) {
-  color: var(--brand);
 }
 .pod-playing .pod-end.mode-repeat {
   color: var(--pc);

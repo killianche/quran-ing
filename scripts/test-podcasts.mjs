@@ -124,3 +124,6 @@ for (const entry of [...tracks, ...lectures]) {
     entry.id,
   );
 }
+const { nextPodcastSpeed, podcastSpeed } = await import('../src/lib/podcastModel.ts');
+assert.deepEqual([1, 1.25, 1.5].map(nextPodcastSpeed), [1.25, 1.5, 1]);
+assert.deepEqual([0.75, 1, 1.25, 1.5, 1.75, 2, undefined].map(podcastSpeed), [1, 1, 1.25, 1.5, 1, 1, 1]);

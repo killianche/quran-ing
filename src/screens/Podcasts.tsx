@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, type ReactNode } from 'react';
 import { podcasts, recordings } from '../lib/podcastLibrary';
 import {
   cycleMode,
-  wavePath,
+  nextPodcastSpeed,
   durationGroup,
   PODCAST_JUMP,
   type EndMode,
@@ -32,7 +32,7 @@ import {
   stepPodcast,
   seekPodcast,
   stopPodcast,
-  changeSpeed,
+  cyclePodcastSpeed,
   markPodcast,
   setPodcastMode,
 } from '../lib/podcastPlayer';
@@ -176,51 +176,17 @@ function SeriesCard({ course: p, show }: { course: Podcast; show: (p: Podcast) =
       <span className="pod-caption">
         <strong>{p.title}</strong>
         <small>
-          {p.author} · {count} из {p.lessons.length}
+          {p.author}
         </small>
         <span className="pod-format">
-          <ListBullet size={16} /> {lessonCount(p.lessons.length)}
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+            <path d="M2 6a3 3 0 0 1 3-3h5l2.5 3H19a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3Z" />
+          </svg>
+          {count ? count + ' из ' + p.lessons.length + ' пройдено' : lessonCount(p.lessons.length)}
         </span>
       </span>
       <ChevronRight size={23} />
     </button>
-  );
-}
-
-function RecordingWave({ lesson, played }: { lesson: Lesson; played: number }) {
-  const path = wavePath(lesson.wave);
-  const size = lesson.wave?.length ?? 0;
-  if (!path)
-    return (
-      <>
-        <Headphones />
-        <progress value={played} max={lesson.seconds} aria-label="Прослушано" />
-      </>
-    );
-  const fraction = Math.min(1, Math.max(0, played / lesson.seconds));
-  const shape = <path d={path} strokeWidth="2.35" strokeLinecap="round" stroke="currentColor" />;
-  const box = '0 0 ' + size * 4 + ' 24';
-  return (
-    <span
-      className="pod-wave"
-      role="img"
-      aria-label={'Аудио, прослушано ' + Math.round(fraction * 100) + '%'}
-    >
-      <svg viewBox={box} preserveAspectRatio="none" aria-hidden>
-        {shape}
-      </svg>
-      {fraction > 0 && (
-        <svg
-          aria-hidden
-          viewBox={box}
-          preserveAspectRatio="none"
-          style={{ clipPath: 'inset(0 ' + (1 - fraction) * 100 + '% 0 0)' }}
-        >
-          {shape}
-        </svg>
-      )}
-      {fraction > 0 && fraction < 1 && <span className="pod-cursor" style={{ left: fraction * 100 + '%' }} />}
-    </span>
   );
 }
 
@@ -239,7 +205,7 @@ function Recording({
   const time = current ?? saved?.seconds ?? 0;
   const done = !!saved?.done && (current === undefined || current >= l.seconds - 0.5);
   const duration = Math.round(l.seconds);
-  const elapsed = done ? duration : Math.min(time, duration);
+  const elapsed = Math.min(time, duration);
   return (
     <button
       className="pod-result"
@@ -264,15 +230,11 @@ function Recording({
             {p.title} · Урок {index + 1}
           </small>
         )}
-        {done && <small>✓ Прослушано</small>}
-      </span>
-      <span className="pod-format">
-        <span className="pod-start" aria-hidden>
-          <Play size={12} />
+        <span className="pod-listen-time">
+          <Headphones />
+          {done ? 'Прослушано · ' : elapsed >= 1 ? timeLabel(elapsed) + ' / ' : ''}
+          {timeLabel(duration)}
         </span>
-        <span className="pod-elapsed">{timeLabel(elapsed)}</span>
-        <RecordingWave lesson={l} played={done ? l.seconds : time} />
-        <span className="pod-duration">{timeLabel(duration)}</span>
       </span>
     </button>
   );
@@ -720,8 +682,11 @@ export function LessonPlayer({
         )}
       </div>
       <div className="pod-controls secondary">
-        <Button label="Скорость" action={() => setMenu('Скорость')}>
-          <b>{s.speed.toLocaleString('ru', { minimumFractionDigits: 1 })}×</b>
+        <Button
+          label={`Скорость ${s.speed}×. Переключить на ${nextPodcastSpeed(s.speed)}×`}
+          action={cyclePodcastSpeed}
+        >
+          <b aria-live="polite">{s.speed}×</b>
           <small>Скорость</small>
         </Button>
         <Button
@@ -804,18 +769,6 @@ export function LessonPlayer({
                 }}
               >
                 {i + 1}. {item.title} {i === s.index ? '•' : ''}
-              </button>
-            ))}
-          {menu === 'Скорость' &&
-            [0.75, 1, 1.25, 1.5, 1.75, 2].map((v) => (
-              <button
-                key={v}
-                onClick={() => {
-                  changeSpeed(v);
-                  close();
-                }}
-              >
-                {v}× {s.speed === v ? '✓' : ''}
               </button>
             ))}
           {menu === 'Закладка' && bookmark !== undefined && (

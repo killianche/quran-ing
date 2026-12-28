@@ -118,3 +118,11 @@ export function cycleMode(mode: EndMode, single: boolean): EndMode {
 export function wavePath(wave?: number[]) {
   return wave?.map((h, i) => `M${4 * i + 2} ${12 - h}v${2 * h}`).join('') ?? '';
 }
+
+export function podcastSpeed(saved: unknown): number {
+  return saved === 1.25 || saved === 1.5 ? saved : 1;
+}
+
+export function nextPodcastSpeed(current: number): number {
+  return current === 1 ? 1.25 : current === 1.25 ? 1.5 : 1;
+}

@@ -3,6 +3,8 @@ import { useSyncExternalStore } from 'react';
 import { podcasts } from './podcastLibrary';
 import {
   endAction,
+  podcastSpeed,
+  nextPodcastSpeed,
   podcastMode,
   type EndMode,
   keyFor,
@@ -30,7 +32,7 @@ const storage = 'podcasts.v1';
 function load(): Saved {
   try {
     const data = JSON.parse(localStorage.getItem(storage) || 'null');
-    if (data?.log && data?.recent && data.speed >= 0.5 && data.speed <= 2) return data;
+    if (data?.log && data?.recent) return { ...data, speed: podcastSpeed(data.speed) };
   } catch {
     /* Private mode or an interrupted write. */
   }
@@ -305,8 +307,10 @@ export function seekPodcast(seconds: number) {
 export function skipPodcast(delta: number) {
   seekPodcast(state.time + delta);
 }
-export function changeSpeed(speed: number) {
-  if (element) element.playbackRate = speed;
+export function cyclePodcastSpeed() {
+  const speed = nextPodcastSpeed(state.speed);
+  if (element) element.defaultPlaybackRate = element.playbackRate = speed;
+  if (state.course && !state.preview) setMediaSessionPosition(state.time, state.duration, speed);
   update({ speed });
   save();
 }
