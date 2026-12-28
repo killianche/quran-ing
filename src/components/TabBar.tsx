@@ -66,10 +66,10 @@ export type TabId = 'player' | 'quran' | 'podcasts' | 'afisha' | 'azkar';
 const TAB_ICON = 25;
 
 const TABS: { id: TabId; label: string; icon: (selected: boolean) => ReactNode }[] = [
-  { id: 'podcasts', label: 'Лекции', icon: () => <Microphone size={TAB_ICON} /> },
   { id: 'quran', label: 'Коран', icon: selected => <TabQuran size={TAB_ICON} isFilled={selected} /> },
-  { id: 'player', label: 'Плеер', icon: selected => <TabPlayer size={TAB_ICON} isFilled={selected} /> },
   { id: 'azkar', label: 'Азкары', icon: selected => <TabAzkar size={TAB_ICON} isFilled={selected} /> },
+  { id: 'player', label: 'Плеер', icon: selected => <TabPlayer size={TAB_ICON} isFilled={selected} /> },
+  { id: 'podcasts', label: 'Лекции', icon: () => <Microphone size={TAB_ICON} /> },
   { id: 'afisha', label: 'Афиша', icon: () => <TabCalendar size={TAB_ICON} /> },
 ];
 

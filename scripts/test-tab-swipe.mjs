@@ -6,11 +6,11 @@ const pager = read('components/TabPager.tsx');
 assert.doesNotMatch(pager, /scrollSnapType|onSettle|overflowX: 'auto'|touchstart|scrollLeft/);
 assert.match(pager, /data-tab-scroller/);
 assert.match(pager, /touchAction: 'pan-y pinch-zoom'/);
-const ids = ['podcasts', 'quran', 'player', 'azkar', 'afisha'];
+const ids = ['quran', 'azkar', 'player', 'podcasts', 'afisha'];
 for (const file of ['components/TabBar.tsx', 'lib/nativeTabBar.ts']) {
   const tabs = [...read(file).matchAll(/{ id: '([a-z]+)', (?:label|title): '([^']+)'/g)];
   assert.deepEqual(tabs.map(t => t[1]), ids);
-  assert.deepEqual(tabs.map(t => t[2]), ['Лекции', 'Коран', 'Плеер', 'Азкары', 'Афиша']);
+  assert.deepEqual(tabs.map(t => t[2]), ['Коран', 'Азкары', 'Плеер', 'Лекции', 'Афиша']);
 }
 assert.match(pager, /inert:/);
 assert.match(pager, /aria-hidden/);
