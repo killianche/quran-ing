@@ -216,14 +216,12 @@ function SeriesCard({ course: p, show, openPlayer }: {
 
 function Recording({
   item,
-  preview = false,
   explore,
   words,
   openPlayer,
 }: {
   item: RecordingItem;
-  preview?: boolean;
-  explore: (section: Section, title: string) => void;
+  explore: (section: 'author' | 'topic', title: string) => void;
   words: string[];
   openPlayer: () => void;
 }) {
@@ -250,15 +248,6 @@ function Recording({
       {elapsed >= 1 && !done && <progress value={elapsed} max={duration} aria-label="Прослушано" />}
     </span>
   );
-  if (preview) {
-    return (
-      <button type="button" className="pod-topic-lesson" onClick={listen}
-        aria-label={`Слушать «${l.title}», ${l.author}, ${timeLabel(duration)}`}>
-        {cover}
-        <strong><Highlight text={l.title} words={words} /></strong>
-      </button>
-    );
-  }
   return (
     <div className="pod-recording">
       <button className="pod-result" onClick={listen}>
@@ -332,8 +321,7 @@ function totalDuration(items: typeof recordings) {
 export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
   const [selected, select] = useState<Podcast>();
   const [section, setSection] = useState<Section>('all');
-  const [topicList, setTopicList] = useState(false);
-  const [entry, setEntry] = useState<string>();
+  const [openTopic, setOpenTopic] = useState<string>();
   const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
   const tabsId = useId();
   const panel = useRef<HTMLDivElement>(null);
@@ -354,7 +342,12 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
   if (selected) return <Course course={selected} back={() => show()} openPlayer={openPlayer} />;
   const words = searchWords(query);
   const filtered = !!(topic || author || length);
-  const searching = !!(words.length || filtered || files || quick || entry);
+  const searching = !!(words.length || filtered || files || quick || openTopic);
+  const activeAuthor = quick?.field === 'author' ? quick : undefined;
+  const selectedLabel = activeAuthor
+    ? (authors.find((name) => quickAuthor(name) === activeAuthor.label) ?? activeAuthor.label)
+    : quick?.label;
+  const visibleChips = activeAuthor ? [activeAuthor, ...chips.filter((c) => c !== activeAuthor)] : chips;
   const matches = recordings.filter(
     ({ l, text }) =>
       (!quick || (quick.field === 'topic' ? quickTopics(l.topic) : quickAuthor(l.author)) === quick.label) &&
@@ -365,24 +358,20 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
       words.every((w) => text.includes(w)),
   );
   const directory = section === 'all' ? [] : podcastDirectory(matches, section);
-  const browsing = section !== 'all' && !entry;
-  const selectedRows = entry
-    ? (directory.find((g) =>
-        section === 'author' ? quickAuthor(g.title) === quickAuthor(entry) : g.title === entry,
-      )?.items ?? [])
-    : matches;
+  const browsing = section !== 'all' && !openTopic;
+  const selectedRows = openTopic ? directory.find((group) => group.title === openTopic)?.items ?? [] : matches;
   const feed = catalogFeed(selectedRows, searching);
-  function chooseEntry(title?: string) {
-    setEntry(title);
+  function chooseTopic(title?: string) {
+    setOpenTopic(title);
     scrollTabToTop('podcasts');
     requestAnimationFrame(() => panel.current?.focus({ preventScroll: true }));
   }
   function switchSection(next: Section) {
-    if (next === section && !entry) return;
+    if (next === section && !openTopic) return;
     setSection(next);
     const page = panel.current?.closest<HTMLElement>('[data-tab-scroller]');
     if (page) page.scrollTop = 0;
-    setEntry(undefined);
+    setOpenTopic(undefined);
     setQuick(undefined);
   }
   const resetFilters = () => {
@@ -390,15 +379,29 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
     setTopic('');
     setLength('');
   };
-  function explore(next: Section, title: string) {
+  function explore(next: 'author' | 'topic', title: string) {
     setFiles(false);
-    setQuick(undefined);
     search('');
     setShowSearch(false);
     setFilters(false);
     resetFilters();
-    setSection(next);
-    chooseEntry(title);
+    if (next === 'author') {
+      const label = quickAuthor(title);
+      setSection('all');
+      setOpenTopic(undefined);
+      setQuick(chips.find((chip) => chip.field === 'author' && chip.label === label));
+      const page = panel.current?.closest<HTMLElement>('[data-tab-scroller]');
+      if (page) page.scrollTop = 0;
+      requestAnimationFrame(() => {
+        const row = panel.current?.querySelector<HTMLElement>('.pod-chips');
+        if (row) row.scrollLeft = 0;
+        row?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
+      });
+    } else {
+      setQuick(undefined);
+      setSection('topic');
+      chooseTopic(title);
+    }
   }
   return (
     <div
@@ -434,16 +437,6 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
     >
       <header>
         <h1>{files ? 'Загрузки' : 'Лекции'}</h1>
-        {browsing && section === 'topic' && (
-          <Button label={topicList ? 'Темы плитками' : 'Темы списком'} action={() => setTopicList(!topicList)}>
-            {topicList ? (
-              <svg aria-hidden="true" width="21" height="21" viewBox="0 0 20 20" fill="currentColor">
-                <rect width="8.5" height="8.5" rx="2" /><rect x="11.5" width="8.5" height="8.5" rx="2" />
-                <rect y="11.5" width="8.5" height="8.5" rx="2" /><rect x="11.5" y="11.5" width="8.5" height="8.5" rx="2" />
-              </svg>
-            ) : <ListBullet size={23} />}
-          </Button>
-        )}
         <Button label={files ? 'Все лекции' : 'Загрузки'} action={() => setFiles(!files)}>
           {files ? <Close /> : <Download size={24} />}
         </Button>
@@ -494,7 +487,7 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
       <div ref={panel} role="tabpanel" id={tabsId} aria-labelledby={tabsId + '-' + section} tabIndex={-1}>
         {section === 'all' && (
           <div className="pod-chips" role="group" aria-label="Быстрые фильтры">
-            {quick && (
+            {quick?.field === 'topic' && (
               <button
                 onClick={() => {
                   setQuick(undefined);
@@ -504,22 +497,27 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
                 Сбросить
               </button>
             )}
-            {chips.map((c) => (
+            {visibleChips.map((c) => (
               <button
                 key={c.field + ':' + c.label}
                 aria-pressed={quick === c}
+                aria-label={quick === c ? 'Снять фильтр «' + selectedLabel + '»' : undefined}
                 onClick={(e) => {
                   setQuick(quick === c ? undefined : c);
                   if (c.field === 'topic') setTopic('');
                   else setAuthor('');
                   const row = e.currentTarget.parentElement!;
+                  if (c.field === 'author') {
+                    row.scrollLeft = 0;
+                    return;
+                  }
                   const rect = e.currentTarget.getBoundingClientRect();
                   row.scrollBy({
                     left: rect.left + rect.width / 2 - row.getBoundingClientRect().left - row.clientWidth / 2,
                   });
                 }}
               >
-                {c.label}
+                {quick === c ? selectedLabel : c.label}
                 {quick === c && <Close size={15} />}
               </button>
             ))}
@@ -595,62 +593,43 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
         {browsing && directory.length > 0 && (
           <div className={section === 'author' ? 'pod-directory pod-authors' : 'pod-directory'}>
             {directory.map(({ title, items }) => {
-              const open = () => chooseEntry(title);
               if (section === 'author') {
                 return (
                   <button key={title} type="button" className="pod-author"
-                    data-tone={authorTones.get(quickAuthor(title))} onClick={open}>
+                    data-tone={authorTones.get(quickAuthor(title))} onClick={() => explore('author', title)}>
                     <AuthorSeal title={title} />
                     <strong>{title}</strong>
                     <small>{lessonCount(items.length)} · {totalDuration(items)}</small>
                   </button>
                 );
               }
-              if (topicList) {
-                const authors = new Set(items.map(({ l }) => quickAuthor(l.author)));
-                return (
-                  <PlaylistRow
-                    key={title}
-                    title={title}
-                    subtitle={
-                      <>
-                        {authors.size === 1 ? items[0].l.author : 'Разные авторы'}
-                        <br />{totalDuration(items)}
-                      </>
-                    }
-                    lessons={items.map(({ l }) => l)}
-                    open={open}
-                    listen={() => listenTo(items[0], openPlayer)}
-                  />
-                );
-              }
+              const sameAuthor = items.every(({ l }) => quickAuthor(l.author) === quickAuthor(items[0].l.author));
               return (
-                <section key={title} className="pod-topic">
-                  <h2>
-                    <button type="button" onClick={open}>
-                      <span>{title}</span>
-                      <small>{lessonCount(items.length)}<ChevronRight size={16} /></small>
-                    </button>
-                  </h2>
-                  <div className="pod-topic-lessons">
-                    {items.slice(0, 2).map((item) => (
-                      <Recording key={item.l.id} preview item={item} words={words}
-                        explore={explore} openPlayer={openPlayer} />
-                    ))}
-                  </div>
-                </section>
+                <PlaylistRow
+                  key={title}
+                  title={title}
+                  subtitle={
+                    <>
+                      {sameAuthor ? items[0].l.author : 'Разные авторы'}
+                      <br />{totalDuration(items)}
+                    </>
+                  }
+                  lessons={items.map(({ l }) => l)}
+                  open={() => chooseTopic(title)}
+                  listen={() => listenTo(items[0], openPlayer)}
+                />
               );
             })}
           </div>
         )}
-        {entry && (
+        {openTopic && (
           <button
             className="pod-directory-back"
             type="button"
-            aria-label={section === 'topic' ? 'Назад к темам' : 'Назад к авторам'}
-            onClick={() => chooseEntry()}
+            aria-label="Назад к темам"
+            onClick={() => chooseTopic()}
           >
-            <ChevronLeft size={19} /> {entry}
+            <ChevronLeft size={19} /> {openTopic}
           </button>
         )}
         {searching && (!browsing || !directory.length) && (

@@ -603,8 +603,7 @@
   filter: saturate(0.5) brightness(0.85);
   opacity: 0.75;
 }
-.pod-stack .pod-preview, .pod-topic-lesson .pod-preview { display: block; }
-.pod-stack .pod-preview { box-shadow: 0 -1px var(--canvas); }
+.pod-stack .pod-preview { display: block; box-shadow: 0 -1px var(--canvas); }
 .pod-stack .pod-duration {
   display: flex;
   gap: 4px;
@@ -719,46 +718,12 @@
   border-radius: 1px;
   background: currentColor;
 }
-.pod-topic-lessons, .pod-authors {
+.pod-authors {
+  padding-top: 5px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
-.pod-topic + .pod-topic { margin-top: 10px; }
-.pod-topic h2 {
-  font-size: 19px;
-  letter-spacing: -0.6px;
-}
-.pod-topic h2 button {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  text-align: left;
-}
-.pod-topic h2 small {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-  margin: 0;
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: -0.3px;
-  color: var(--brand);
-}
-.pod-topic-lessons { align-items: start; }
-.pod-topic-lesson { text-align: left; }
-.pod-topic-lesson .pod-preview { border-radius: 12px; }
-.pod-topic-lesson .pod-duration { font-size: 11px; }
-.pod-topic-lesson strong {
-  display: block;
-  margin-top: 7px;
-  font-size: 14px;
-  line-height: 1.25;
-}
-.pod-authors { padding-top: 5px; }
 .pod-author {
   --tint: #35312a;
   --accent: #ebcc99;
@@ -813,7 +778,6 @@
   .pod-author { padding-inline: 5px; }
   .pod-author strong { font-size: 14px; }
   .pod-author small { font-size: 11px; }
-  .pod-topic h2 { font-size: 17px; }
 }
 .pod-directory-back {
   display: flex;
