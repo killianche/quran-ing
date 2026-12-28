@@ -38,7 +38,7 @@ console.log('Verified', tracks.length, 'podcast entries and', shared.size, 'uniq
 
 const { searchText, searchWords, makeSingle } = await import('../src/lib/podcastModel.ts');
 const { lectures } = await import('../src/content/podcasts.ts');
-assert.ok(lectures.length >= 7);
+assert.ok(lectures.length >= 15);
 assert.equal(new Set(lectures.map((l) => l.id)).size, lectures.length);
 for (const lecture of lectures) {
   assert.ok(lecture.title && lecture.author && lecture.seconds > 0 && lecture.bytes > 0);
@@ -120,6 +120,13 @@ for (const field of ['topic', 'author']) {
   const groups = podcastDirectory(actual, field);
   assert.equal(groups.flatMap(g => g.items).length, new Set(actual.map(row => row.l.id)).size);
 }
+const merzhoev = podcastDirectory(lectures.map(l => ({ l })), 'author')
+  .find(group => group.title === 'Хусейн Мержоев');
+assert.ok(merzhoev);
+const batch = ['CZpi1HDOIgA', 'bpdLAJmpcYo', 'be3vaH0UlZc', '2aL9V1nG6dI',
+  'RMOD9M6gXsA', 'MdO5knsWMOQ', 'VDlBaCjk25E', 'KBw8ByN88fo'];
+assert.deepEqual(merzhoev.items.map(({ l }) => l.id).filter(id => batch.includes(id)), batch);
+assert.ok(merzhoev.items.every(({ l }) => searchText(makeSingle(l), l).includes('мержоев')));
 console.log('Topic and author directories group the filtered catalogue without duplicates');
 
 

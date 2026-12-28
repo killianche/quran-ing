@@ -40,9 +40,6 @@ import {
 } from '../lib/podcastPlayer';
 import {
   Bookmark,
-  BookOpen,
-  Microphone,
-  TabAzkar,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -147,35 +144,85 @@ function Highlight({ text, words }: { text: string; words: string[] }) {
   );
 }
 
-function SeriesCard({ course: p, show }: { course: Podcast; show: (p: Podcast) => void }) {
-  const { count } = summary(p, journal, recent[p.id]);
+type RecordingItem = (typeof recordings)[number];
+
+function listenTo({ p, index }: Pick<RecordingItem, 'p' | 'index'>, openPlayer: () => void) {
+  if (!playingRecording(p, index)) playLesson(p, index);
+  openPlayer();
+}
+
+function PlaylistRow({
+  title, subtitle, lessons, completed = 0, open, listen,
+}: {
+  title: string;
+  subtitle: ReactNode;
+  lessons: Lesson[];
+  completed?: number;
+  open: () => void;
+  listen: () => void;
+}) {
+  const [options, setOptions] = useState(false);
   return (
-    <button className="pod-row" onClick={() => show(p)}>
-      <span className="pod-preview">
-        <img src={p.cover} alt="" loading="lazy" />
-        <progress value={count} max={p.lessons.length} aria-label="Завершено" />
-      </span>
-      <span className="pod-caption">
-        <span className="pod-format">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-            <path d="M2 6a3 3 0 0 1 3-3h5l2.5 3H19a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3Z" />
-          </svg>
-          {count ? count + ' из ' + p.lessons.length + ' пройдено' : lessonCount(p.lessons.length)}
+    <div className="pod-recording pod-playlist">
+      <button type="button" className="pod-row" onClick={open}>
+        <span className="pod-stack">
+          {lessons.length > 1 && (
+            <img className="pod-stack-back" src={lessons[1].cover} alt="" loading="lazy" />
+          )}
+          <span className="pod-preview">
+            <img src={lessons[0].cover} alt="" loading="lazy" />
+            <span className="pod-duration" role="img" aria-label={lessonCount(lessons.length)}>
+              <ListBullet size={15} /> {lessons.length}
+            </span>
+            {completed > 0 && <progress value={completed} max={lessons.length} aria-label="Завершено" />}
+          </span>
         </span>
-        <strong>{p.title}</strong>
-        <small>{p.author}</small>
-      </span>
-    </button>
+        <span className="pod-caption">
+          <strong>{title}</strong>
+          <small>{subtitle}</small>
+          {completed > 0 && <small className="pod-elapsed">{completed} из {lessons.length} пройдено</small>}
+        </span>
+      </button>
+      <Button label={'Действия · ' + title} kind="pod-options" action={() => setOptions(true)}>
+        <More size={21} />
+      </Button>
+      {options && (
+        <Sheet title={title} close={() => setOptions(false)}>
+          <button onClick={open}>Открыть подборку</button>
+          <button onClick={() => { setOptions(false); listen(); }}>Слушать</button>
+        </Sheet>
+      )}
+    </div>
+  );
+}
+
+function SeriesCard({ course: p, show, openPlayer }: {
+  course: Podcast;
+  show: (p: Podcast) => void;
+  openPlayer: () => void;
+}) {
+  const { count, index } = summary(p, journal, recent[p.id]);
+  return (
+    <PlaylistRow
+      title={p.title}
+      subtitle={p.author}
+      lessons={p.lessons}
+      completed={count}
+      open={() => show(p)}
+      listen={() => listenTo({ p, index }, openPlayer)}
+    />
   );
 }
 
 function Recording({
   item,
+  preview = false,
   explore,
   words,
   openPlayer,
 }: {
-  item: (typeof recordings)[number];
+  item: RecordingItem;
+  preview?: boolean;
   explore: (section: Section, title: string) => void;
   words: string[];
   openPlayer: () => void;
@@ -188,8 +235,7 @@ function Recording({
   }
   function listen() {
     setOptions(false);
-    if (!playingRecording(p, index)) playLesson(p, index);
-    openPlayer();
+    listenTo(item, openPlayer);
   }
   const saved = journal[keyFor(p, l)];
   const current = useRecordingTime(p, index);
@@ -197,14 +243,26 @@ function Recording({
   const done = !!saved?.done && (current === undefined || current >= l.seconds - 0.5);
   const duration = Math.round(l.seconds);
   const elapsed = Math.min(time, duration);
+  const cover = (
+    <span className="pod-preview">
+      <img src={l.cover} loading="lazy" alt="" />
+      <span className="pod-duration">{timeLabel(duration)}</span>
+      {elapsed >= 1 && !done && <progress value={elapsed} max={duration} aria-label="Прослушано" />}
+    </span>
+  );
+  if (preview) {
+    return (
+      <button type="button" className="pod-topic-lesson" onClick={listen}
+        aria-label={`Слушать «${l.title}», ${l.author}, ${timeLabel(duration)}`}>
+        {cover}
+        <strong><Highlight text={l.title} words={words} /></strong>
+      </button>
+    );
+  }
   return (
     <div className="pod-recording">
       <button className="pod-result" onClick={listen}>
-        <span className="pod-preview">
-          <img src={l.cover} loading="lazy" alt="" />
-          <span className="pod-duration">{timeLabel(duration)}</span>
-          {elapsed >= 1 && !done && <progress value={elapsed} max={duration} aria-label="Прослушано" />}
-        </span>
+        {cover}
         <span className="pod-caption">
           <strong>
             <Highlight text={l.title} words={words} />
@@ -243,13 +301,24 @@ const sections = [
 ] as const;
 type Section = (typeof sections)[number]['id'];
 
-function DirectoryIcon({ title, author }: { title: string; author: boolean }) {
-  const words = title.replace(/^Шейх\s+/i, '').split(/\s+/);
-  const initials = words[0][0] + (words.length > 1 ? words[words.length - 1][0] : '');
-  const Icon = title.startsWith('Сира') ? BookOpen : title.includes('намаз') ? TabAzkar : Microphone;
+// Keep each author's colour when filtering the catalogue.
+const authorTones = new Map(
+  podcastDirectory(recordings, 'author').map(({ title }, i) => [quickAuthor(title), i % 6]),
+);
+
+function AuthorSeal({ title }: { title: string }) {
+  const words = title.replace(/^Шейх\s+/i, '').trim().split(/\s+/);
+  const initials = words[0].slice(0, 1) + (words.length > 1 ? words[words.length - 1].slice(0, 1) : '');
   return (
-    <span aria-hidden="true" className={author ? 'pod-initials' : 'pod-topic-icon'}>
-      {author ? initials.toUpperCase() : <Icon size={26} />}
+    <span className="pod-seal" aria-hidden="true">
+      <svg viewBox="-50 -50 100 100" stroke="currentColor" strokeWidth=".8" fill="none">
+        {[0, 22.5, 45, 67.5].map((angle) => (
+          <rect key={angle} x="-33" y="-33" width="66" height="66" rx="4" opacity=".65"
+            transform={`rotate(${angle})`} />
+        ))}
+        <circle r="29" fill="currentColor" fillOpacity=".045" strokeOpacity=".4" />
+      </svg>
+      {initials.toUpperCase()}
     </span>
   );
 }
@@ -257,12 +326,13 @@ function DirectoryIcon({ title, author }: { title: string; author: boolean }) {
 function totalDuration(items: typeof recordings) {
   const minutes = Math.round(items.reduce((sum, { l }) => sum + l.seconds, 0) / 60);
   const h = Math.floor(minutes / 60);
-  return h ? h + ' ч ' + (minutes % 60) + ' мин' : minutes + ' мин';
+  return [h && h + ' ч', minutes % 60 && (minutes % 60) + ' мин'].filter(Boolean).join(' ') || 'меньше минуты';
 }
 
 export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
   const [selected, select] = useState<Podcast>();
   const [section, setSection] = useState<Section>('all');
+  const [topicList, setTopicList] = useState(false);
   const [entry, setEntry] = useState<string>();
   const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
   const tabsId = useId();
@@ -364,6 +434,16 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
     >
       <header>
         <h1>{files ? 'Загрузки' : 'Лекции'}</h1>
+        {browsing && section === 'topic' && (
+          <Button label={topicList ? 'Темы плитками' : 'Темы списком'} action={() => setTopicList(!topicList)}>
+            {topicList ? (
+              <svg aria-hidden="true" width="21" height="21" viewBox="0 0 20 20" fill="currentColor">
+                <rect width="8.5" height="8.5" rx="2" /><rect x="11.5" width="8.5" height="8.5" rx="2" />
+                <rect y="11.5" width="8.5" height="8.5" rx="2" /><rect x="11.5" y="11.5" width="8.5" height="8.5" rx="2" />
+              </svg>
+            ) : <ListBullet size={23} />}
+          </Button>
+        )}
         <Button label={files ? 'Все лекции' : 'Загрузки'} action={() => setFiles(!files)}>
           {files ? <Close /> : <Download size={24} />}
         </Button>
@@ -513,17 +593,54 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
           </div>
         )}
         {browsing && directory.length > 0 && (
-          <div className="pod-directory">
-            {directory.map(({ title, items }) => (
-              <button key={title} type="button" onClick={() => chooseEntry(title)}>
-                <DirectoryIcon title={title} author={section === 'author'} />
-                <span>
-                  {title}
-                  <small>{lessonCount(items.length)} · {totalDuration(items)}</small>
-                </span>
-                <ChevronRight size={18} />
-              </button>
-            ))}
+          <div className={section === 'author' ? 'pod-directory pod-authors' : 'pod-directory'}>
+            {directory.map(({ title, items }) => {
+              const open = () => chooseEntry(title);
+              if (section === 'author') {
+                return (
+                  <button key={title} type="button" className="pod-author"
+                    data-tone={authorTones.get(quickAuthor(title))} onClick={open}>
+                    <AuthorSeal title={title} />
+                    <strong>{title}</strong>
+                    <small>{lessonCount(items.length)} · {totalDuration(items)}</small>
+                  </button>
+                );
+              }
+              if (topicList) {
+                const authors = new Set(items.map(({ l }) => quickAuthor(l.author)));
+                return (
+                  <PlaylistRow
+                    key={title}
+                    title={title}
+                    subtitle={
+                      <>
+                        {authors.size === 1 ? items[0].l.author : 'Разные авторы'}
+                        <br />{totalDuration(items)}
+                      </>
+                    }
+                    lessons={items.map(({ l }) => l)}
+                    open={open}
+                    listen={() => listenTo(items[0], openPlayer)}
+                  />
+                );
+              }
+              return (
+                <section key={title} className="pod-topic">
+                  <h2>
+                    <button type="button" onClick={open}>
+                      <span>{title}</span>
+                      <small>{lessonCount(items.length)}<ChevronRight size={16} /></small>
+                    </button>
+                  </h2>
+                  <div className="pod-topic-lessons">
+                    {items.slice(0, 2).map((item) => (
+                      <Recording key={item.l.id} preview item={item} words={words}
+                        explore={explore} openPlayer={openPlayer} />
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
           </div>
         )}
         {entry && (
@@ -549,7 +666,7 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
           <div className={searching ? 'pod-hits' : 'pod-feed'}>
             {feed.map((item) =>
               'lessons' in item ? (
-                <SeriesCard key={item.id} course={item} show={show} />
+                <SeriesCard key={item.id} course={item} show={show} openPlayer={openPlayer} />
               ) : (
                 <Recording
                   key={item.p.id + '/' + item.l.id}

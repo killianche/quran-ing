@@ -349,6 +349,102 @@ export const podcasts: Podcast[] = [
 
 export const lectures: Lesson[] = [
   {
+    "id": "CZpi1HDOIgA",
+    "title": "Величие Аллаха",
+    "author": "Хусейн Мержоев",
+    "topic": "Лекции",
+    "source": "https://youtu.be/CZpi1HDOIgA",
+    "cover": "/podcasts/covers/CZpi1HDOIgA.jpg",
+    "seconds": 2806.092,
+    "bytes": 23194523,
+    "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/lessons/CZpi1HDOIgA.m4a",
+    "wave": [1, 3, 3, 3, 6, 6, 7, 6, 7, 7, 7, 9, 10, 10, 8, 9, 8, 9, 10, 8, 10, 10, 10, 9, 9, 8, 10, 9, 9, 9, 9, 7, 10, 8, 10, 9, 9, 10, 9, 8]
+  },
+  {
+    "id": "bpdLAJmpcYo",
+    "title": "Каждый получит то, к чему стремился",
+    "author": "Хусейн Мержоев",
+    "topic": "Лекции",
+    "source": "https://youtu.be/bpdLAJmpcYo",
+    "cover": "/podcasts/covers/bpdLAJmpcYo.jpg",
+    "seconds": 3407.524,
+    "bytes": 28180876,
+    "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/lessons/bpdLAJmpcYo.m4a",
+    "wave": [1, 3, 3, 5, 7, 6, 6, 7, 8, 8, 9, 9, 9, 9, 8, 9, 8, 8, 9, 9, 9, 9, 9, 8, 8, 9, 9, 9, 9, 10, 9, 10, 10, 9, 10, 10, 9, 9, 9, 9]
+  },
+  {
+    "id": "be3vaH0UlZc",
+    "title": "Намаз",
+    "author": "Хусейн Мержоев",
+    "topic": "Лекции",
+    "source": "https://youtu.be/be3vaH0UlZc",
+    "cover": "/podcasts/covers/be3vaH0UlZc.jpg",
+    "seconds": 3306.749,
+    "bytes": 27341758,
+    "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/lessons/be3vaH0UlZc.m4a",
+    "wave": [1, 2, 4, 5, 5, 6, 8, 7, 9, 8, 8, 9, 7, 9, 9, 9, 9, 8, 9, 10, 9, 8, 9, 8, 6, 9, 7, 8, 7, 9, 9, 9, 9, 8, 9, 9, 9, 10, 9, 9]
+  },
+  {
+    "id": "2aL9V1nG6dI",
+    "title": "Красноречие Корана",
+    "author": "Хусейн Мержоев",
+    "topic": "Лекции",
+    "source": "https://youtu.be/2aL9V1nG6dI",
+    "cover": "/podcasts/covers/2aL9V1nG6dI.jpg",
+    "seconds": 3374.238,
+    "bytes": 27900643,
+    "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/lessons/2aL9V1nG6dI.m4a",
+    "wave": [1, 4, 2, 4, 5, 7, 7, 7, 8, 7, 9, 9, 8, 8, 9, 8, 9, 8, 8, 9, 10, 8, 8, 8, 9, 9, 8, 9, 9, 9, 9, 10, 9, 9, 8, 9, 10, 10, 10, 9]
+  },
+  {
+    "id": "RMOD9M6gXsA",
+    "title": "Сура Аль-Хьуджурот",
+    "author": "Хусейн Мержоев",
+    "topic": "Лекции",
+    "source": "https://youtu.be/RMOD9M6gXsA",
+    "cover": "/podcasts/covers/RMOD9M6gXsA.jpg",
+    "seconds": 3080.679,
+    "bytes": 25497727,
+    "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/lessons/RMOD9M6gXsA.m4a",
+    "wave": [1, 2, 3, 3, 4, 5, 6, 7, 8, 8, 8, 8, 7, 9, 8, 7, 9, 9, 8, 8, 8, 8, 8, 9, 8, 9, 8, 9, 9, 10, 9, 9, 8, 8, 9, 8, 10, 9, 9, 8]
+  },
+  {
+    "id": "MdO5knsWMOQ",
+    "title": "Судный день в Коране",
+    "author": "Хусейн Мержоев",
+    "topic": "Лекции",
+    "source": "https://youtu.be/MdO5knsWMOQ",
+    "cover": "/podcasts/covers/MdO5knsWMOQ.jpg",
+    "seconds": 2893.84,
+    "bytes": 23935194,
+    "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/lessons/MdO5knsWMOQ.m4a",
+    "wave": [1, 4, 3, 3, 5, 6, 6, 6, 7, 6, 6, 5, 7, 7, 7, 6, 6, 7, 7, 8, 7, 8, 8, 8, 10, 10, 7, 3, 6, 7, 10, 9, 8, 9, 9, 9, 9, 10, 10, 7]
+  },
+  {
+    "id": "VDlBaCjk25E",
+    "title": "Защити себя от ада",
+    "author": "Хусейн Мержоев",
+    "topic": "Лекции",
+    "source": "https://youtu.be/VDlBaCjk25E",
+    "cover": "/podcasts/covers/VDlBaCjk25E.jpg",
+    "seconds": 2919.08,
+    "bytes": 24123788,
+    "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/lessons/VDlBaCjk25E.m4a",
+    "wave": [1, 3, 4, 4, 5, 5, 8, 7, 8, 6, 6, 9, 8, 9, 10, 8, 9, 9, 9, 8, 9, 8, 10, 8, 8, 9, 9, 10, 10, 9, 9, 9, 8, 8, 8, 7, 9, 10, 9, 8]
+  },
+  {
+    "id": "KBw8ByN88fo",
+    "title": "Займись своими грехами, и не будет времени на чужие",
+    "author": "Хусейн Мержоев",
+    "topic": "Лекции",
+    "source": "https://youtu.be/KBw8ByN88fo",
+    "cover": "/podcasts/covers/KBw8ByN88fo.jpg",
+    "seconds": 2684.207,
+    "bytes": 22148219,
+    "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/lessons/KBw8ByN88fo.m4a",
+    "wave": [1, 9, 6, 8, 7, 5, 7, 6, 7, 5, 7, 7, 9, 6, 8, 6, 8, 8, 8, 7, 8, 8, 9, 7, 7, 7, 8, 9, 8, 9, 9, 6, 7, 10, 9, 9, 7, 8, 9, 7]
+  },
+  {
     "id": "jpTqmhX_4y0",
     "title": "У тебя есть шанс",
     "author": "Шейх Усман Аль Хамис",
