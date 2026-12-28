@@ -2,7 +2,7 @@
   "name": "quran-ing",
   "private": true,
   "version": "1.2.1",
-  "iosBuild": 31,
+  "iosBuild": 32,
   "androidBuild": 16,
   "type": "module",
   "scripts": {

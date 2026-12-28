@@ -71,14 +71,20 @@ export function searchWords(query: string) {
   return fold(query).split(' ').filter(Boolean);
 }
 
-// Preserve the order of each source, including any remaining items in the longer list.
-export function mixedFeed<A, B>(singles: readonly A[], series: readonly B[]): (A | B)[] {
-  const feed: (A | B)[] = [];
-  for (let i = 0; i < Math.max(singles.length, series.length); i++) {
-    if (i < singles.length) feed.push(singles[i]);
-    if (i < series.length) feed.push(series[i]);
-  }
-  return feed;
+// Keep catalogue order within each section. Filters return individual recordings from all series.
+export function catalogSections<T extends { p: Podcast; l: Lesson }>(matches: readonly T[], searching: boolean) {
+  const series = new Set<Podcast>();
+  const seen = new Set<string>();
+  const results = matches.filter(({ l, p }) => {
+    if (!searching && !p.single) {
+      series.add(p);
+      return false;
+    }
+    if (seen.has(l.id)) return false;
+    seen.add(l.id);
+    return true;
+  });
+  return { series: [...series], results };
 }
 
 const ru = new Intl.PluralRules('ru');

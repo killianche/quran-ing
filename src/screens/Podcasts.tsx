@@ -8,7 +8,7 @@ import {
   type EndMode,
   keyFor,
   lessonCount,
-  mixedFeed,
+  catalogSections,
   normalize,
   quickAuthor,
   quickTopics,
@@ -166,26 +166,20 @@ function SeriesCard({ course: p, show }: { course: Podcast; show: (p: Podcast) =
   const { count } = summary(p, journal, recent[p.id]);
   return (
     <button className="pod-row" onClick={() => show(p)}>
-      <span className="pod-stack">
-        <span className="pod-preview">
-          <img src={p.cover} alt="" loading="lazy" />
-
-          <progress value={count} max={p.lessons.length} aria-label="Завершено" />
-        </span>
+      <span className="pod-preview">
+        <img src={p.cover} alt="" loading="lazy" />
+        <progress value={count} max={p.lessons.length} aria-label="Завершено" />
       </span>
       <span className="pod-caption">
-        <strong>{p.title}</strong>
-        <small>
-          {p.author}
-        </small>
         <span className="pod-format">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
             <path d="M2 6a3 3 0 0 1 3-3h5l2.5 3H19a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3Z" />
           </svg>
           {count ? count + ' из ' + p.lessons.length + ' пройдено' : lessonCount(p.lessons.length)}
         </span>
+        <strong>{p.title}</strong>
+        <small>{p.author}</small>
       </span>
-      <ChevronRight size={23} />
     </button>
   );
 }
@@ -269,14 +263,7 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
       (!files || offline(l)) &&
       words.every((w) => text.includes(w)),
   );
-  const series = [...new Set(matches.map(({ p }) => p).filter((p) => !p.single))];
-  const seen = new Set<string>();
-  const results = matches.filter(({ l, p }) => {
-    if ((!p.single && !searching) || seen.has(l.id)) return false;
-    seen.add(l.id);
-    return true;
-  });
-  const feed = searching ? results : mixedFeed(results, series);
+  const { series, results } = catalogSections(matches, searching);
   const resetFilters = () => {
     setAuthor('');
     setTopic('');
@@ -410,13 +397,13 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
         </p>
       )}
       <div className={searching ? 'pod-hits' : 'pod-feed'}>
-        {feed.map((item) =>
-          'lessons' in item ? (
-            <SeriesCard key={item.id} course={item} show={show} />
-          ) : (
-            <Recording key={item.p.id + '/' + item.l.id} item={item} words={words} openPlayer={openPlayer} />
-          ),
-        )}
+        {series.map((course) => (
+          <SeriesCard key={course.id} course={course} show={show} />
+        ))}
+        {series.length > 0 && results.length > 0 && <h2>Отдельные лекции</h2>}
+        {results.map((item) => (
+          <Recording key={item.p.id + '/' + item.l.id} item={item} words={words} openPlayer={openPlayer} />
+        ))}
       </div>
       {!podcasts.length && <p className="pod-note">Скоро здесь появятся аудиоуроки на ингушском языке.</p>}
     </div>
