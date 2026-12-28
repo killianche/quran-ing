@@ -30,11 +30,11 @@ export function PlayerMode({ podcast, onSwitch }: { podcast: boolean; onSwitch: 
       </button>
       <button
         type="button"
-        aria-label="Плеер подкастов"
+        aria-label="Плеер лекций"
         aria-pressed={podcast}
         onClick={!podcast ? onSwitch : undefined}
       >
-        <Microphone size={21} /> Подкасты
+        <Microphone size={21} /> Лекции
         {podcast && <ModeLine />}
       </button>
     </div>

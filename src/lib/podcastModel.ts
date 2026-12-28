@@ -116,6 +116,22 @@ export function quickAuthor(author: string) {
   return /^Абдурраз{1,2}ак Аль[ -]Бадр$/i.test(name) ? 'Аль-Бадр' : name;
 }
 
+// A recording can occur in multiple series. Count it once and retain its playback context.
+export function podcastDirectory<T extends { l: Lesson }>(rows: readonly T[], field: 'topic' | 'author') {
+  const groups = new Map<string, { title: string; items: T[] }>();
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const { l } = row;
+    if (seen.has(l.id)) continue;
+    seen.add(l.id);
+    const key = field === 'topic' ? l.topic : quickAuthor(l.author);
+    const group = groups.get(key);
+    if (group) group.items.push(row);
+    else groups.set(key, { title: l[field], items: [row] });
+  }
+  return [...groups.values()].sort((a, b) => b.items.length - a.items.length || a.title.localeCompare(b.title, 'ru'));
+}
+
 export const PODCAST_JUMP = 10;
 export type EndMode = 'next' | 'repeat' | 'stop';
 export function podcastMode(value: unknown, single: boolean): EndMode {

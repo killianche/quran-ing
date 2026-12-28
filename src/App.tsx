@@ -19,7 +19,6 @@ import {
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { TabBar, TAB_ORDER, type TabId } from './components/TabBar';
 import { TabPager, scrollTabToTop } from './components/TabPager';
-import { setLiveTab } from './lib/tabLive';
 import { applyHighlightVars } from './lib/audioPrefs';
 import { applyPaletteToDocument } from './lib/tajweedPalette';
 import { syncStatusBarToTheme } from './lib/nativeStatusBar';
@@ -65,15 +64,7 @@ const DocumentScreen = lazy(() => import('./screens/DocumentScreen').then(m => (
  *   • Экраны «поверх» (сура, закладки, лента азкаров) — панель вкладок
  *     скрыта, назад ведёт плавающий хедер самого экрана.
  *
- * В прежнем QuranIng разделов было два и они жили горизонтальной слайд-парой:
- * контейнер шириной 200% с translateX, оба экрана всегда смонтированы.
- * С четырьмя разделами приём не масштабировался, и активный раздел стал
- * ровно один. Теперь разделов три — «Плеер», «Коран», «Азкары» (решения
- * владельца 2026-10-04 и 2026-10-05), и ради свайпа между ними все вкладки
- * снова живут в DOM — лентой нативной горизонтальной прокрутки
- * (components/TabPager.tsx), у каждой своя вертикальная прокрутка. Окно на
- * вкладках не прокручивается; экраны «поверх» прокручивают окно, как
- * прежде. Позиция каждой вкладки хранится в её прокрутке сама.
+ * Каждая вкладка хранит свою вертикальную прокрутку в TabPager.
  */
 type Screen =
   | { name: 'tabs'; tab: TabId }
@@ -628,15 +619,11 @@ export default function App() {
   // `data-app-screen` у неё `parked`: по нему жест «назад» находит живые
   // вкладки (liveTabsScreen).
   //
-  // Сами вкладки — в TabPager: все три живут в DOM лентой нативной
-  // горизонтальной прокрутки, и между ними листает сам iOS. Поэтому у Shell
-  // постоянный key: смена вкладки не пересоздаёт экран вместе с панелями.
+  // Постоянный ключ Shell сохраняет страницы при переключении кнопками.
   const baseTabEntry = [...stack].reverse().find(s => s.name === 'tabs');
   const tab: TabId = baseTabEntry && baseTabEntry.name === 'tabs' ? baseTabEntry.tab : 'quran';
   const parked = overlay != null;
-  /** Выбор вкладки — один путь для тапа по панели и остановки ленты. */
   const selectTab = (next: TabId) => {
-    setLiveTab(null);
     if (next === tab) {
       // TabBar вызывает этот путь только после двух быстрых тапов
       // по активной вкладке «Коран» — прокручиваем её к началу.
@@ -671,7 +658,6 @@ export default function App() {
         order={TAB_ORDER}
         active={tab}
         enabled={!parked}
-        onSettle={selectTab}
         fallback={<ScreenFallback />}
         renderTab={(id, isActive, frame) => (id === 'player'
           ? (
@@ -729,9 +715,7 @@ export default function App() {
               плеер, и две панели разом были бы лишними. Тап по ней —
               вкладка «Плеер», а не экран поверх: панель вкладок остаётся.
               На самой вкладке «Плеер» полоска скрыта — она повторяла бы
-              экран. Скрыта, а не размонтирована: при листании к плееру и
-              обратно TabPager гасит и проявляет её вместе с лентой по
-              `data-tab-chrome` (список вкладок, где она видна). */}
+              экран. */}
           <div
             data-tab-chrome="quran podcasts afisha azkar"
             data-chrome-off={tab === 'player' ? '' : undefined}
@@ -744,8 +728,7 @@ export default function App() {
           <AudioErrorPlate />
         </>
       )}
-      {/* Принятая вкладка; подсветку на ходу ленты панель берёт сама из
-          lib/tabLive.ts — App при этом не перерисовывается. Панель есть и у
+      {/* Панель есть и у
           припаркованных вкладок: жест «назад» выводит их из-под экрана
           «поверх» вместе с веб-панелью. Системную панель iOS 26 при
           парковке она прячет (`parked`), и под жестом той нет — она над

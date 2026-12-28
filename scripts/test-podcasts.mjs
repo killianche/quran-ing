@@ -104,6 +104,25 @@ assert.equal(quickAuthor('Шейх Абдурразак Аль-Бадр'), quick
 assert.equal(quickAuthor('Шейх Усман Аль Хамис'), 'Усман Аль Хамис');
 console.log('Quick topic and author labels passed');
 
+const { podcastDirectory } = await import('../src/lib/podcastModel.ts');
+const sample = [
+  { l: { id: 'a', topic: 'Лекции', author: 'Шейх Абдурразак Аль-Бадр' } },
+  { l: { id: 'b', topic: 'Сира пророка ﷺ', author: 'Шейх АбдурРаззак Аль Бадр' } },
+  { l: { id: 'c', topic: 'Лекции', author: 'Назир Дзейтов' } },
+];
+for (const field of ['topic', 'author']) {
+  const index = podcastDirectory([...sample, sample[0]], field);
+  assert.equal(index.length, 2);
+  assert.deepEqual(index.map(group => group.items.map(row => row.l.id)),
+    field === 'topic' ? [['a', 'c'], ['b']] : [['a', 'b'], ['c']]);
+  assert.deepEqual(podcastDirectory([], field), []);
+  const actual = [...tracks, ...lectures].map(l => ({ l }));
+  const groups = podcastDirectory(actual, field);
+  assert.equal(groups.flatMap(g => g.items).length, new Set(actual.map(row => row.l.id)).size);
+}
+console.log('Topic and author directories group the filtered catalogue without duplicates');
+
+
 const { endAction, podcastMode, PODCAST_JUMP } = await import('../src/lib/podcastModel.ts');
 assert.equal(PODCAST_JUMP, 10);
 assert.equal(podcastMode(undefined, false), 'next');

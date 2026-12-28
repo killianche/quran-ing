@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect, type ReactNode } from 'react';
+import { useState, useRef, useEffect, useId, type ReactNode } from 'react';
+import { podcastSwipe } from '../lib/podcastSwipe';
 import { podcasts, recordings } from '../lib/podcastLibrary';
 import {
   cycleMode,
@@ -9,6 +10,7 @@ import {
   keyFor,
   lessonCount,
   catalogFeed,
+  podcastDirectory,
   normalize,
   quickAuthor,
   quickTopics,
@@ -38,6 +40,9 @@ import {
 } from '../lib/podcastPlayer';
 import {
   Bookmark,
+  BookOpen,
+  Microphone,
+  TabAzkar,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -126,26 +131,6 @@ const chips = [
   ...authorChips.map((label) => ({ label, field: 'author' as const })),
 ];
 
-function Headphones() {
-  return (
-    <svg
-      aria-hidden
-      width="17"
-      height="17"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M3 15v-3a9 9 0 0 1 18 0v3" />
-      <rect x="3" y="12" width="5" height="9" rx="2" />
-      <rect x="16" y="12" width="5" height="9" rx="2" />
-    </svg>
-  );
-}
-
 function Highlight({ text, words }: { text: string; words: string[] }) {
   if (!words.length) return <>{text}</>;
   const parts = text.split(/([\p{L}\p{N}]+)/gu);
@@ -186,14 +171,26 @@ function SeriesCard({ course: p, show }: { course: Podcast; show: (p: Podcast) =
 
 function Recording({
   item,
+  explore,
   words,
   openPlayer,
 }: {
   item: (typeof recordings)[number];
+  explore: (section: Section, title: string) => void;
   words: string[];
   openPlayer: () => void;
 }) {
   const { p, l, index } = item;
+  const [options, setOptions] = useState(false);
+  function openGroup(field: 'author' | 'topic') {
+    setOptions(false);
+    explore(field, l[field]);
+  }
+  function listen() {
+    setOptions(false);
+    if (!playingRecording(p, index)) playLesson(p, index);
+    openPlayer();
+  }
   const saved = journal[keyFor(p, l)];
   const current = useRecordingTime(p, index);
   const time = current ?? saved?.seconds ?? 0;
@@ -201,41 +198,75 @@ function Recording({
   const duration = Math.round(l.seconds);
   const elapsed = Math.min(time, duration);
   return (
-    <button
-      className="pod-result"
-      onClick={() => {
-        const state = playingRecording(p, index);
-        if (!state) playLesson(p, index);
-        openPlayer();
-      }}
-    >
-      <span className="pod-preview">
-        <img src={l.cover} loading="lazy" alt="" />
-      </span>
-      <span className="pod-caption">
-        <strong>
-          <Highlight text={l.title} words={words} />
-        </strong>
-        <small>
-          <Highlight text={l.author} words={words} />
-        </small>
-        {!p.single && (
-          <small>
-            {p.title} · Урок {index + 1}
-          </small>
-        )}
-        <span className="pod-listen-time">
-          <Headphones />
-          {done ? 'Прослушано · ' : elapsed >= 1 ? timeLabel(elapsed) + ' / ' : ''}
-          {timeLabel(duration)}
+    <div className="pod-recording">
+      <button className="pod-result" onClick={listen}>
+        <span className="pod-preview">
+          <img src={l.cover} loading="lazy" alt="" />
+          <span className="pod-duration">{timeLabel(duration)}</span>
+          {elapsed >= 1 && !done && <progress value={elapsed} max={duration} aria-label="Прослушано" />}
         </span>
-      </span>
-    </button>
+        <span className="pod-caption">
+          <strong>
+            <Highlight text={l.title} words={words} />
+          </strong>
+          <small>
+            <Highlight text={l.author} words={words} />
+          </small>
+          {!p.single && (
+            <small>
+              {p.title} · Урок {index + 1}
+            </small>
+          )}
+          {(done || elapsed >= 1) && (
+            <small className="pod-elapsed">{done ? 'Прослушано' : 'С ' + timeLabel(elapsed)}</small>
+          )}
+        </span>
+      </button>
+      <Button label={'Действия · ' + l.title} kind="pod-options" action={() => setOptions(true)}>
+        <More size={21} />
+      </Button>
+      {options && (
+        <Sheet title={l.title} close={() => setOptions(false)}>
+          <button onClick={listen}>{elapsed >= 1 && !done ? 'Продолжить' : 'Слушать'}</button>
+          <button onClick={() => openGroup('author')}>Автор · {l.author}</button>
+          <button onClick={() => openGroup('topic')}>Тема · {l.topic}</button>
+        </Sheet>
+      )}
+    </div>
   );
+}
+
+const sections = [
+  { id: 'all', label: 'Все' },
+  { id: 'topic', label: 'Темы' },
+  { id: 'author', label: 'Авторы' },
+] as const;
+type Section = (typeof sections)[number]['id'];
+
+function DirectoryIcon({ title, author }: { title: string; author: boolean }) {
+  const words = title.replace(/^Шейх\s+/i, '').split(/\s+/);
+  const initials = words[0][0] + (words.length > 1 ? words[words.length - 1][0] : '');
+  const Icon = title.startsWith('Сира') ? BookOpen : title.includes('намаз') ? TabAzkar : Microphone;
+  return (
+    <span aria-hidden="true" className={author ? 'pod-initials' : 'pod-topic-icon'}>
+      {author ? initials.toUpperCase() : <Icon size={26} />}
+    </span>
+  );
+}
+
+function totalDuration(items: typeof recordings) {
+  const minutes = Math.round(items.reduce((sum, { l }) => sum + l.seconds, 0) / 60);
+  const h = Math.floor(minutes / 60);
+  return h ? h + ' ч ' + (minutes % 60) + ' мин' : minutes + ' мин';
 }
 
 export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
   const [selected, select] = useState<Podcast>();
+  const [section, setSection] = useState<Section>('all');
+  const [entry, setEntry] = useState<string>();
+  const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
+  const tabsId = useId();
+  const panel = useRef<HTMLDivElement>(null);
   const [query, search] = useState('');
   const [quick, setQuick] = useState<(typeof chips)[number]>();
   const [showSearch, setShowSearch] = useState(false);
@@ -253,7 +284,7 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
   if (selected) return <Course course={selected} back={() => show()} openPlayer={openPlayer} />;
   const words = searchWords(query);
   const filtered = !!(topic || author || length);
-  const searching = !!(words.length || filtered || files || quick);
+  const searching = !!(words.length || filtered || files || quick || entry);
   const matches = recordings.filter(
     ({ l, text }) =>
       (!quick || (quick.field === 'topic' ? quickTopics(l.topic) : quickAuthor(l.author)) === quick.label) &&
@@ -263,17 +294,77 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
       (!files || offline(l)) &&
       words.every((w) => text.includes(w)),
   );
-  const feed = catalogFeed(matches, searching);
+  const directory = section === 'all' ? [] : podcastDirectory(matches, section);
+  const browsing = section !== 'all' && !entry;
+  const selectedRows = entry
+    ? (directory.find((g) =>
+        section === 'author' ? quickAuthor(g.title) === quickAuthor(entry) : g.title === entry,
+      )?.items ?? [])
+    : matches;
+  const feed = catalogFeed(selectedRows, searching);
+  function chooseEntry(title?: string) {
+    setEntry(title);
+    scrollTabToTop('podcasts');
+    requestAnimationFrame(() => panel.current?.focus({ preventScroll: true }));
+  }
+  function switchSection(next: Section) {
+    if (next === section && !entry) return;
+    setSection(next);
+    const page = panel.current?.closest<HTMLElement>('[data-tab-scroller]');
+    if (page) page.scrollTop = 0;
+    setEntry(undefined);
+    setQuick(undefined);
+  }
   const resetFilters = () => {
     setAuthor('');
     setTopic('');
     setLength('');
   };
+  function explore(next: Section, title: string) {
+    setFiles(false);
+    setQuick(undefined);
+    search('');
+    setShowSearch(false);
+    setFilters(false);
+    resetFilters();
+    setSection(next);
+    chooseEntry(title);
+  }
   return (
-    <div className="pod pod-library">
+    <div
+      className="pod pod-library"
+      onTouchStart={(event) => {
+        swipe.current = null;
+        const touch = event.touches[0];
+        if (event.touches.length !== 1 || !(event.target instanceof Element)) return;
+        // У кромки работает системный жест, у фильтров своя горизонтальная прокрутка.
+        if (touch.clientX < 24 || touch.clientX > window.innerWidth - 24) return;
+        if (event.target.closest('header, dialog, .pod-chips, .pod-find, .pod-filters, input, select')) return;
+        swipe.current = { x: touch.clientX, y: touch.clientY, id: touch.identifier };
+      }}
+      onTouchMove={(event) => {
+        const start = swipe.current;
+        if (!start) return;
+        const touch = event.touches[0];
+        const dy = Math.abs(touch.clientY - start.y);
+        if (event.touches.length !== 1 || (dy > 12 && dy > Math.abs(touch.clientX - start.x))) {
+          swipe.current = null;
+        }
+      }}
+      onTouchCancel={() => { swipe.current = null; }}
+      onTouchEnd={(event) => {
+        const start = swipe.current;
+        swipe.current = null;
+        const end = event.changedTouches[0];
+        if (!start || event.touches.length || end.identifier !== start.id) return;
+        const step = podcastSwipe(end.clientX - start.x, end.clientY - start.y);
+        const next = sections[sections.findIndex((s) => s.id === section) + step];
+        if (step && next) switchSection(next.id);
+      }}
+    >
       <header>
-        <h1>{files ? 'Загрузки' : 'Подкасты'}</h1>
-        <Button label={files ? 'Все подкасты' : 'Загрузки'} action={() => setFiles(!files)}>
+        <h1>{files ? 'Загрузки' : 'Лекции'}</h1>
+        <Button label={files ? 'Все лекции' : 'Загрузки'} action={() => setFiles(!files)}>
           {files ? <Close /> : <Download size={24} />}
         </Button>
         <Button
@@ -290,122 +381,189 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
           {showSearch ? <Close /> : <Search size={24} />}
         </Button>
       </header>
-      <div className="pod-chips" role="group" aria-label="Быстрые фильтры">
-        <button
-          aria-pressed={!quick && !filtered}
-          onClick={() => {
-            setQuick(undefined);
-            resetFilters();
-          }}
-        >
-          Все
-        </button>
-        {chips.map((c) => (
+      <div className="pod-tabs" role="tablist" aria-label="Разделы лекций">
+        {sections.map(({ id, label }, index) => (
           <button
-            key={c.field + ':' + c.label}
-            aria-pressed={quick === c}
-            onClick={(e) => {
-              setQuick(quick === c ? undefined : c);
-              if (c.field === 'topic') setTopic('');
-              else setAuthor('');
-              const row = e.currentTarget.parentElement!;
-              const rect = e.currentTarget.getBoundingClientRect();
-              row.scrollBy({
-                left: rect.left + rect.width / 2 - row.getBoundingClientRect().left - row.clientWidth / 2,
-              });
+            key={id}
+            role="tab"
+            type="button"
+            id={tabsId + '-' + id}
+            aria-selected={section === id}
+            aria-controls={tabsId}
+            tabIndex={section === id ? 0 : -1}
+            onClick={() => switchSection(id)}
+            onKeyDown={(e) => {
+              const count = sections.length;
+              const next = {
+                ArrowLeft: (index + count - 1) % count,
+                ArrowRight: (index + 1) % count,
+                Home: 0,
+                End: count - 1,
+              }[e.key];
+              if (next === undefined) return;
+              e.preventDefault();
+              const target = sections[next].id;
+              switchSection(target);
+              document.getElementById(tabsId + '-' + target)?.focus();
             }}
           >
-            {c.label}
-            {quick === c && <Close size={15} />}
+            {label}
           </button>
         ))}
       </div>
-      {showSearch && (
-        <div className="pod-find">
-          <label>
-            <Search size={21} />
-            <input
-              type="search"
-              autoFocus
-              aria-label="Поиск подкастов"
-              placeholder="Название, автор или слова"
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
-          </label>
-          <Button label="Фильтры" kind={filtered ? 'applied' : ''} action={() => setFilters(!filters)}>
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            >
-              <path d="M3 7h4m5 0h9M3 17h9m5 0h4" />
-              <circle cx="9.5" cy="7" r="2.5" />
-              <circle cx="14.5" cy="17" r="2.5" />
-            </svg>
-          </Button>
-        </div>
-      )}
-      {(filters || filtered) && (
-        <div className="pod-filters">
-          <select
-            aria-label="Все темы"
-            value={topic}
-            onChange={(e) => {
-              setTopic(e.target.value);
-              if (quick?.field === 'topic') setQuick(undefined);
-            }}
-          >
-            <option value="">Все темы</option>
-            {topics.map((t) => (
-              <option key={t}>{t}</option>
+      <div ref={panel} role="tabpanel" id={tabsId} aria-labelledby={tabsId + '-' + section} tabIndex={-1}>
+        {section === 'all' && (
+          <div className="pod-chips" role="group" aria-label="Быстрые фильтры">
+            {quick && (
+              <button
+                onClick={() => {
+                  setQuick(undefined);
+                  resetFilters();
+                }}
+              >
+                Сбросить
+              </button>
+            )}
+            {chips.map((c) => (
+              <button
+                key={c.field + ':' + c.label}
+                aria-pressed={quick === c}
+                onClick={(e) => {
+                  setQuick(quick === c ? undefined : c);
+                  if (c.field === 'topic') setTopic('');
+                  else setAuthor('');
+                  const row = e.currentTarget.parentElement!;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  row.scrollBy({
+                    left: rect.left + rect.width / 2 - row.getBoundingClientRect().left - row.clientWidth / 2,
+                  });
+                }}
+              >
+                {c.label}
+                {quick === c && <Close size={15} />}
+              </button>
             ))}
-          </select>
-          <select
-            aria-label="Все авторы"
-            value={author}
-            onChange={(e) => {
-              setAuthor(e.target.value);
-              if (quick?.field === 'author') setQuick(undefined);
-            }}
-          >
-            <option value="">Все авторы</option>
-            {authors.map((a) => (
-              <option key={a}>{a}</option>
-            ))}
-          </select>
-          <select aria-label="Длительность" value={length} onChange={(e) => setLength(e.target.value)}>
-            <option value="">Длительность</option>
-            <option value="short">До 5 мин</option>
-            <option value="medium">5–20 мин</option>
-            <option value="long">Более 20 мин</option>
-          </select>
-          {filtered && <button onClick={resetFilters}>Сбросить фильтры</button>}
-        </div>
-      )}
-      {searching && (
-        <p className="pod-matches" role="status">
-          {feed.length
-            ? 'Найдено записей: ' + feed.length
-            : files && !words.length && !filtered && !quick
-              ? 'Здесь появятся скачанные уроки.'
-              : 'Ничего не найдено. Попробуйте другие слова или измените фильтры.'}
-        </p>
-      )}
-      <div className={searching ? 'pod-hits' : 'pod-feed'}>
-        {feed.map((item) =>
-          'lessons' in item ? (
-            <SeriesCard key={item.id} course={item} show={show} />
-          ) : (
-            <Recording key={item.p.id + '/' + item.l.id} item={item} words={words} openPlayer={openPlayer} />
-          ),
+          </div>
         )}
+        {showSearch && (
+          <div className="pod-find">
+            <label>
+              <Search size={21} />
+              <input
+                type="search"
+                autoFocus
+                aria-label="Поиск лекций"
+                placeholder="Название, автор или слова"
+                value={query}
+                onChange={(e) => search(e.target.value)}
+              />
+            </label>
+            <Button label="Фильтры" kind={filtered ? 'applied' : ''} action={() => setFilters(!filters)}>
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              >
+                <path d="M3 7h4m5 0h9M3 17h9m5 0h4" />
+                <circle cx="9.5" cy="7" r="2.5" />
+                <circle cx="14.5" cy="17" r="2.5" />
+              </svg>
+            </Button>
+          </div>
+        )}
+        {(filters || filtered) && (
+          <div className="pod-filters">
+            <select
+              aria-label="Все темы"
+              value={topic}
+              onChange={(e) => {
+                setTopic(e.target.value);
+                if (quick?.field === 'topic') setQuick(undefined);
+              }}
+            >
+              <option value="">Все темы</option>
+              {topics.map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+            <select
+              aria-label="Все авторы"
+              value={author}
+              onChange={(e) => {
+                setAuthor(e.target.value);
+                if (quick?.field === 'author') setQuick(undefined);
+              }}
+            >
+              <option value="">Все авторы</option>
+              {authors.map((a) => (
+                <option key={a}>{a}</option>
+              ))}
+            </select>
+            <select aria-label="Длительность" value={length} onChange={(e) => setLength(e.target.value)}>
+              <option value="">Длительность</option>
+              <option value="short">До 5 мин</option>
+              <option value="medium">5–20 мин</option>
+              <option value="long">Более 20 мин</option>
+            </select>
+            {filtered && <button onClick={resetFilters}>Сбросить фильтры</button>}
+          </div>
+        )}
+        {browsing && directory.length > 0 && (
+          <div className="pod-directory">
+            {directory.map(({ title, items }) => (
+              <button key={title} type="button" onClick={() => chooseEntry(title)}>
+                <DirectoryIcon title={title} author={section === 'author'} />
+                <span>
+                  {title}
+                  <small>{lessonCount(items.length)} · {totalDuration(items)}</small>
+                </span>
+                <ChevronRight size={18} />
+              </button>
+            ))}
+          </div>
+        )}
+        {entry && (
+          <button
+            className="pod-directory-back"
+            type="button"
+            aria-label={section === 'topic' ? 'Назад к темам' : 'Назад к авторам'}
+            onClick={() => chooseEntry()}
+          >
+            <ChevronLeft size={19} /> {entry}
+          </button>
+        )}
+        {searching && (!browsing || !directory.length) && (
+          <p className="pod-matches" role="status">
+            {feed.length
+              ? 'Найдено записей: ' + feed.length
+              : files && !words.length && !filtered && !quick
+                ? 'Здесь появятся скачанные уроки.'
+                : 'Ничего не найдено. Попробуйте другие слова или измените фильтры.'}
+          </p>
+        )}
+        {!browsing && (
+          <div className={searching ? 'pod-hits' : 'pod-feed'}>
+            {feed.map((item) =>
+              'lessons' in item ? (
+                <SeriesCard key={item.id} course={item} show={show} />
+              ) : (
+                <Recording
+                  key={item.p.id + '/' + item.l.id}
+                  item={item}
+                  explore={explore}
+                  words={words}
+                  openPlayer={openPlayer}
+                />
+              ),
+            )}
+          </div>
+        )}
+        {!podcasts.length && <p className="pod-note">Скоро здесь появятся аудиоуроки на ингушском языке.</p>}
       </div>
-      {!podcasts.length && <p className="pod-note">Скоро здесь появятся аудиоуроки на ингушском языке.</p>}
     </div>
   );
 }
@@ -451,7 +609,7 @@ function Course({
         style={{ backgroundImage: 'linear-gradient(#0007,transparent 37%,#070710e8),url("' + p.cover + '")' }}
       >
         <header>
-          <Button label="К подкастам" action={back}>
+          <Button label="К лекциям" action={back}>
             <ChevronLeft size={26} />
           </Button>
           <Button label="Управление загрузками" action={() => setManage(true)}>
@@ -465,7 +623,7 @@ function Course({
           </div>
           <Button
             kind="pod-main"
-            label={active ? 'Пауза' : 'Слушать подкаст'}
+            label={active ? 'Пауза' : 'Слушать серию'}
             action={() => (active ? togglePodcast() : play(current))}
           >
             {active ? <Pause size={27} /> : <Play size={27} />}
@@ -742,7 +900,7 @@ export function LessonPlayer({
                   stopPodcast();
                 }}
               >
-                Закрыть подкаст и вернуться к Корану
+                Закрыть лекцию и вернуться к Корану
               </button>
             </>
           )}

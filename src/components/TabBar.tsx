@@ -36,7 +36,6 @@ import {
   subscribeTabBarMode,
   tintNativeTabBar,
 } from '../lib/nativeTabBar';
-import { getLiveTab, subscribeLiveTab } from '../lib/tabLive';
 
 /**
  * Разделы нижнего меню.
@@ -49,16 +48,11 @@ import { getLiveTab, subscribeLiveTab } from '../lib/tabLive';
 /**
  * Разделы нижней панели.
  *
- * «Афиша» находится между «Подкастами» и «Азкарами».
  * «Намаз» — кнопкой в шапке главной (экран `prayer` с «назад»),
  * раздела «Дуа» нет вовсе. (У an-Nur намаз возвращали вниз 08.09.2026 —
  * это история другого приложения, не повод возвращать вкладку здесь.)
  *
- * «Плеер» — первой, самой левой (владелец 2026-10-05: «добавь первой
- * кнопкой плеер, чтобы можно было нажать и плеер показывался, и чтобы
- * нижнее меню было видно всегда»). Это вкладка, а не экран поверх: панель
- * на ней видна, и переключиться можно одним тапом. При запуске
- * по-прежнему открывается «Коран» (App, INITIAL_SCREEN).
+ * Плеер в центре, лекции слева, афиша справа. При запуске открыт Коран.
  */
 export type TabId = 'player' | 'quran' | 'podcasts' | 'afisha' | 'azkar';
 
@@ -72,14 +66,14 @@ export type TabId = 'player' | 'quran' | 'podcasts' | 'afisha' | 'azkar';
 const TAB_ICON = 25;
 
 const TABS: { id: TabId; label: string; icon: (selected: boolean) => ReactNode }[] = [
-  { id: 'player', label: 'Плеер', icon: selected => <TabPlayer size={TAB_ICON} isFilled={selected} /> },
+  { id: 'podcasts', label: 'Лекции', icon: () => <Microphone size={TAB_ICON} /> },
   { id: 'quran', label: 'Коран', icon: selected => <TabQuran size={TAB_ICON} isFilled={selected} /> },
-  { id: 'podcasts', label: 'Подкасты', icon: () => <Microphone size={TAB_ICON} /> },
-  { id: 'afisha', label: 'Афиша', icon: () => <TabCalendar size={TAB_ICON} /> },
+  { id: 'player', label: 'Плеер', icon: selected => <TabPlayer size={TAB_ICON} isFilled={selected} /> },
   { id: 'azkar', label: 'Азкары', icon: selected => <TabAzkar size={TAB_ICON} isFilled={selected} /> },
+  { id: 'afisha', label: 'Афиша', icon: () => <TabCalendar size={TAB_ICON} /> },
 ];
 
-/** Порядок вкладок слева направо — по нему же листает свайп (TabPager). */
+/** Порядок вкладок слева направо. */
 export const TAB_ORDER: readonly TabId[] = TABS.map(tab => tab.id);
 
 /**
@@ -152,7 +146,7 @@ export function accessoryBottom(placement: AccessoryPlacement, gap: number): str
 /** Максимальная пауза между двумя тапами по активной вкладке. */
 const DOUBLE_TAP_MS = 420;
 
-export function TabBar({ active: accepted, onSelect, theme, parked = false }: {
+export function TabBar({ active, onSelect, theme, parked = false }: {
   /** Принятая вкладка (App). */
   active: TabId;
   onSelect: (id: TabId) => void;
@@ -162,10 +156,6 @@ export function TabBar({ active: accepted, onSelect, theme, parked = false }: {
   parked?: boolean;
 }) {
   const mode = useSyncExternalStore(subscribeTabBarMode, getTabBarMode, getTabBarMode);
-  // Пока лента вкладок едет, подсвечена вкладка под пальцем (TabPager пишет
-  // её в стор): панель следует за лентой, а App не перерисовывается.
-  const live = useSyncExternalStore(subscribeLiveTab, getLiveTab, getLiveTab);
-  const active = live ?? accepted;
   const handleTap = useTabTap(active, onSelect, mode !== 'native');
 
   // Системная панель живёт столько же, сколько экран вкладок: ушли на
@@ -268,7 +258,7 @@ export function TabBar({ active: accepted, onSelect, theme, parked = false }: {
                 justifyContent: 'center',
                 gap: 'var(--space-hair)',
                 WebkitTapHighlightColor: 'transparent',
-                touchAction: 'manipulation',
+                touchAction: 'pan-y pinch-zoom',
                 transition:
                   'color var(--dur-base) var(--ease-standard),'
                   + ' transform var(--dur-base) var(--ease-panel)',

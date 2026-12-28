@@ -61,7 +61,7 @@ async function fresh(setup) {
   return import(`${MODULE}?case=${instance}`);
 }
 
-const TABS_CALL = 'setTabs:"player=play.circle.fill,quran=book.fill,podcasts=mic.fill,afisha=calendar,azkar=moon.fill"';
+const TABS_CALL = 'setTabs:"podcasts=mic.fill,quran=book.fill,player=play.circle.fill,azkar=moon.fill,afisha=calendar"';
 
 // 1. iOS 26: системная панель, показ только после заставки.
 {
