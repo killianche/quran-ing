@@ -71,8 +71,8 @@ export function searchWords(query: string) {
   return fold(query).split(' ').filter(Boolean);
 }
 
-// Keep catalogue order within each section. Filters return individual recordings from all series.
-export function catalogSections<T extends { p: Podcast; l: Lesson }>(matches: readonly T[], searching: boolean) {
+// Filters show individual recordings. The catalogue spaces series evenly between standalone talks.
+export function catalogFeed<T extends { p: Podcast; l: Lesson }>(matches: readonly T[], searching: boolean) {
   const series = new Set<Podcast>();
   const seen = new Set<string>();
   const results = matches.filter(({ l, p }) => {
@@ -84,7 +84,17 @@ export function catalogSections<T extends { p: Podcast; l: Lesson }>(matches: re
     seen.add(l.id);
     return true;
   });
-  return { series: [...series], results };
+  if (!series.size) return results;
+  const feed: (Podcast | T)[] = [];
+  let next = 0;
+  let index = 0;
+  for (const course of series) {
+    // Divide the gaps before, between and after recordings without shuffling either source.
+    const gap = Math.floor((++index * (results.length + 1)) / (series.size + 1));
+    while (next < gap) feed.push(results[next++]);
+    feed.push(course);
+  }
+  return feed.concat(results.slice(next));
 }
 
 const ru = new Intl.PluralRules('ru');

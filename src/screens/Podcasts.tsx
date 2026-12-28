@@ -8,7 +8,7 @@ import {
   type EndMode,
   keyFor,
   lessonCount,
-  catalogSections,
+  catalogFeed,
   normalize,
   quickAuthor,
   quickTopics,
@@ -263,7 +263,7 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
       (!files || offline(l)) &&
       words.every((w) => text.includes(w)),
   );
-  const { series, results } = catalogSections(matches, searching);
+  const feed = catalogFeed(matches, searching);
   const resetFilters = () => {
     setAuthor('');
     setTopic('');
@@ -389,21 +389,21 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
       )}
       {searching && (
         <p className="pod-matches" role="status">
-          {results.length
-            ? 'Найдено записей: ' + results.length
+          {feed.length
+            ? 'Найдено записей: ' + feed.length
             : files && !words.length && !filtered && !quick
               ? 'Здесь появятся скачанные уроки.'
               : 'Ничего не найдено. Попробуйте другие слова или измените фильтры.'}
         </p>
       )}
       <div className={searching ? 'pod-hits' : 'pod-feed'}>
-        {series.map((course) => (
-          <SeriesCard key={course.id} course={course} show={show} />
-        ))}
-        {series.length > 0 && results.length > 0 && <h2>Отдельные лекции</h2>}
-        {results.map((item) => (
-          <Recording key={item.p.id + '/' + item.l.id} item={item} words={words} openPlayer={openPlayer} />
-        ))}
+        {feed.map((item) =>
+          'lessons' in item ? (
+            <SeriesCard key={item.id} course={item} show={show} />
+          ) : (
+            <Recording key={item.p.id + '/' + item.l.id} item={item} words={words} openPlayer={openPlayer} />
+          ),
+        )}
       </div>
       {!podcasts.length && <p className="pod-note">Скоро здесь появятся аудиоуроки на ингушском языке.</p>}
     </div>

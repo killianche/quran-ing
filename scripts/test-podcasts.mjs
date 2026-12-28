@@ -68,20 +68,23 @@ assert.ok(!searchText(podcasts[0], tracks[0]).includes('лекция'));
 assert.ok(lectures.every((l) => !shared.has(l.id) && l.cover.endsWith('/' + l.id + '.jpg')));
 console.log('Standalone lectures and multi-word search passed');
 
-const { catalogSections, lessonCount } = await import('../src/lib/podcastModel.ts');
+const { catalogFeed, lessonCount } = await import('../src/lib/podcastModel.ts');
 const seriesA = { p: course, l: lessons[0] };
 const seriesB = { p: { id: 'other' }, l: lessons[1] };
 const talk = { p: { single: true }, l: lessons[2] };
 const talk2 = { p: { single: true }, l: { id: 'd' } };
 const catalogue = [talk, seriesA, talk2, seriesB, { p: course, l: lessons[1] }, talk];
-assert.deepEqual(catalogSections(catalogue, false), {
-  series: [course, seriesB.p],
-  results: [talk, talk2],
-});
-assert.deepEqual(catalogSections(catalogue, true), { series: [], results: [talk, seriesA, talk2, seriesB] });
-assert.deepEqual(catalogSections([seriesA], false), { series: [course], results: [] });
-assert.deepEqual(catalogSections([talk], false), { series: [], results: [talk] });
-assert.deepEqual(catalogSections([], false), { series: [], results: [] });
+assert.deepEqual(catalogFeed(catalogue, false), [talk, course, talk2, seriesB.p]);
+assert.deepEqual(catalogFeed(catalogue, true), [talk, seriesA, talk2, seriesB]);
+assert.deepEqual(catalogFeed([seriesA], false), [course]);
+assert.deepEqual(catalogFeed([talk], false), [talk]);
+assert.deepEqual(catalogFeed([], false), []);
+assert.deepEqual(catalogFeed([seriesA, seriesB, talk], false), [course, talk, seriesB.p]);
+const singles = Array.from({ length: 7 }, (_, i) => ({ p: talk.p, l: { id: 'single-' + i } }));
+const mixed = [...singles, seriesA, seriesB];
+const expected = [...singles.slice(0, 2), course, ...singles.slice(2, 5), seriesB.p, ...singles.slice(5)];
+assert.deepEqual(catalogFeed(mixed, false), expected);
+assert.deepEqual(catalogFeed(mixed, false), expected);
 assert.deepEqual([1, 2, 8, 11, 21, 112].map(lessonCount), [
   '1 урок',
   '2 урока',
@@ -90,7 +93,7 @@ assert.deepEqual([1, 2, 8, 11, 21, 112].map(lessonCount), [
   '21 урок',
   '112 уроков',
 ]);
-console.log('Catalogue sections and Russian lesson counts passed');
+console.log('Mixed catalogue and Russian lesson counts passed');
 
 const { quickTopics, quickAuthor } = await import('../src/lib/podcastModel.ts');
 assert.equal(quickTopics('Сира пророка ﷺ'), 'Сира');
