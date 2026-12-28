@@ -91,7 +91,7 @@ export function showPlayer(podcast: boolean) {
   }
   const last = saved.lastLesson;
   const course = podcasts.find((p) => p.lessons.some((l) => keyFor(p, l) === last)) ?? podcasts[0];
-  if (!course) return;
+  if (!course) { update({ showPodcasts: true }); return; }
   const index = Math.max(
     0,
     course.lessons.findIndex((l) => keyFor(course, l) === last),

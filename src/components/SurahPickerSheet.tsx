@@ -240,7 +240,7 @@ export function SurahPickerSheet({
           <span>
             {hiddenByScope
               ? 'У этого чтеца нет записи такой суры.'
-              : 'Такой суры не нашлось.'}
+              : 'Сура не найдена'}
           </span>
           {hiddenByScope && (
             <button

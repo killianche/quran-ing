@@ -51,11 +51,7 @@
 }
 .pod header,
 .pod-sheet header,
-.pod-info,
-.pod-controls,
-.pod-time,
 .pod-banner > div,
-.pod-next,
 .pod-lesson,
 .pod-row,
 .pod-result,
@@ -96,8 +92,7 @@
   border-radius: 50%;
 }
 .pod input[type='search'],
-.pod select,
-.pod-next {
+.pod select {
   border-radius: 18px;
   background: var(--surface-strong);
   padding: 12px;
@@ -131,13 +126,11 @@
 }
 .pod-row,
 .pod-lesson,
-.pod-next,
 .pod-result {
   width: 100%;
   text-align: left;
 }
-.pod-lesson > span:nth-child(2),
-.pod-next span {
+.pod-lesson > span:nth-child(2) {
   flex: 1;
   min-width: 0;
 }
@@ -269,95 +262,6 @@
 }
 .pod-lesson progress {
   margin: 8px 0 5px;
-}
-.pod-playing {
-  position: relative;
-  isolation: isolate;
-  padding: 0 20px calc(var(--tabbar-top, 80px) + 16px);
-}
-.pod-aura {
-  position: absolute;
-  inset: 0 0 auto;
-  height: calc(env(safe-area-inset-top) + 360px);
-  overflow: hidden;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.32;
-  mask-image: linear-gradient(transparent 0%, #000 35%, #000 64%, transparent 100%);
-}
-.pod-aura img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scale(1.25);
-  filter: blur(28px) saturate(1.4);
-}
-.pod-playing .player-modes {
-  margin-bottom: 4px;
-  --mode-accent: var(--ink);
-}
-.pod-playing .player-modes button[aria-pressed='false'] {
-  color: var(--ink);
-  opacity: 0.78;
-}
-.pod-playing .pod-main {
-  color: var(--canvas);
-  background: var(--ink);
-}
-.pod-art {
-  mask-image: linear-gradient(transparent, #000 12%, #000 90%, transparent);
-}
-.pod-now-series {
-  text-align: center;
-  font-size: 15px;
-  margin-bottom: 12px;
-}
-.pod-poster {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: contain;
-  background: #111;
-  margin: 0 auto 20px;
-  border-radius: 21px;
-  box-shadow: 0 12px 24px #15111722;
-}
-.pod-info h2 {
-  font-size: 26px;
-  letter-spacing: -1px;
-}
-.pod-info small {
-  font-size: 16px;
-}
-.pod-playing input[type='range'] {
-  width: 100%;
-  height: 44px;
-  accent-color: #ff0033;
-  touch-action: none;
-  display: block;
-}
-.pod-time {
-  color: var(--pc-muted);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-.pod-controls {
-  height: 88px;
-  gap: 2px;
-}
-.pod-controls .pod-main {
-  width: clamp(58px, 18vw, 74px);
-  height: clamp(58px, 18vw, 74px);
-}
-.pod-next {
-  margin-top: 10px;
-  padding: 13px 16px;
-  background: var(--pc-bg);
-  font-size: 15px;
-}
-.pod-next small {
-  font-size: 13px;
-  margin: 0 0 3px;
 }
 .pod-sheet {
   background: var(--surface);
@@ -521,9 +425,6 @@
 .pod-preview progress::-webkit-progress-bar {
   background: #fffd;
 }
-.pod-controls.pod-solo {
-  justify-content: space-evenly;
-}
 @media (max-width: 365px) {
   .pod-find input::placeholder {
     font-size: 14px;
@@ -613,73 +514,6 @@
 .pod-library :is(.pod-result, .pod-row):focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 1px;
-}
-
-.pod-standalone {
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
-}
-.pod-standalone > * {
-  flex-shrink: 0;
-}
-.pod-standalone .pod-art {
-  margin: 0 -20px;
-}
-.pod-standalone .pod-poster {
-  height: auto;
-  aspect-ratio: auto;
-  margin: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-.pod-standalone .pod-info {
-  margin-top: auto;
-  padding: 20px 0 8px;
-}
-.pod-standalone .pod-info h2 {
-  font-size: clamp(21px, 6.3vw, 27px);
-  line-height: 1.15;
-}
-.pod-standalone .pod-info small {
-  margin-top: 7px;
-}
-.pod-standalone .pod-solo {
-  margin: auto 0;
-  min-height: 96px;
-}
-.pod-playing .secondary {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 0 -10px;
-  height: 66px;
-}
-.pod-standalone .secondary {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.pod-playing .secondary .pod-icon {
-  height: 60px;
-  border-radius: 12px;
-  grid-template-rows: 30px auto;
-}
-.pod-playing .secondary small {
-  font-size: clamp(11px, 3vw, 13px);
-  margin-top: 4px;
-}
-@media (max-height: 780px) {
-  .pod-standalone .pod-info {
-    padding: 14px 0 0;
-  }
-  .pod-standalone .pod-solo {
-    min-height: 78px;
-    height: 78px;
-  }
-  .pod-standalone .player-modes {
-    margin-bottom: 10px;
-  }
-  .pod-playing .secondary {
-    height: 56px;
-  }
 }
 
 .pod-library {
@@ -834,11 +668,4 @@
 .pod-chips button:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: -2px;
-}
-.pod-playing .pod-end.mode-repeat {
-  color: var(--pc);
-  background: var(--pc-bg);
-}
-.pod-playing .secondary .pod-end.mode-repeat small {
-  color: inherit;
 }

@@ -129,9 +129,10 @@ const tap = () => {
 };
 
 /** Кнопка-статус в нижнем ряду плеера. */
-export function OfflinePill({ reciter, surah }: { reciter: ReciterId; surah: number }) {
+export function OfflinePill({ reciter, surah, compact }: { reciter: ReciterId; surah: number; compact?: boolean }) {
   useOfflineTick();
   const s = surahOffline(reciter, surah);
+  if (compact && s.kind === 'hidden') return <button disabled title="Скачивание доступно на устройстве"><Download size={22} /><small>Скачать</small></button>;
   if (s.kind === 'hidden' || s.kind === 'busy') return null;
 
   if (s.kind === 'done') {
@@ -191,7 +192,7 @@ export function OfflinePill({ reciter, surah }: { reciter: ReciterId; surah: num
       style={{ ...pillBase, cursor: 'pointer', color: s.kind === 'failed' ? 'var(--danger, var(--text-primary))' : pillBase.color }}
     >
       <Download size={ICON_SIZE.md} />
-      {s.kind === 'failed' ? 'Повторить' : resume ? 'Докачать' : formatBytes(size)}
+      {s.kind === 'failed' ? 'Повторить' : resume ? 'Докачать' : compact ? 'Скачать' : formatBytes(size)}
     </button>
   );
 }

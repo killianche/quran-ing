@@ -182,14 +182,14 @@ export function TabBar({ active, onSelect, theme, parked = false }: {
   // заставкой): лучше без панели, чем веб-капсула, сменённая системной.
   if (mode === 'pending') return null;
   // Системная панель рисуется UIKit; от страницы — только кромка под ней.
-  if (mode === 'native') return <TabBarEdge />;
+  if (mode === 'native') return <TabBarEdge player={active === 'player'} />;
 
   return (
     <>
-    <TabBarEdge />
+    <TabBarEdge player={active === 'player'} />
     <nav
       aria-label="Разделы"
-      className="liquid-glass"
+      className="liquid-glass" data-player-nav={active === "player" || undefined}
       style={{
         ...GLASS_BLUR,
         // Плавающая капсула «жидкого стекла» — как нижнее меню в iOS 26.
@@ -330,11 +330,11 @@ export function TabBar({ active, onSelect, theme, parked = false }: {
  * светлее), без цветного ореола. Высота — от низа экрана до верхней кромки
  * панели и ещё 20 px мягкого перехода.
  */
-function TabBarEdge() {
+function TabBarEdge({ player }: { player: boolean }) {
   return (
     <div
       aria-hidden
-      className="tabbar-edge"
+      className="tabbar-edge" data-dusk={player || undefined}
       style={{
         // Размытие — инлайном: из CSS его съедает минификатор (lib/glass.ts).
         backdropFilter: 'blur(6px)',

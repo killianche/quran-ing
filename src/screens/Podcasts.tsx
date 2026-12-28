@@ -1,12 +1,11 @@
+import { SettingsSheet } from '../components/ReadingSettings';
 import { useState, useRef, useEffect, useId, type ReactNode } from 'react';
 import { podcastSwipe } from '../lib/podcastSwipe';
 import { podcasts, recordings } from '../lib/podcastLibrary';
 import {
-  cycleMode,
   nextPodcastSpeed,
   durationGroup,
   PODCAST_JUMP,
-  type EndMode,
   keyFor,
   lessonCount,
   catalogFeed,
@@ -20,7 +19,7 @@ import {
   type Podcast,
   type Lesson,
 } from '../lib/podcastModel';
-import { useFiles, offline, downloadLesson, removeFile } from '../lib/podcastFiles';
+import { useFiles, offline, downloading, downloadLesson, removeFile } from '../lib/podcastFiles';
 import {
   useJournalRevision,
   playingRecording,
@@ -33,17 +32,11 @@ import {
   skipPodcast,
   stepPodcast,
   seekPodcast,
-  stopPodcast,
   cyclePodcastSpeed,
-  markPodcast,
-  setPodcastMode,
 } from '../lib/podcastPlayer';
 import {
-  Bookmark,
   Check,
   ChevronLeft,
-  ChevronRight,
-  Repeat,
   SeekBack10,
   SeekForward10,
   Close,
@@ -56,9 +49,8 @@ import {
   SkipBack,
   SkipForward,
 } from '../components/icons';
-import { PlayerMode } from '../components/PlayerMode';
-import { LargeTitleHeader } from '../components/ScreenHeader';
-import { type TabFrame, scrollTabToTop } from '../components/TabPager';
+import { Track } from '../components/PlayerMode';
+import { scrollTabToTop } from '../components/TabPager';
 import '../styles/podcasts.css';
 
 function Button({
@@ -799,241 +791,90 @@ function Course({
   );
 }
 
-function modeText(mode: EndMode, single: boolean) {
-  if (mode === 'next') return 'Далее';
-  if (mode === 'repeat') return 'Повтор';
-  return single ? 'Без повтора' : 'Один урок';
+function Art({ lesson }: { lesson: Lesson }) {
+  return <div className="dusk-art">
+    {lesson.cover && <img key={lesson.cover} src={lesson.cover} alt="" draggable={false}
+      onError={e => { e.currentTarget.hidden = true; }} />}
+  </div>;
 }
 
-function EndIcon({ mode }: { mode: EndMode }) {
-  if (mode === 'next') return <SkipForward size={24} />;
-  if (mode === 'repeat') return <Repeat size={28} />;
-  return (
-    <svg
-      aria-hidden
-      width="26"
-      height="26"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="12" cy="12" r="9.5" />
-      <path d="M9.5 9.5 12.5 7.5V16.5M10 16.5h5" />
-    </svg>
-  );
-}
-
-export function LessonPlayer({
-  onQuran,
-  frame,
-  active,
-}: {
-  onQuran: () => void;
-  frame: TabFrame | null;
-  active: boolean;
-}) {
+export function LessonPlayer({ active }: { active: boolean }) {
   const s = usePodcast();
-  const [menu, setMenu] = useState('');
-  const [notice, setNotice] = useState('');
+  const [list, setList] = useState(false);
+  const [failed, setFailed] = useState('');
   useFiles();
-  const [saving, setSaving] = useState(false);
   const p = s.course;
-  if (!p) return null;
-  const l = p.lessons[s.index],
-    next = p.lessons[s.index + 1];
-  const bookmark = journal[keyFor(p, l)]?.bookmark;
+  const lesson = p?.lessons[s.index];
+  useEffect(() => { if (!active) setList(false); }, [active]);
+  if (!p || !lesson) return <p className="dusk-empty">В каталоге пока нет лекций</p>;
   const playing = s.playing || s.loading;
-  const close = () => setMenu('');
-  const mode = p.single ? s.singleMode : s.seriesMode;
-  const single = !!p.single;
-  const upcoming = cycleMode(mode, single);
+  const duration = s.duration > 0 ? timeLabel(s.duration) : '—';
+  const progress = downloading(lesson);
+  const downloaded = offline(lesson);
+  const ended = s.duration > 0 && s.time >= s.duration;
+  const status = s.loading ? 'Загрузка…' : ended ? 'Завершено' : !playing && !s.preview ? 'На паузе' : '';
   return (
-    <div className={'pod pod-playing' + (p.single ? ' pod-standalone' : '')}>
-      <div className="pod-aura" aria-hidden>
-        <img src={l.cover} alt="" />
-      </div>
-      <LargeTitleHeader
-        title="Плеер"
-        frame={frame}
-        active={active}
-        actions={[
-          { key: 'menu', label: 'Меню плеера', icon: <More size={25} />, onClick: () => setMenu('Плеер') },
-        ]}
-      />
-      <PlayerMode podcast onSwitch={onQuran} />
-      {!p.single && (
-        <div className="pod-now-series">
-          <b>{p.title}</b> · Урок {s.index + 1} из {p.lessons.length}
+    <>
+      <div className="dusk-hero">
+        <Art lesson={lesson} />
+        <div className="dusk-details" data-single={!!p.single}>
+          {!p.single && <small>{p.title} · Урок {s.index + 1} из {p.lessons.length}</small>}
+          <h1>{lesson.title}</h1>
+          <div>{lesson.author}</div>
+          {lesson.narrator && <div>Озвучка · {lesson.narrator}</div>}
         </div>
-      )}
-      <div className="pod-art">
-        <img className="pod-poster" src={l.cover} alt="" />
       </div>
-      <div className="pod-info">
-        <div>
-          <h2>{l.title}</h2>
-          <small>{l.author}</small>
-          {l.narrator && <small>Озвучка · {l.narrator}</small>}
-        </div>
-        <Button
-          label={bookmark === undefined ? 'Добавить закладку' : 'Открыть закладку'}
-          action={() => (bookmark === undefined ? markPodcast() : setMenu('Закладка'))}
-        >
-          <Bookmark isFilled={bookmark !== undefined} size={28} />
-        </Button>
-      </div>
-      <input
-        type="range"
-        aria-label="Позиция урока"
-        aria-valuetext={timeLabel(s.time)}
-        min={0}
-        max={s.duration}
-        step={0.1}
-        value={s.time}
-        onChange={(e) => seekPodcast(Number(e.target.value))}
-      />
-      <div className="pod-time">
-        <span>{timeLabel(s.time)}</span>
-        <span>{s.loading ? 'Загрузка…' : ''}</span>
-        <span>−{timeLabel(s.duration - s.time)}</span>
-      </div>
-      {s.error && <div role="alert">{s.error}</div>}
-      <div className={p.single ? 'pod-controls pod-solo' : 'pod-controls'}>
-        {!p.single && (
-          <Button label="Предыдущий урок" disabled={!s.index} action={() => stepPodcast(-1)}>
-            <SkipBack size={26} />
-          </Button>
-        )}
-        <Button label="Назад на 10 секунд" action={() => skipPodcast(-PODCAST_JUMP)}>
-          <SeekBack10 size={38} />
-        </Button>
-        <Button kind="pod-main" label={playing ? 'Пауза' : 'Продолжить'} action={togglePodcast}>
-          {playing ? <Pause size={36} /> : <Play size={36} />}
-        </Button>
-        <Button label="Вперёд на 10 секунд" action={() => skipPodcast(PODCAST_JUMP)}>
-          <SeekForward10 size={38} />
-        </Button>
-        {!p.single && (
-          <Button label="Следующий урок" disabled={!next} action={() => stepPodcast(1)}>
-            <SkipForward size={26} />
-          </Button>
-        )}
-      </div>
-      <div className="pod-controls secondary">
-        <Button
-          label={`Скорость ${s.speed}×. Переключить на ${nextPodcastSpeed(s.speed)}×`}
-          action={cyclePodcastSpeed}
-        >
-          <b aria-live="polite">{s.speed}×</b>
-          <small>Скорость</small>
-        </Button>
-        <Button
-          kind={'pod-end mode-' + mode}
-          label={
-            'После записи: ' +
-            modeText(mode, single) +
-            '. Переключить на «' +
-            modeText(upcoming, single) +
-            '»'
-          }
-          action={() => setPodcastMode(upcoming)}
-        >
-          <EndIcon mode={mode} />
-          <small aria-live="polite">{modeText(mode, single)}</small>
-        </Button>
-        {!p.single && (
-          <Button label="Список уроков" action={() => setMenu('Уроки')}>
-            <ListBullet size={27} />
-            <small>Уроки</small>
-          </Button>
-        )}
-        <Button
-          label={offline(l) ? 'Удалить из загрузок' : p.single ? 'Скачать лекцию' : 'Скачать урок'}
-          disabled={saving}
-          action={async () => {
-            setSaving(true);
-            const remove = offline(l);
-            try {
-              await (remove ? removeFile(l) : downloadLesson(l));
-              setNotice(remove ? 'Удалено из загрузок' : 'Запись скачана');
-            } catch {
-              setNotice('Не удалось изменить загрузки. Проверьте интернет и свободное место.');
-            } finally {
-              setSaving(false);
-            }
-          }}
-        >
-          {saving ? '…' : offline(l) ? <Check size={25} /> : <Download size={25} />}
-          <small>{offline(l) ? 'Удалить' : 'Скачать'}</small>
-        </Button>
-      </div>
-      {notice && (
-        <button className="pod-note" onClick={() => setNotice('')}>
-          {notice} ×
+      <Track key={lesson.src} value={s.time} max={s.duration} label="Позиция урока" text={timeLabel(s.time) + ' из ' + duration}
+        wave={lesson.wave} onSeek={seekPodcast}>
+        <span>{timeLabel(s.time)}</span><span>{status}</span><span>{duration}</span>
+      </Track>
+      <div className="dusk-controls">
+        {!p.single && <button aria-label="Предыдущий урок" disabled={!s.index} onClick={() => stepPodcast(-1)}>
+          <SkipBack size={25} />
+        </button>}
+        <button aria-label="Назад на 10 секунд" onClick={() => skipPodcast(-PODCAST_JUMP)}><SeekBack10 size={32} /></button>
+        <button className="dusk-play" aria-label={playing ? 'Пауза' : ended ? 'Заново' : 'Продолжить'} onClick={togglePodcast}>
+          {playing ? <Pause size={32} /> : <Play size={32} />}
         </button>
-      )}
-      {next && mode === 'next' && (
-        <button className="pod-next" onClick={() => stepPodcast(1)}>
-          <ListBullet size={24} />
-          <span>
-            <small>Далее · Урок {s.index + 2}</small>
-            <b>{next.title}</b>
-          </span>
-          <ChevronRight />
+        <button aria-label="Вперёд на 10 секунд" onClick={() => skipPodcast(PODCAST_JUMP)}><SeekForward10 size={32} /></button>
+        {!p.single && <button aria-label="Следующий урок" disabled={!p.lessons[s.index+1]} onClick={() => stepPodcast(1)}>
+          <SkipForward size={25} />
+        </button>}
+      </div>
+      <div className="dusk-tools" data-single={!!p.single}>
+        <button onClick={cyclePodcastSpeed} title={`Следующая скорость ${nextPodcastSpeed(s.speed)}×`}>
+          <b>{String(s.speed).replace('.', ',')}×</b><small>Скорость</small>
         </button>
-      )}
-      {menu && (
-        <Sheet title={menu} close={close}>
-          {menu === 'Плеер' && (
-            <>
-              {!p.single && <button onClick={() => setMenu('Уроки')}>Все уроки</button>}
-              <button
-                onClick={() => {
-                  close();
-                  stopPodcast();
-                }}
-              >
-                Закрыть лекцию и вернуться к Корану
-              </button>
-            </>
-          )}
-          {menu === 'Уроки' &&
-            p.lessons.map((item, i) => (
-              <button
-                key={item.id}
-                onClick={() => {
-                  close();
-                  if (s.preview || s.index !== i) playLesson(p, i);
-                }}
-              >
-                {i + 1}. {item.title} {i === s.index ? '•' : ''}
+        {!p.single && <button className="dusk-list" aria-haspopup="dialog" onClick={() => setList(true)}>
+          <ListBullet size={19} /> Уроки <b>{p.lessons.length}</b>
+        </button>}
+        <button disabled={downloaded || progress !== undefined} onClick={async () => {
+          setFailed('');
+          try { await downloadLesson(lesson); } catch { setFailed(lesson.id); }
+        }}>
+          {downloaded ? <Check size={23} /> : <Download size={23} />}
+          <small aria-live="polite">{downloaded ? 'Скачано' : progress !== undefined ? progress + '%'
+            : failed === lesson.id ? 'Повторить' : 'Скачать'}</small>
+        </button>
+      </div>
+      {failed === lesson.id && !downloaded && <p role="alert">Не удалось скачать запись. Проверьте соединение и свободное место.</p>}
+      {s.error && <p role="alert">{s.error} <button onClick={togglePodcast}>Повторить</button></p>}
+      {list && !p.single && active && (
+        <SettingsSheet title="Уроки" onClose={() => setList(false)}>
+          <div className="dusk-lessons">
+            {p.lessons.map((item, i) => (
+              <button key={item.id} aria-current={i === s.index} onClick={() => {
+                setList(false);
+                if (s.preview || s.index !== i) playLesson(p, i);
+              }}>
+                <Art lesson={item} />
+                <span>{item.title}<small>Урок {i+1} · {item.seconds ? timeLabel(item.seconds) : '—'}</small></span>
+                {i === s.index && <Check size={19} />}
               </button>
             ))}
-          {menu === 'Закладка' && bookmark !== undefined && (
-            <>
-              <button
-                onClick={() => {
-                  seekPodcast(bookmark);
-                  close();
-                }}
-              >
-                Перейти к {timeLabel(bookmark)}
-              </button>
-              <button
-                onClick={() => {
-                  markPodcast();
-                  close();
-                }}
-              >
-                Удалить закладку
-              </button>
-            </>
-          )}
-        </Sheet>
+          </div>
+        </SettingsSheet>
       )}
-    </div>
+    </>
   );
 }

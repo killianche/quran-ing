@@ -1,0 +1,158 @@
+// Browser regression against a running build. Requires network access to the
+// real recordings. Uses the same PLAYWRIGHT_CORE, CHROME_PATH and BASE_URL
+// environment variables as scripts/appstore/make-screenshots.mjs.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE ?? 'playwright-core');
+const b = await chromium.launch({
+  executablePath: process.env.CHROME_PATH,
+  args: process.getuid?.() === 0 ? ['--no-sandbox'] : [],
+});
+try {
+  const page = await b.newPage({
+    viewport: { width: 393, height: 852 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 1,
+    locale: 'ru-RU',
+  });
+  page.setDefaultTimeout(9200);
+  const errors = [];
+  page.on('pageerror', (e) => {
+    console.log(e.message.slice(0, 170));
+    errors.push(e.message);
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem('reciter', 'merzhoev');
+    localStorage.setItem(
+      'player.last',
+      JSON.stringify({ surah: 1, ayah: 1, reciter: 'merzhoev', done: false }),
+    );
+    window.media = new Set();
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (...args) {
+      media.add(this);
+      return play.apply(this, args);
+    };
+  });
+  await page.goto(process.env.BASE_URL ?? 'http://localhost:5292/');
+  await page.waitForSelector('#launch', { state: 'detached' });
+  const tab = (name) => page.locator('button.ios-tab-item[aria-label="' + name + '"]:visible').tap();
+  await tab('Плеер');
+  const screen = page.locator('.dusk:visible');
+  await screen.locator('.dusk-play').waitFor();
+  const mode = async (i) => {
+    await screen.locator('.dusk-switch button').nth(i).tap();
+    await page.waitForTimeout(380);
+  };
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, pts) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: pts.map(([x, y], i) => ({ x, y, id: i + 1 })),
+    });
+  async function swipe(x, y, X, Y = y, cancel = false) {
+    await touch('touchStart', [[x, y]]);
+    for (let i = 1; i <= 8; i++) {
+      await touch('touchMove', [[x + ((X - x) * i) / 8, y + ((Y - y) * i) / 8]]);
+      await page.waitForTimeout(17);
+    }
+    await touch(cancel ? 'touchCancel' : 'touchEnd', []);
+    await page.waitForTimeout(360);
+  }
+  const check = async (i) => {
+    assert.equal(await screen.getAttribute('data-lectures'), String(!!i));
+    assert.equal(await page.locator('.ios-tab-item[aria-current=page]').getAttribute('aria-label'), 'Плеер');
+  };
+  const live = async () =>
+    page.waitForFunction(
+      () => [...media].filter((m) => !m.paused && !m.ended && m.currentTime > 0).length === 1,
+      null,
+      { timeout: 24000 },
+    );
+  const remember = () =>
+    page.evaluate(() => {
+      window.current = [...media].find((m) => !m.paused && !m.ended);
+      window.time = current.currentTime;
+      window.source = current.currentSrc;
+      window.card = navigator.mediaSession?.metadata?.title;
+    });
+  const same = async (paused = false) =>
+    assert.ok(
+      await page.evaluate((p) => {
+        const sound = [...media].filter((m) => !m.paused && !m.ended);
+        return (
+          sound.length === (p ? 0 : 1) &&
+          current.paused === p &&
+          current.currentSrc === source &&
+          navigator.mediaSession?.metadata?.title === card &&
+          (p
+            ? Math.abs(current.currentTime - time) < 0.1
+            : current.currentTime > time && current.currentTime - time < 10)
+        );
+      }, paused),
+    );
+  await swipe(320, 222, 271);
+  await check(0);
+  await swipe(373, 214, 43);
+  await check(0);
+  await swipe(280, 222, 230);
+  await check(1);
+  const bounds = await screen.locator('.dusk-wave input').boundingBox();
+  await swipe(60, bounds.y + 17, 314);
+  await check(1);
+  assert.ok(Number(await screen.locator('.dusk-wave input').inputValue()) > 100);
+  await swipe(54, 200, 324);
+  await check(0);
+  await screen.locator('.dusk-play').tap();
+  await live();
+  await remember();
+  await swipe(320, 222, 80);
+  await check(1);
+  await same();
+  await swipe(65, 185, 334);
+  await check(0);
+  await same();
+  console.log('Quran kept playing in both directions');
+  await tab('Лекции');
+  await page.locator('.pod-result').first().tap();
+  await screen.locator('.dusk-details[data-single=true]').waitFor();
+  await live();
+  await remember();
+  await swipe(68, 208, 328);
+  await check(0);
+  await same();
+  await swipe(322, 222, 82);
+  await check(1);
+  await same();
+  await screen.locator('.dusk-play').tap();
+  await page.waitForTimeout(300);
+  await page.evaluate(() => {
+    window.time = current.currentTime;
+  });
+  await mode(0);
+  await mode(1);
+  await same(true);
+  console.log('Lecture kept playing, pause and mode taps preserve session');
+  await screen.getByLabel('Вперёд на 10 секунд').tap();
+  assert.ok(await page.evaluate(() => current.currentTime >= time + 9));
+  await screen.getByText('Скачать', { exact: true }).tap();
+  await screen.getByText('Скачано', { exact: true }).waitFor({ timeout: 35000 });
+  console.log('Downloaded OK');
+  await page.reload();
+  await page.waitForSelector('#launch', { state: 'detached' });
+  await tab('Плеер');
+  await screen.getByText('Скачано', { exact: true }).waitFor();
+  await page.context().setOffline(true);
+  await screen.locator('.dusk-play').tap();
+  await live();
+  assert.ok(
+    await page.evaluate(() =>
+      [...media].some((el) => !el.paused && el.currentSrc.startsWith('blob:') && el.currentTime >= 9),
+    ),
+  );
+  console.log('Offline resume OK');
+  assert.deepEqual(errors, []);
+} finally {
+  await b.close();
+}

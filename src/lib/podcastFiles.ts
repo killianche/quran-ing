@@ -51,12 +51,48 @@ export async function restoreFiles(lessons: Lesson[]) {
   for (const lesson of lessons) if (keys.includes(lesson.src)) sources.add(lesson.src);
   notify();
 }
-export async function downloadLesson(l: Lesson) {
-  if (offline(l)) return;
+const pending = new Map<string, { percent: number; task: Promise<void> }>();
+export const downloading = (lesson: Lesson) => pending.get(lesson.src)?.percent;
+
+export function downloadLesson(l: Lesson): Promise<void> {
+  if (offline(l)) return Promise.resolve();
+  const existing = pending.get(l.src);
+  if (existing) return existing.task;
+  const task = storeLesson(l).finally(() => {
+    pending.delete(l.src);
+    notify();
+  });
+  pending.set(l.src, { percent: 0, task });
+  notify();
+  return task;
+}
+
+async function storeLesson(l: Lesson) {
   const res = await fetch(l.src);
   if (!res.ok || res.status === 206) throw new Error('Incomplete response');
   // WebKit can reject Blob writes to an ephemeral IndexedDB store.
-  const bytes = await res.arrayBuffer();
+  let bytes: ArrayBuffer;
+  if (!res.body || !l.bytes) bytes = await res.arrayBuffer();
+  else {
+    const buffer = new Uint8Array(l.bytes);
+    const reader = res.body.getReader();
+    let offset = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (offset + value.length > buffer.length) {
+        await reader.cancel();
+        throw new Error('Unexpected recording size');
+      }
+      buffer.set(value, offset);
+      offset += value.length;
+      const entry = pending.get(l.src);
+      const percent = Math.min(99, Math.floor(100 * offset / buffer.length));
+      if (entry && percent !== entry.percent) { entry.percent = percent; notify(); }
+    }
+    if (offset !== l.bytes) throw new Error('Incomplete recording');
+    bytes = buffer.buffer;
+  }
   if (bytes.byteLength !== l.bytes || res.headers.get('content-type')?.includes('text/html'))
     throw new Error('Expected audio');
   const db = await open();

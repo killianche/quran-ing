@@ -1,5 +1,6 @@
 import { GLASS_BLUR } from '../lib/glass';
-import { useState, useRef, useEffect, type CSSProperties, type ReactNode } from 'react';
+import { InPlayer } from './PlayerMode';
+import { useContext, useLayoutEffect, useState, useRef, useEffect, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ALL_THEMES, THEME_LABELS, isLightTheme, type Theme } from '../hooks/useTheme';
 import {
@@ -132,12 +133,21 @@ export function SettingsSheet({
   // попапа заодно уводило бы на предыдущий экран.
   const closedByPop = useRef(false);
   useEffect(() => {
-    history.pushState({ sheet: true }, '');
+    // StrictMode immediately cleans up the first effect. Only the live
+    // instance should create a history entry or schedule a popstate.
+    let disposed = false;
+    let pushed = false;
+    queueMicrotask(() => {
+      if (disposed) return;
+      history.pushState({ sheet: true }, '');
+      pushed = true;
+    });
     const onPop = () => { closedByPop.current = true; onClose(); };
     window.addEventListener('popstate', onPop);
     return () => {
       window.removeEventListener('popstate', onPop);
-      if (!closedByPop.current && history.state?.sheet) history.back();
+      disposed = true;
+      if (pushed && !closedByPop.current && history.state?.sheet) history.back();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -161,6 +171,24 @@ export function SettingsSheet({
   const velocity = useRef(0);
 
   const sheetRef = useRef<HTMLDivElement>(null);
+  const player = useContext(InPlayer);
+  useLayoutEffect(() => {
+    if (!player) return;
+    const sheet = sheetRef.current!;
+    const root = document.getElementById('root')!;
+    const previous = document.activeElement as HTMLElement | null;
+    const inert = root.inert;
+    root.inert = true;
+    root.setAttribute('inert', '');
+    const selected = sheet.querySelector<HTMLElement>('[aria-current=true],[aria-checked=true]');
+    (selected ?? sheet).focus({ preventScroll: true });
+    if (selected) sheet.scrollTop = Math.max(0, selected.offsetTop - sheet.clientHeight / 2);
+    return () => {
+      root.inert = inert;
+      if (!inert) root.removeAttribute('inert');
+      previous?.focus({ preventScroll: true });
+    };
+  }, [player]);
   // dragY нужен и в обработчике конца жеста, и в нативном touchmove —
   // держим копию в ref, чтобы не пересоздавать слушатель на каждый кадр.
   const dragYRef = useRef(0);
@@ -388,8 +416,8 @@ export function SettingsSheet({
         onClick={onClose}
         aria-hidden
         style={{
-          position: 'fixed', inset: 0, zIndex: 39,
-          background: 'rgba(0,0,0,0.18)',
+          position: 'fixed', inset: 0, zIndex: player ? 80 : 39,
+          background: player ? '#0009' : 'rgba(0,0,0,0.18)',
           // Пока шит тянут вниз, подложка светлеет: движение пальца
           // сразу видно на всём экране, и понятно, что жест «сработает».
           opacity: open ? Math.max(0, 1 - dragY / 240) : 0,
@@ -400,14 +428,18 @@ export function SettingsSheet({
       <div
         ref={sheetRef}
         data-reading-sheet=""
-        className="liquid-glass"
+        role={player ? 'dialog' : undefined}
+        aria-modal={player || undefined}
+        tabIndex={player ? -1 : undefined}
+        aria-label={player ? title ?? 'Выбор суры' : undefined}
+        className={player ? 'dusk-sheet' : 'liquid-glass'}
         onClick={e => e.stopPropagation()}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
         onTouchCancel={onTouchEnd}
         style={{
           position: 'fixed',
-          zIndex: 40,
+          zIndex: player ? 81 : 40,
           // Материал, грань, блик и тени приходят классом `.liquid-glass`;
           // размытие — инлайном оттуда же, где и у остальных панелей: из CSS
           // его съедает минификатор (см. `src/lib/glass.ts`).

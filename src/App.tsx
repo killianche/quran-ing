@@ -1,3 +1,4 @@
+import { PlayerMode } from './components/PlayerMode';
 import { showPlayer, usePodcastPage, usePodcastActive } from './lib/podcastPlayer';
 import {
   useState, useEffect, useLayoutEffect, useRef, lazy, Suspense,
@@ -662,14 +663,11 @@ export default function App() {
         renderTab={(id, isActive, frame) => (id === 'player'
           ? (
             <ErrorBoundary name="PlayerScreen">
-              {podcastPage ? <LessonPlayer frame={frame} active={isActive && !parked} onQuran={() => switchPlayer(false)} /> : <PlayerScreen
-                onPodcasts={() => switchPlayer(true)}
-                placement="tab"
-                frame={frame}
-                active={isActive && !parked}
-                theme={theme}
-                setTheme={setTheme}
-              />}
+              <PlayerMode podcast={podcastPage} active={isActive && !parked} onSwitch={switchPlayer}>
+                {podcastPage
+                  ? <LessonPlayer active={isActive && !parked} />
+                  : <PlayerScreen placement="tab" active={isActive && !parked} />}
+              </PlayerMode>
             </ErrorBoundary>
           )
           : id === 'podcasts' ? (

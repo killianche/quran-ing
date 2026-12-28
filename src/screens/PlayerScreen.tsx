@@ -13,15 +13,10 @@
  *
  * ── Два места: вкладка и экран поверх ────────────────────────────────
  *
- * С 2026-10-05 плеер — ещё и первая вкладка нижнего меню (владелец: «чтобы
- * можно было нажать и плеер показывался, и чтобы нижнее меню было видно
- * всегда»). Там (`placement="tab"`) у него крупный заголовок, как у «Корана»
- * и «Азкаров», кнопка оформления вместо «назад» и нижний отступ под панель
- * вкладок. Экраном поверх (`placement="screen"`, по умолчанию) он остаётся
- * для открытой суры: капсула звука там ведёт сюда, а «назад» — обратно в
- * суру. Содержимое у обоих одно.
+ * На вкладке «Плеер» используется оформление «Сумерки» и общий переключатель
+ * режимов PlayerMode. Экран поверх открытой суры сохраняет кнопку «назад».
  *
- * ── Раскладка G1 «Михраб» (владелец 2026-11-16) ──────────────────────
+ * ── Раскладка экрана поверх G1 «Михраб» ─────────────────────────────
  *
  * Выбрана после серии макетов (`docs/design/player-redesign/`, история —
  * STATUS.md): владелец просил, чтобы повтор аята и повтор суры были видны и
@@ -63,13 +58,11 @@
  */
 
 import { memo, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
-import { LargeTitleHeader, ScreenHeader, screenHeaderOffset, type HeaderAction } from '../components/ScreenHeader';
-import { ThemeSettings } from '../components/ReadingSettings';
-import { TAB_BAR_SPACE } from '../components/TabBar';
+import { ScreenHeader, screenHeaderOffset, type HeaderAction } from '../components/ScreenHeader';
 import { SurahPickerSheet } from '../components/SurahPickerSheet';
 import {
   SkipBack, SkipForward, SeekBack10, SeekForward10,
-  ChevronDown, ListBullet, Appearance, Repeat, BookOpen, NoEntry, ArrowRight, ICON_SIZE,
+  ChevronDown, ListBullet, ChevronLeft, ChevronRight, Play, Pause, Repeat, BookOpen, NoEntry, ArrowRight, ICON_SIZE,
 } from '../components/icons';
 import {
   ChoiceRow, MihrabButton, ReciterKey, ReciterSheet, SideButton, SurahStepButton, reciterInitials,
@@ -86,9 +79,7 @@ import { formatPlaybackTime } from '../lib/playbackTime';
 import { SURAH_BY_NUMBER } from '../content/surahs';
 import { readLastPlayback, type LastPlayback } from '../lib/lastPlayback';
 import { OfflinePill, surahOffline, useOfflineTick } from '../components/SurahOfflineStatus';
-import type { Theme } from '../hooks/useTheme';
-import { PlayerMode } from '../components/PlayerMode';
-import type { TabFrame } from '../components/TabPager';
+import { Track } from '../components/PlayerMode';
 
 type Props =
   | {
@@ -97,15 +88,8 @@ type Props =
     onBack: () => void;
   }
   | {
-    /** Вкладка нижнего меню: крупный заголовок, отступ под панель. */
     placement: 'tab';
-    onPodcasts: () => void;
-    /** false — вкладка скрыта или под экраном поверх (App, TabPager). */
     active: boolean;
-    /** Прокрутка вкладки и слой её шапки (TabPager); null — первый кадр. */
-    frame: TabFrame | null;
-    theme: Theme;
-    setTheme: (t: Theme) => void;
   };
 
 export function PlayerScreen(props: Props) {
@@ -115,16 +99,10 @@ export function PlayerScreen(props: Props) {
   const audio = useAudioActions();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [reciterOpen, setReciterOpen] = useState(false);
-  const [themeOpen, setThemeOpen] = useState(false);
-  const themeBtnRef = useRef<HTMLButtonElement>(null);
-  // Шторка, меню и оформление — порталы в body: у скрытой вкладки они
-  // висели бы над соседней или над сурой. Закрываем, как только вкладка
-  // перестала быть видимой.
   useEffect(() => {
     if (active) return;
     setPickerOpen(false);
     setReciterOpen(false);
-    setThemeOpen(false);
   }, [active]);
 
   // 🔴 Когда ничего не звучит — последнее прослушивание, а не пустота и не
@@ -266,7 +244,7 @@ export function PlayerScreen(props: Props) {
     : (audioState === 'paused' || paused) ? 'Продолжить'
     : 'Слушать';
 
-  const content: ReactNode = (<>
+  const content: ReactNode = !isTab && (<>
         {!surah && (
           <div style={{
             flex: 1,
@@ -520,47 +498,68 @@ export function PlayerScreen(props: Props) {
   };
 
   return (
-    <div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
+    <>
       {isTab ? (
-        // Как у «Корана» и «Азкаров»: крупный заголовок в колонке 720 и
-        // нижний отступ под панель вкладок. Капсулы звука на этой вкладке
-        // нет (App прячет её — она повторяла бы экран), поэтому её места
-        // в отступе тоже нет.
-        <div style={{
-          flex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          maxWidth: 'min(100%, 720px)',
-          width: '100%',
-          margin: '0 auto',
-          padding: `0 var(--space-margin) calc(${TAB_BAR_SPACE} + var(--space-section) + env(safe-area-inset-bottom))`,
-          boxSizing: 'border-box',
-        }}>
-          {themeOpen && (
-            <ThemeSettings
-              theme={props.theme}
-              setTheme={props.setTheme}
-              onClose={() => setThemeOpen(false)}
-              anchorEl={themeBtnRef.current}
-            />
-          )}
-          {/* Заголовок вкладки — её же подпись в нижнем меню, как у «Корана» и
-              «Азкаров»: «Слушать» над вкладкой «Плеер» читалось как
-              неправильный заголовок (владелец 2026-10-05). */}
-          <LargeTitleHeader
-            active={active}
-            frame={props.frame}
-            title="Плеер"
-            actions={[...playerActions, {
-              key: 'theme', label: 'Оформление', ref: themeBtnRef, active: themeOpen,
-              icon: <Appearance size={ICON_SIZE.md} />,
-              onClick: () => setThemeOpen(v => !v),
-            }]}
-          />
-          <PlayerMode podcast={false} onSwitch={props.onPodcasts} />
-          <div style={column}>{content}</div>
-        </div>
-      ) : (<>
+        <>
+          <div className="dusk-hero">
+            <div className="dusk-arabic" dir="rtl" lang="ar">{meta?.arabic}</div>
+            <div className="dusk-names">
+              <button onClick={() => setPickerOpen(true)} aria-haspopup="dialog">
+                {meta?.transliteration ?? 'Выбрать суру'} <ChevronDown size={17} />
+              </button>
+              <button onClick={() => setReciterOpen(true)} aria-haspopup="dialog">
+                {reciterById(reciter).label} <ChevronDown size={16} />
+              </button>
+            </div>
+          </div>
+          {surah && meta ? <>
+            {timeline ? <TimeTrack live={live && active} restored={restored?.reciter === reciter ? restored : null}
+              status={status} /> : (
+              <Track key={surah} min={1} max={total} value={ayah} label="Аят" text={`Аят ${ayah} из ${total}`}
+                onSeek={missing ? undefined : n => audio.playFrom(surah, n, total, live && !wholeSurah ? 'ayah' : 'surah')}>
+                <span>Аят {ayah} из {total}</span><span>{status}</span><span>Сура {surah}</span>
+              </Track>
+            )}
+            <div className="dusk-controls">
+              <button aria-label="Предыдущая сура" disabled={!prevSurah} onClick={() => prevSurah && playSurah(prevSurah)}>
+                <ChevronLeft size={19} /><ChevronLeft size={19} />
+              </button>
+              <button aria-label={timeline ? 'Назад на 10 секунд' : 'Предыдущий аят'}
+                disabled={sideIdle || (!timeline && ayah <= 1)} onClick={() => stepAyah(-1)}>
+                {timeline ? <SeekBack10 size={32} /> : <SkipBack size={25} />}
+                {!timeline && ayah > 1 && <small>Аят {ayah - 1}</small>}
+              </button>
+              <button className="dusk-play" aria-label={mihrabLabel} onClick={onMihrab} disabled={loading}>
+                {playing ? <Pause size={32} /> : <Play size={32} />}
+              </button>
+              <button aria-label={timeline ? 'Вперёд на 10 секунд' : 'Следующий аят'}
+                disabled={sideIdle || (!timeline && ayah >= total)} onClick={() => stepAyah(1)}>
+                {timeline ? <SeekForward10 size={32} /> : <SkipForward size={25} />}
+                {!timeline && ayah < total && <small>Аят {ayah + 1}</small>}
+              </button>
+              <button aria-label="Следующая сура" disabled={!nextSurah} onClick={() => nextSurah && playSurah(nextSurah)}>
+                <ChevronRight size={19} /><ChevronRight size={19} />
+              </button>
+            </div>
+            <div className="dusk-tools">
+              <button onClick={audio.cyclePlaybackRate}><b>{String(playbackRate).replace('.', ',')}×</b><small>Скорость</small></button>
+              {!timeline && <button aria-label={'Повтор аята. ' + ayahRepeatLabel(ayahRepeat)}
+                onClick={() => audio.setAyahRepeat(AYAH_REPEAT_MODES[(AYAH_REPEAT_MODES.indexOf(ayahRepeat) + 1) % AYAH_REPEAT_MODES.length])}>
+                <b><Repeat size={22} />{ayahRepeat !== 'off' && ayahRepeatShort(ayahRepeat)}</b>
+                <small>Повтор аята</small>
+              </button>}
+              <button className="dusk-end" onClick={() =>
+                audio.setSurahEnd(SURAH_END_MODES[(SURAH_END_MODES.indexOf(surahEnd) + 1) % SURAH_END_MODES.length])}>
+                <b aria-live="polite">{surahEnd === 'stop'
+                  ? <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><circle cx="10" cy="10" r="8" /><rect x="7" y="7" width="6" height="6" rx="1" /></svg>
+                  : SURAH_END_ICONS[surahEnd]}{surahEndShort(surahEnd)}</b>
+                <small>После суры</small>
+              </button>
+              {!missing && <OfflinePill reciter={reciter} surah={surah} compact />}
+            </div>
+          </> : <p className="dusk-empty">Выберите суру, чтобы начать слушать</p>}
+        </>
+      ) : (<div style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
         <ScreenHeader
           visible
           title="Слушать"
@@ -573,7 +572,7 @@ export function PlayerScreen(props: Props) {
         }}>
           {content}
         </div>
-      </>)}
+      </div>)}
 
       {pickerOpen && (
         <SurahPickerSheet
@@ -592,7 +591,20 @@ export function PlayerScreen(props: Props) {
           onClose={() => setReciterOpen(false)}
         />
       )}
-    </div>
+    </>
+  );
+}
+
+function TimeTrack({ live, restored, status }: {live: boolean; restored: LastPlayback | null; status: string | null}) {
+  const tick = useAudioTick();
+  const audio = useAudioActions();
+  const duration = live ? tick.duration : restored?.duration ?? 0;
+  const time = live ? tick.progress * duration : restored?.seconds ?? 0;
+  return (
+    <Track value={time} max={duration} label="Позиция в записи суры" text={formatPlaybackTime(time)}
+      onSeek={live ? audio.seekTo : undefined}>
+      <span>{formatPlaybackTime(time)}</span><span>{status}</span><span>{duration ? formatPlaybackTime(duration) : '—'}</span>
+    </Track>
   );
 }
 
