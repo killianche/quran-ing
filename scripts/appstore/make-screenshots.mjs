@@ -17,10 +17,11 @@
  *   01-quran  — главная: «Продолжить чтение», поиск, суры;
  *   02-surah  — чтение Аль-Фатихи: арабский, ингушский и русский перевод
  *               (тёмная тема — для разнообразия карточки);
+ *   podcasts  — каталог аудиоуроков (App Store);
  *   03-tafsir — толкование ас-Саади к аяту;
  *   04-azkar  — утренние азкары;
  *   05-prayer — время намаза;
- *   06-player — плеер суры.
+ *   06-player — плеер суры (Android).
  *
  * Отличие от телефона: внизу веб-капсула вкладок (на iOS 26 там системная
  * панель — в браузере её нет). Строки состояния нет — как у многих карточек.
@@ -61,6 +62,8 @@ async function open(browser, device, theme) {
   const ctx = await browser.newContext({
     viewport: { width: device.width, height: device.height },
     deviceScaleFactor: device.scale,
+    locale: 'ru-RU',
+    timezoneId: 'Europe/Moscow',
     isMobile: true,
     hasTouch: true,
   });
@@ -106,17 +109,27 @@ async function shoot(page, device, name) {
   const dir = device.out ? resolve(ROOT, device.out) : resolve(ROOT, 'app-store/screenshots', device.folder);
   mkdirSync(dir, { recursive: true });
   await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+  await page.evaluate(() => document.fonts.ready.then(() => true));
   await page.screenshot({ path: resolve(dir, `${name}.jpg`), type: 'jpeg', quality: 92 });
   console.log(`✓ ${device.folder}/${name}.jpg`);
 }
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: process.getuid?.() === 0 ? ['--no-sandbox'] : [] });
 const problems = [];
 for (const device of DEVICES) {
   // 01 — главная
   {
     const { ctx, page, errors } = await open(browser, device, 'aurora');
     await shoot(page, device, '01-quran');
+    problems.push(...errors);
+    await ctx.close();
+  }
+  if (!device.out) {
+    const { ctx, page, errors } = await open(browser, device, 'aurora');
+    await page.locator('button[aria-label="Подкасты"]').last().click();
+    await page.locator(".pod-preview img:visible").first().waitFor({ timeout: 12000 });
+    await page.waitForTimeout(1400);
+    await shoot(page, device, 'podcasts');
     problems.push(...errors);
     await ctx.close();
   }
@@ -156,6 +169,7 @@ for (const device of DEVICES) {
     problems.push(...errors);
     await ctx.close();
   }
+  if (!device.out) continue;
   // 06 — плеер: сура звучит, экран «Слушать»
   {
     const { ctx, page, errors } = await open(browser, device, 'dark');

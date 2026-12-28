@@ -51,7 +51,7 @@ const SCREEN_SETS = [
   { folder: 'iphone-6.9', displayType: 'APP_IPHONE_67' },
   { folder: 'ipad-13', displayType: 'APP_IPAD_PRO_3GEN_129' },
 ];
-const SHOTS = ['01-quran', '02-surah', '03-tafsir', '04-azkar', '05-prayer'];
+const SHOTS = ['01-quran', '02-surah', 'podcasts', '03-tafsir', '04-azkar', '05-prayer'];
 
 /** Раздел APP_STORE.md по заголовку `### …` — текст без обёрток. */
 function section(heading) {
