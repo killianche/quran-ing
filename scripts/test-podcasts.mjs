@@ -268,3 +268,16 @@ assert.equal(resumedListen.qualified, true);
 assert.equal(credit(resumedListen.session, 4000, 4060110).qualified, false);
 assert.equal(credit(resumedListen.session, 31, 60110+1831000).qualified, true);
 assert.equal(credit(firstListen.session, 1, 30000+1801000).qualified, false);
+
+const { collectionButtons, matchesLecture } = await import('../src/lib/podcastModel.ts');
+const taggedRows = [{l: {...remote, tags: ['Сподвижники', 'Саад ибн Муаз']}}, {l:{...remote, tags:['сподвижники']}}];
+const buttons = [{query:'сподвижники',label:'Истории сподвижников',hidden:false},
+  {query:'Саад ибн Муаз', label:'Саад', hidden:true}];
+assert.throws(() => parse({...manifest,searchButtons:[{query: '',label:'Нельзя',hidden:false}]}));
+assert.deepEqual(parse({...manifest,searchButtons:buttons}).searchButtons,buttons);
+assert.equal(collectionButtons(taggedRows,[]).length,2);
+assert.deepEqual(collectionButtons(taggedRows,buttons),[buttons[0]]);
+assert.equal(matchesLecture('истории сподвижников',searchWords('сподвижники')),true);
+assert.equal(matchesLecture('истории сподвижников',searchWords('пророк сподвижники')),false);
+assert.equal(matchesLecture(taggedText,searchWords('Саад ибн Муаз')),true);
+console.log('Search-backed collection buttons, inflections, hidden tags and captions passed');

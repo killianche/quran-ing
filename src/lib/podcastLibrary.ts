@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { lectures, podcasts as series } from '../content/podcasts';
 import art from '../content/podcastArt.json';
-import { buildCatalog, searchText, keyFor, type Podcast } from './podcastModel';
+import { buildCatalog, searchText, keyFor, type SearchButton, type Podcast } from './podcastModel';
 import { catalogRoot, readManifest } from './podcastManifest';
 
 const cacheKey = 'lectures.catalog.v1';
@@ -12,10 +12,10 @@ const historyKeys = new Map(bundled.flatMap(p => p.lessons.map(l => [l.id, keyFo
 function localCover(url: string) {
   return existingArt[url.slice(catalogRoot.length, -4)] ?? url;
 }
-function index(podcasts: Podcast[], revision = '') {
+function index(podcasts: Podcast[], revision = '', searchButtons: SearchButton[] = []) {
   const recordings = podcasts.flatMap(p =>
     p.lessons.map((l, index) => ({ p, l, index, text: searchText(p, l) })));
-  return { podcasts, recordings, revision };
+  return { podcasts, recordings, revision, searchButtons };
 }
 function decode(raw: string, revision: string) {
   const catalog = readManifest(raw);
@@ -27,7 +27,7 @@ function decode(raw: string, revision: string) {
       l.historyKey = historyKeys.get(l.id) ?? 'single:' + l.id + '/' + l.id;
     }
   }
-  return index(podcasts, revision);
+  return index(podcasts, revision, catalog.searchButtons);
 }
 function restore() {
   try {

@@ -15,6 +15,9 @@ import {
   lessonCount,
   catalogFeed,
   remainingTopics,
+  collectionButtons,
+  matchesLecture,
+  type SearchButton,
   podcastDirectory,
   foldSearch,
   quickAuthor,
@@ -394,7 +397,7 @@ const sections = [
 ] as const;
 type Section = (typeof sections)[number]['id'];
 
-function directories(recordings: Recordings) {
+function directories(recordings: Recordings, buttons: SearchButton[]) {
   const authors = Array.from(new Set(recordings.map(({ l }) => l.author)));
   const topics = Array.from(new Set(recordings.map(({ l }) => l.topic)));
 
@@ -403,6 +406,10 @@ function directories(recordings: Recordings) {
   );
   const authorChips = [...new Set(authors.map(quickAuthor))];
   const chips = [
+    ...collectionButtons(recordings, buttons).filter(b => {
+      const terms = searchWords(b.query);
+      return terms.length && recordings.some(row => matchesLecture(row.text, terms));
+    }).map(({ label, query }) => ({ label, query, field: 'tag' as const })),
     ...topicChips.map((label) => ({ label, field: 'topic' as const })),
     ...authorChips.map((label) => ({ label, field: 'author' as const })),
   ];
@@ -438,9 +445,9 @@ function totalDuration(items: Lesson[]) {
 }
 
 export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInlinePlayer: (visible: boolean) => void; openPlayer: () => void; frame: TabFrame | null; active: boolean }) {
-  const { podcasts, recordings } = useLibrary();
+  const { podcasts, recordings, searchButtons } = useLibrary();
   const { counts, unavailable } = useListens();
-  const { authors, topics, chips, authorTones } = useMemo(() => directories(recordings), [recordings]);
+  const { authors, topics, chips, authorTones } = useMemo(() => directories(recordings, searchButtons), [recordings, searchButtons]);
   const [selectedId, select] = useState<string>();
   const selected = podcasts.find(p => p.id === selectedId);
   const [section, setSection] = useState<Section>('all');
@@ -453,7 +460,8 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
   const panel = useRef<HTMLDivElement>(null);
   const [query, search] = useState('');
   const [choice, setQuick] = useState<(typeof chips)[number]>();
-  const quick = chips.find(c => c.field === choice?.field && c.label === choice.label);
+  const quick = chips.find(c => c.field === choice?.field &&
+    (c.field === 'tag' ? choice.field === 'tag' && c.query === choice.query : c.label === choice.label));
   const [showSearch, setShowSearch] = useState(false);
   const [filters, setFilters] = useState(false);
   const [author, setAuthor] = useState('');
@@ -480,7 +488,7 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
     if (active && pinned) scrollTabToTop('podcasts');
   }, [active, pinned?.l.id]);
   if (selected) return <Course course={selected} back={() => show()} openPlayer={openPlayer} />;
-  const words = searchWords(query);
+  const words = searchWords(quick?.field === 'tag' ? quick.query + ' ' + query : query);
   const filtered = !!(topic || author || length);
   const searching = !!(words.length || filtered || files || quick || openTopic);
   const activeAuthor = quick?.field === 'author' ? quick : undefined;
@@ -490,12 +498,12 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
   const visibleChips = activeAuthor ? [activeAuthor, ...chips.filter((c) => c !== activeAuthor)] : chips;
   const matches = recordings.filter(
     ({ l, text }) =>
-      (!quick || (quick.field === 'topic' ? quickTopics(l.topic) : quickAuthor(l.author)) === quick.label) &&
+      (!quick || quick.field === 'tag' || (quick.field === 'topic' ? quickTopics(l.topic) : quickAuthor(l.author)) === quick.label) &&
       (!topic || l.topic === topic) &&
       (!author || l.author === author) &&
       (!length || durationGroup(l.seconds) === length) &&
       (!files || offline(l)) &&
-      words.every((w) => text.includes(w)),
+      matchesLecture(text, words),
   );
   const isDirectory = section === 'topic' || section === 'author';
   const directory = isDirectory ? podcastDirectory(matches, section) : [];
@@ -567,7 +575,7 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
       <div key={section} ref={panel} role="tabpanel" id={tabsId} aria-labelledby={tabsId + '-' + section} tabIndex={-1}>
         {section === 'all' && (
           <div className="pod-chips" role="group" aria-label="Быстрые фильтры">
-            {quick?.field === 'topic' && (
+            {(quick?.field === 'topic' || quick?.field === 'tag') && (
               <button
                 onClick={() => {
                   setQuick(undefined);
@@ -579,12 +587,18 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
             )}
             {visibleChips.map((c) => (
               <button
-                key={c.field + ':' + c.label}
+                key={c.field + ':' + (c.field === 'tag' ? c.query : c.label)}
                 aria-pressed={quick === c}
                 aria-label={quick === c ? 'Снять фильтр «' + selectedLabel + '»' : undefined}
                 onClick={(e) => {
                   setQuick(quick === c ? undefined : c);
-                  if (c.field === 'topic') setTopic('');
+                  if (c.field === 'tag') {
+                    search('');
+                    setShowSearch(false);
+                    setFiles(false);
+                    setFilters(false);
+                    resetFilters();
+                  } else if (c.field === 'topic') setTopic('');
                   else setAuthor('');
                   const row = e.currentTarget.parentElement!;
                   if (c.field === 'author') {

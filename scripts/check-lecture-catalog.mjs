@@ -1,5 +1,7 @@
 // Run against the bundled library, independently of the live manifest.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { catalogRoot } from '../src/lib/podcastManifest.ts';
 import { createRequire } from 'node:module';
 import { podcasts, lectures } from '../src/content/podcasts.ts';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE ?? 'playwright-core');
@@ -51,6 +53,45 @@ try {
   await tab('Все');
   await titles.first().waitFor();
   assert.equal(await titles.count(),expected.size);
+  // A fresh install gets these settings from the server. Replay a cached
+  // snapshot with no network to check the actual application in the build.
+  const sample = (index, title, tags) => ({
+    ...lectures[index], title, tags, cover:catalogRoot + 'a'.repeat(64) + '.jpg',
+  });
+  const raw = JSON.stringify({
+    version:1, series:[], lectures:[
+      sample(0, 'Жизнь сподвижников', []),
+      sample(1, 'Второй рассказ', ['Сподвижники', 'Внутренний тег']),
+      sample(2, 'Другая лекция', []),
+    ],
+    searchButtons:[
+      {query:'сподвижники', label:'Истории сподвижников', hidden:false},
+      {query:'внутренний тег', label:'Внутренний тег', hidden:true},
+    ],
+  });
+  const revision = createHash('sha256').update(raw).digest('hex');
+  await page.evaluate(data=>localStorage.setItem('lectures.catalog.v1',data), revision+'\n'+raw);
+  await page.reload();
+  await page.locator('#launch').waitFor({state:'detached'});
+  await page.locator('.ios-tab-item[aria-label="Лекции"]:visible').tap();
+  await titles.first().waitFor();
+  assert.equal(await titles.count(),3);
+  const filters = page.getByRole('group',{name:'Быстрые фильтры'});
+  const button = name=>page.getByRole('button',{name,exact:true});
+  assert.equal(await filters.getByRole('button',{name:'Внутренний тег'}).count(),0);
+  const saved = button('Истории сподвижников');
+  assert.equal(await saved.count(),1,'Missing saved search in the compiled client');
+  await saved.tap();
+  const results = page.locator('.pod-hits .pod-caption strong');
+  await results.first().waitFor();
+  const matches = ['Второй рассказ','Жизнь сподвижников'];
+  assert.deepEqual((await results.allTextContents()).sort(),matches);
+  await button('Снять фильтр «Истории сподвижников»').tap();
+  await button('Поиск').tap();
+  await page.getByRole('searchbox',{name:'Поиск лекций'}).fill('сподвижники');
+  await results.first().waitFor();
+  assert.deepEqual((await results.allTextContents()).sort(),matches);
+  console.log('PASS saved filters, hidden tags and matching text search');
   assert.deepEqual(errors,[]);
   console.log('PASS lectures',expected.size,'series',podcasts.length,'keyboard, lesson order and return');
 } finally {

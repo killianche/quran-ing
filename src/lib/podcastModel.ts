@@ -88,7 +88,30 @@ export function searchText(p: Podcast, l: Lesson) {
   return foldSearch([p.title, p.topic, l.title, l.author, l.topic, l.narrator, ...(l.tags ?? [])].join(' '));
 }
 export function searchWords(query: string) {
-  return foldSearch(query).split(' ').filter(Boolean);
+  return foldSearch(query).split(' ').filter(Boolean)
+    .map(word => word.replace(/^сподвижник(?:и|ов|ам|ами|ах|а|ом|у|е)$/, 'сподвижник'));
+}
+
+export function matchesLecture(text: string, words: readonly string[]) {
+  return words.every(word => text.includes(word));
+}
+
+export interface SearchButton {
+  query: string;
+  label: string;
+  hidden: boolean;
+}
+
+// A saved search works even before any recording has that exact tag.
+export function collectionButtons(rows: readonly {l: Lesson}[], configured: SearchButton[]) {
+  const buttons = new Map(configured.map(b => [foldSearch(b.query), b]));
+  for (const {l} of rows) {
+    for (const tag of l.tags ?? []) {
+      const key = foldSearch(tag);
+      if (key && !buttons.has(key)) buttons.set(key, { query:tag, label:tag, hidden:false });
+    }
+  }
+  return Array.from(buttons.values()).filter(b => !b.hidden);
 }
 
 // A recording may have a standalone entry and multiple course entries.

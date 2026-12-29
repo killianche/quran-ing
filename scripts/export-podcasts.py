@@ -167,7 +167,13 @@ lectures = [export_lesson(item) for item in db.execute('''SELECT l.* FROM lesson
     WHERE NOT EXISTS (SELECT 1 FROM podcast_lessons pl WHERE pl.lesson_id=l.id)
     ORDER BY l.rowid DESC''')]
 if publish:
-    data = json.dumps(dict(version=1, series=catalog, lectures=lectures),
+    snapshot = dict(version=1, series=catalog, lectures=lectures)
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lecture_buttons'").fetchone():
+        snapshot['searchButtons'] = [
+            dict(query=query, label=label, hidden=bool(hidden))
+            for query, label, hidden in db.execute('SELECT query,label,hidden FROM lecture_buttons ORDER BY rowid')
+        ]
+    data = json.dumps(snapshot,
                       ensure_ascii=False, separators=(',', ':')).encode()
     subprocess.run(['node', '--experimental-strip-types', '--no-warnings', '--input-type=module', '-e',
                     "import {readManifest} from './src/lib/podcastManifest.ts';"

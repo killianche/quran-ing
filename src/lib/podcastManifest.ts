@@ -1,9 +1,10 @@
-import type { Lesson, Podcast } from './podcastModel';
+import type { Lesson, Podcast, SearchButton } from './podcastModel';
 
 export const mediaRoot = 'https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/';
 export const catalogRoot = mediaRoot + 'catalog/';
 export interface Manifest {
   version: 1;
+  searchButtons?: SearchButton[];
   series: Podcast[];
   lectures: Lesson[];
 }
@@ -16,6 +17,13 @@ export function readManifest(raw: string): Manifest {
   if (raw.length > 2_000_000) throw Error('Oversized catalog');
   const data: Manifest = JSON.parse(raw);
   if (data?.version !== 1 || !Array.isArray(data.series) || !Array.isArray(data.lectures)) throw Error('Unknown catalog');
+  if (data.searchButtons !== undefined) {
+    const buttons = data.searchButtons;
+    if (!Array.isArray(buttons) || buttons.length > 200 || buttons.some(b =>
+      !b || !text(b.query) || !text(b.label) || !/[\p{L}\p{N}]/u.test(b.query) ||
+      typeof b.hidden !== 'boolean') || new Set(buttons.map(b => b.query)).size !== buttons.length)
+      throw Error('Invalid collection buttons');
+  }
   const ids = new Map<string, string>();
   const courses = new Set<string>();
   function check(l: Lesson) {
