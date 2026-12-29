@@ -19,6 +19,8 @@
 name: Android release
 
 on:
+  push:
+    branches: ['release/agenda-39-22']
   workflow_dispatch:
 
 concurrency:
