@@ -1,7 +1,9 @@
 import { PlayerPanel, SettingsSheet } from '../components/ReadingSettings';
-import { useState, useRef, useEffect, useId, type ReactNode } from 'react';
-import { podcastSwipe } from '../lib/podcastSwipe';
-import { podcasts, recordings } from '../lib/podcastLibrary';
+import { useState, useRef, useEffect, useId, useMemo, type ReactNode } from 'react';
+import { SectionTabs, useSectionSwipe } from '../components/SectionTabs';
+import { LargeTitleHeader } from '../components/ScreenHeader';
+import type { TabFrame } from '../components/TabPager';
+import { library, useLibrary } from '../lib/podcastLibrary';
 import {
   nextPodcastSpeed,
   durationGroup,
@@ -109,18 +111,6 @@ function Sheet({ title, close, children }: { title: string; close: () => void; c
   );
 }
 
-const authors = Array.from(new Set(recordings.map(({ l }) => l.author)));
-const topics = Array.from(new Set(recordings.map(({ l }) => l.topic)));
-
-const topicChips = [...new Set(topics.map(quickTopics).filter(Boolean))].sort((a, b) =>
-  a.localeCompare(b, 'ru'),
-);
-const authorChips = [...new Set(authors.map(quickAuthor))];
-const chips = [
-  ...topicChips.map((label) => ({ label, field: 'topic' as const })),
-  ...authorChips.map((label) => ({ label, field: 'author' as const })),
-];
-
 function Highlight({ text, words }: { text: string; words: string[] }) {
   if (!words.length) return <>{text}</>;
   const parts = text.split(/([\p{L}\p{N}]+(?:['’‘ʼ\x60´][\p{L}\p{N}]+)*)/gu);
@@ -137,7 +127,8 @@ function Highlight({ text, words }: { text: string; words: string[] }) {
   );
 }
 
-type RecordingItem = (typeof recordings)[number];
+type Recordings = ReturnType<typeof library>['recordings'];
+type RecordingItem = Recordings[number];
 
 function listenTo({ p, index }: Pick<RecordingItem, 'p' | 'index'>, openPlayer: () => void) {
   if (!playingRecording(p, index)) playLesson(p, index);
@@ -283,10 +274,25 @@ const sections = [
 ] as const;
 type Section = (typeof sections)[number]['id'];
 
-// Keep each author's colour when filtering the catalogue.
-const authorTones = new Map(
-  podcastDirectory(recordings, 'author').map(({ title }, i) => [quickAuthor(title), i % 6]),
-);
+function directories(recordings: Recordings) {
+  const authors = Array.from(new Set(recordings.map(({ l }) => l.author)));
+  const topics = Array.from(new Set(recordings.map(({ l }) => l.topic)));
+
+  const topicChips = [...new Set(topics.map(quickTopics).filter(Boolean))].sort((a, b) =>
+    a.localeCompare(b, 'ru'),
+  );
+  const authorChips = [...new Set(authors.map(quickAuthor))];
+  const chips = [
+    ...topicChips.map((label) => ({ label, field: 'topic' as const })),
+    ...authorChips.map((label) => ({ label, field: 'author' as const })),
+  ];
+
+  // Keep each author's colour when filtering the catalogue.
+  const authorTones = new Map(
+    podcastDirectory(recordings, 'author').map(({ title }, i) => [quickAuthor(title), i % 6]),
+  );
+  return { authors, topics, chips, authorTones };
+}
 
 function AuthorSeal({ title }: { title: string }) {
   const words = title.replace(/^Шейх\s+/i, '').trim().split(/\s+/);
@@ -305,21 +311,26 @@ function AuthorSeal({ title }: { title: string }) {
   );
 }
 
-function totalDuration(items: typeof recordings) {
+function totalDuration(items: Recordings) {
   const minutes = Math.round(items.reduce((sum, { l }) => sum + l.seconds, 0) / 60);
   const h = Math.floor(minutes / 60);
   return [h && h + ' ч', minutes % 60 && (minutes % 60) + ' мин'].filter(Boolean).join(' ') || 'меньше минуты';
 }
 
-export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
-  const [selected, select] = useState<Podcast>();
+export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void; frame: TabFrame | null; active: boolean }) {
+  const { podcasts, recordings } = useLibrary();
+  const { authors, topics, chips, authorTones } = useMemo(() => directories(recordings), [recordings]);
+  const [selectedId, select] = useState<string>();
+  const selected = podcasts.find(p => p.id === selectedId);
   const [section, setSection] = useState<Section>('all');
   const [openTopic, setOpenTopic] = useState<string>();
-  const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
+  const tabs = { items: sections, selected: section, change: switchSection };
+  const swipe = useSectionSwipe(tabs);
   const tabsId = useId();
   const panel = useRef<HTMLDivElement>(null);
   const [query, search] = useState('');
-  const [quick, setQuick] = useState<(typeof chips)[number]>();
+  const [choice, setQuick] = useState<(typeof chips)[number]>();
+  const quick = chips.find(c => c.field === choice?.field && c.label === choice.label);
   const [showSearch, setShowSearch] = useState(false);
   const [filters, setFilters] = useState(false);
   const [author, setAuthor] = useState('');
@@ -328,7 +339,7 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
   const [files, setFiles] = useState(false);
   useFiles();
   function show(p?: Podcast) {
-    select(p);
+    select(p?.id);
     scrollTabToTop('podcasts');
   }
   useJournalRevision();
@@ -399,85 +410,23 @@ export function Podcasts({ openPlayer }: { openPlayer: () => void }) {
   return (
     <div
       className="pod pod-library"
-      onTouchStart={(event) => {
-        swipe.current = null;
-        const touch = event.touches[0];
-        if (event.touches.length !== 1 || !(event.target instanceof Element)) return;
-        // У кромки работает системный жест, у фильтров своя горизонтальная прокрутка.
-        if (touch.clientX < 24 || touch.clientX > window.innerWidth - 24) return;
-        if (event.target.closest('header, dialog, .pod-chips, .pod-find, .pod-filters, input, select')) return;
-        swipe.current = { x: touch.clientX, y: touch.clientY, id: touch.identifier };
-      }}
-      onTouchMove={(event) => {
-        const start = swipe.current;
-        if (!start) return;
-        const touch = event.touches[0];
-        const dy = Math.abs(touch.clientY - start.y);
-        if (event.touches.length !== 1 || (dy > 12 && dy > Math.abs(touch.clientX - start.x))) {
-          swipe.current = null;
-        }
-      }}
-      onTouchCancel={() => { swipe.current = null; }}
-      onTouchEnd={(event) => {
-        const start = swipe.current;
-        swipe.current = null;
-        const end = event.changedTouches[0];
-        if (!start || event.touches.length || end.identifier !== start.id) return;
-        const step = podcastSwipe(end.clientX - start.x, end.clientY - start.y);
-        const next = sections[sections.findIndex((s) => s.id === section) + step];
-        if (step && next) switchSection(next.id);
-      }}
+      {...swipe}
     >
-      <header>
-        <h1>{files ? 'Загрузки' : 'Лекции'}</h1>
-        <Button label={files ? 'Все лекции' : 'Загрузки'} action={() => setFiles(!files)}>
-          {files ? <Close /> : <Download size={24} />}
-        </Button>
-        <Button
-          label={showSearch ? 'Закрыть поиск' : 'Поиск'}
-          action={() => {
+      <LargeTitleHeader frame={frame} active={active} title={files ? 'Загрузки' : 'Лекции'} actions={[
+        { key: 'downloads', label: files ? 'Все лекции' : 'Загрузки', active: files,
+          icon: files ? <Close /> : <Download size={22} />, onClick: () => setFiles(!files) },
+        { key: 'search', label: showSearch ? 'Закрыть поиск' : 'Поиск', active: showSearch,
+          icon: showSearch ? <Close /> : <Search size={22} />, onClick: () => {
             if (showSearch) {
               search('');
               setFilters(false);
               resetFilters();
             }
             setShowSearch(!showSearch);
-          }}
-        >
-          {showSearch ? <Close /> : <Search size={24} />}
-        </Button>
-      </header>
-      <div className="pod-tabs" role="tablist" aria-label="Разделы лекций">
-        {sections.map(({ id, label }, index) => (
-          <button
-            key={id}
-            role="tab"
-            type="button"
-            id={tabsId + '-' + id}
-            aria-selected={section === id}
-            aria-controls={tabsId}
-            tabIndex={section === id ? 0 : -1}
-            onClick={() => switchSection(id)}
-            onKeyDown={(e) => {
-              const count = sections.length;
-              const next = {
-                ArrowLeft: (index + count - 1) % count,
-                ArrowRight: (index + 1) % count,
-                Home: 0,
-                End: count - 1,
-              }[e.key];
-              if (next === undefined) return;
-              e.preventDefault();
-              const target = sections[next].id;
-              switchSection(target);
-              document.getElementById(tabsId + '-' + target)?.focus();
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div ref={panel} role="tabpanel" id={tabsId} aria-labelledby={tabsId + '-' + section} tabIndex={-1}>
+          } },
+      ]} />
+      <SectionTabs {...tabs} label="Разделы лекций" panelId={tabsId} />
+      <div key={section} ref={panel} role="tabpanel" id={tabsId} aria-labelledby={tabsId + '-' + section} tabIndex={-1}>
         {section === 'all' && (
           <div className="pod-chips" role="group" aria-label="Быстрые фильтры">
             {quick?.field === 'topic' && (
@@ -672,10 +621,12 @@ function Course({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const { index } = summary(p, journal, recent[p.id]);
-  const current = !s.preview && s.course === p ? s.index : index;
+  const playingId = s.course?.lessons[s.index].id;
+  const playingIndex = s.course?.id === p.id ? p.lessons.findIndex(l => l.id === playingId) : -1;
+  const current = !s.preview && playingIndex >= 0 ? playingIndex : index;
   function play(i: number) {
-    if (s.course === p && s.index === i && !s.playing && !s.loading) togglePodcast();
-    else if (s.course !== p || s.index !== i) playLesson(p, i);
+    if (playingIndex === i && !s.playing && !s.loading) togglePodcast();
+    else if (playingIndex !== i) playLesson(p, i);
     openPlayer();
   }
   async function store(list: Lesson[], remove = false) {
@@ -689,7 +640,7 @@ function Course({
       setBusy(false);
     }
   }
-  const active = s.course === p && (s.playing || s.loading);
+  const active = playingIndex >= 0 && (s.playing || s.loading);
   const all = p.lessons.every(offline);
   return (
     <div className="pod pod-course">
@@ -730,7 +681,7 @@ function Course({
       {p.lessons.map((l, i) => {
         const key = keyFor(p, l),
           entry = journal[key];
-        const now = !s.preview && s.course === p && s.index === i;
+        const now = !s.preview && playingIndex === i;
         const highlight = now || (recent[p.id] === key && !entry?.done);
         const sec = now ? s.time : entry?.seconds || 0,
           duration = now ? s.duration : l.seconds;
@@ -779,7 +730,7 @@ function Course({
             <button
               key={l.id}
               disabled={
-                busy || l.src.startsWith('/') || (offline(l) && s.course === p && p.lessons[s.index] === l)
+                busy || l.src.startsWith('/') || (offline(l) && l.id === playingId)
               }
               onClick={() => store([l], offline(l))}
             >

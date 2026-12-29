@@ -1,4 +1,7 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { SectionTabs, useSectionSwipe } from '../components/SectionTabs';
+import { LargeTitleHeader } from '../components/ScreenHeader';
+import type { TabFrame } from '../components/TabPager';
+import { lazy, Suspense, useCallback, useEffect, useRef, useId, useState } from 'react';
 import { Close, Clock } from '../components/icons';
 import { agenda, dateLabel, dayInIngushetia, isListing, scheduleLabel, type Listing } from '../lib/afisha';
 import '../styles/afisha.css';
@@ -132,7 +135,8 @@ function Details({ event: e, day, close }: { event: Listing; day: string; close:
     </dialog>
   );
 }
-export default function Afisha({ active }: { active: boolean }) {
+const periods = [{ id: 'today', label: 'Сегодня' }, { id: 'all', label: 'Все лекции' }] as const;
+export default function Afisha({ active, frame }: { active: boolean; frame: TabFrame | null }) {
   const [selected, select] = useState<string>();
   const [admin, manage] = useState(false);
   const closeEditor = useCallback(() => {
@@ -201,23 +205,22 @@ export default function Afisha({ active }: { active: boolean }) {
     if (!groups.has(row.day)) groups.set(row.day, []);
     groups.get(row.day)?.push(row.event);
   }
+  const panelId = useId();
+  const selectedPeriod = today ? 'today' as const : 'all' as const;
+  function change(period: 'today' | 'all') {
+    choose(period);
+    if (frame) frame.scroller.scrollTop = 0;
+  }
+  const tabs = { items: periods, selected: selectedPeriod, change };
+  const swipe = useSectionSwipe(tabs);
   return (
-    <main className="af">
+    <main className="af" {...swipe}>
       <div className="af-wrap">
-        <header>
-          <h1>Афиша</h1>
-          <button aria-label="Управление афишей" aria-haspopup="dialog" onClick={() => manage(true)}>
-            <Glyph name="gear" />
-          </button>
-        </header>
-        <div className="af-tabs" role="group" aria-label="Период">
-          <button aria-pressed={today} onClick={() => choose('today')}>
-            Сегодня
-          </button>
-          <button aria-pressed={!today} onClick={() => choose('all')}>
-            Все лекции
-          </button>
-        </div>
+        <LargeTitleHeader title="Афиша" active={active} frame={frame} actions={[
+          { key: 'manage', label: 'Управление афишей', active: admin, onClick: () => manage(true), icon: <Glyph name="gear" /> },
+        ]} />
+        <SectionTabs {...tabs} label="Период" panelId={panelId} />
+        <div key={selectedPeriod} id={panelId} role="tabpanel" aria-labelledby={panelId + '-' + selectedPeriod} tabIndex={-1}>
         {failed && (
           <p className="af-note" role="alert">
             Не удалось обновить афишу.{' '}
@@ -276,6 +279,7 @@ export default function Afisha({ active }: { active: boolean }) {
             </div>
           </section>
         ))}
+        </div>
       </div>
       {active && detail && <Details {...detail} close={() => select(undefined)} />}
       {active && admin && (

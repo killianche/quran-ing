@@ -1,4 +1,5 @@
 export interface Lesson {
+  historyKey?: string;
   /** Also show this linked recording as an independent lecture in the main feed. */
   alsoStandalone?: boolean;
   /** Search terms independent of the display title, topic and series. */
@@ -29,7 +30,7 @@ export type Journal = Record<string, RecordEntry>;
 // Restore the actual queue, but keep one progress/bookmark record for both listings.
 export const playbackKey = (p: Pick<Podcast, 'id'>, l: Lesson) => p.id + '/' + l.id;
 export const keyFor = (p: Pick<Podcast, 'id'>, l: Lesson) =>
-  l.alsoStandalone ? 'single:' + l.id + '/' + l.id : playbackKey(p, l);
+  l.historyKey ?? (l.alsoStandalone ? 'single:' + l.id + '/' + l.id : playbackKey(p, l));
 export function position(entry: RecordEntry | undefined, duration: number) {
   return entry && !entry.done && entry.seconds > 0 && entry.seconds < duration ? entry.seconds : 0;
 }

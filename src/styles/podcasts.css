@@ -499,40 +499,9 @@
 }
 
 .pod-library {
-  padding-top: env(safe-area-inset-top);
-}
-.pod-library h1 {
-  font-size: 24px;
-  letter-spacing: -0.8px;
-  font-weight: 700;
-}
-.pod-library header {
-  margin-right: -10px;
-  gap: 0;
-}
-.pod-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  margin: 0 0 10px;
-  border-bottom: 1px solid var(--hairline);
-}
-.pod-tabs button {
-  position: relative;
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.35px;
-  color: rgb(var(--ink-rgb) / 0.68);
-}
-.pod-tabs button[aria-selected='true'] {
-  color: var(--brand);
-}
-.pod-tabs button[aria-selected='true']::after {
-  position: absolute;
-  content: '';
-  height: 2px;
-  inset: auto 10% -1px;
-  border-radius: 1px;
-  background: currentColor;
+  padding-top: 0;
+  max-width: 610px;
+  padding-inline: var(--space-margin);
 }
 .pod-authors {
   padding-top: 5px;
@@ -603,7 +572,7 @@
   font-weight: 600;
 }
 .pod-directory-back svg { flex: none; }
-.pod-library :is(.pod-tabs button, .pod-directory button, .pod-directory-back):focus-visible {
+.pod-library :is(.pod-directory button, .pod-directory-back):focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: -2px;
 }
@@ -655,7 +624,7 @@
 :is([data-theme="pixels"], [data-theme="tokyo"]) .pod-library {
   background: linear-gradient(var(--brand-soft), transparent 185px), var(--canvas);
 }
-:is([data-theme="pixels"], [data-theme="tokyo"]) :is(.pod-library header .pod-icon, .pod-seal) {
+:is([data-theme="pixels"], [data-theme="tokyo"]) :is(.pod-seal) {
   color: var(--brand);
 }
 [data-theme="pixels"] :is(.pod-author, .pod-chips button::before, .pod-preview, .pod-stack-back, .pod-find label) {

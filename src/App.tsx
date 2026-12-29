@@ -1,4 +1,5 @@
 import { PlayerMode } from './components/PlayerMode';
+import { useCatalogSync } from './lib/podcastLibrary';
 import { showPlayer, usePodcastPage, usePodcastActive } from './lib/podcastPlayer';
 import {
   useState, useEffect, useLayoutEffect, useRef, lazy, Suspense,
@@ -437,6 +438,7 @@ export default function App() {
   // вкладках стоит в начале: экран «поверх» мог оставить его прокрученным,
   // а под вкладками ему прокручивать нечего.
   const onTabs = screen.name === 'tabs';
+  useCatalogSync(screen.name === 'tabs' && screen.tab === 'podcasts');
   useLayoutEffect(() => {
     if (onTabs && window.scrollY !== 0) window.scrollTo(0, 0);
   }, [onTabs]);
@@ -663,7 +665,7 @@ export default function App() {
         renderTab={(id, isActive, frame) => (id === 'player'
           ? (
             <ErrorBoundary name="PlayerScreen">
-              <PlayerMode podcast={podcastPage} active={isActive && !parked} onSwitch={switchPlayer}
+              <PlayerMode frame={frame} podcast={podcastPage} active={isActive && !parked} onSwitch={switchPlayer}
                 quran={<PlayerScreen placement="tab" active={!podcastPage && isActive && !parked} />}
                 lectures={<LessonPlayer active={podcastPage && isActive && !parked} />}
               />
@@ -671,12 +673,12 @@ export default function App() {
           )
           : id === 'podcasts' ? (
             <ErrorBoundary name="Podcasts">
-              <Podcasts openPlayer={() => { switchPlayer(true); selectTab('player'); }} />
+              <Podcasts frame={frame} active={isActive && !parked} openPlayer={() => { switchPlayer(true); selectTab('player'); }} />
             </ErrorBoundary>
           )
           : id === 'afisha' ? (
             <ErrorBoundary name="Afisha">
-              <Afisha active={isActive && !parked} />
+              <Afisha frame={frame} active={isActive && !parked} />
             </ErrorBoundary>
           )
           : id === 'quran'

@@ -1,6 +1,6 @@
 import { offline, readRecording, restoreFiles } from './podcastFiles';
 import { useSyncExternalStore } from 'react';
-import { podcasts } from './podcastLibrary';
+import { library } from './podcastLibrary';
 import {
   endAction,
   podcastSpeed,
@@ -39,12 +39,18 @@ function load(): Saved {
   }
   return { log: {}, recent: {}, active: null, speed: 1 };
 }
-void restoreFiles(podcasts.flatMap((p) => p.lessons)).catch(() => {
+void restoreFiles().catch(() => {
   /* Streaming remains available. */
 });
 const saved = load();
-const restored = podcasts.find((p) => p.lessons.some((l) => playbackKey(p, l) === saved.active));
-const initialIndex = restored?.lessons.findIndex((l) => playbackKey(restored, l) === saved.active) ?? 0;
+function queue(key?: string | null) {
+  const { podcasts } = library();
+  const id = key?.split('/')[1];
+  const course = podcasts.find(p => p.lessons.some(l => playbackKey(p, l) === key))
+    ?? podcasts.find(p => p.lessons.some(l => l.id === id));
+  return { course, index: course?.lessons.findIndex(l => l.id === id) ?? 0 };
+}
+const { course: restored, index: initialIndex } = queue(saved.active);
 const initial = restored?.lessons[initialIndex];
 let state = {
   showPodcasts: !!restored,
@@ -97,12 +103,8 @@ export function showPlayer(podcast: boolean) {
 // changes, even if the gesture is abandoned.
 export function lecturePreview() {
   const last = saved.lastLesson;
-  const course = podcasts.find((p) => p.lessons.some((l) => playbackKey(p, l) === last)) ?? podcasts[0];
+  const { course = library().podcasts[0], index } = queue(last);
   if (!course) return undefined;
-  const index = Math.max(
-    0,
-    course.lessons.findIndex((l) => playbackKey(course, l) === last),
-  );
   const lesson = course.lessons[index];
   return {
     course,
@@ -350,9 +352,9 @@ document.addEventListener('visibilitychange', () => {
 
 export function useRecordingTime(p: Podcast, index: number) {
   return useSyncExternalStore(subscribe, () =>
-    !state.preview && p === state.course && index === state.index ? state.time : undefined,
+    !state.preview && p.lessons[index].id === state.course?.lessons[state.index].id ? state.time : undefined,
   );
 }
 export function playingRecording(p: Podcast, index: number) {
-  return p === state.course && index === state.index && (state.playing || state.loading);
+  return p.lessons[index].id === state.course?.lessons[state.index].id && (state.playing || state.loading);
 }

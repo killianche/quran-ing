@@ -41,14 +41,14 @@ export async function readRecording(l: Lesson) {
   if (!data) throw new Error('Recording missing');
   return new Blob([data], { type: 'audio/mp4' });
 }
-export async function restoreFiles(lessons: Lesson[]) {
+export async function restoreFiles() {
   const db = await open();
   const keys = await new Promise<IDBValidKey[]>((resolve, reject) => {
     const req = db.transaction('audio').objectStore('audio').getAllKeys();
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
-  for (const lesson of lessons) if (keys.includes(lesson.src)) sources.add(lesson.src);
+  for (const key of keys) if (typeof key === 'string') sources.add(key);
   notify();
 }
 const pending = new Map<string, { percent: number; task: Promise<void> }>();

@@ -209,3 +209,25 @@ assert.ok(!searchWords('Саад разводы').every(w => taggedText.includes
 assert.equal(makeSingle(tagged).topic, tagged.topic);
 assert.equal(makeSingle(tagged).single, true);
 console.log('Lesson tags are searchable independently of title, topic and series');
+
+const { readManifest, catalogRoot } = await import('../src/lib/podcastManifest.ts');
+const remote = { ...lectures[0], cover: catalogRoot + 'a'.repeat(64) + '.jpg' };
+const manifest = { version: 1, series: [], lectures: [remote] };
+const parse = (data) => readManifest(JSON.stringify(data));
+assert.deepEqual(parse(manifest), manifest);
+for (const change of [
+  { cover: 'file:///private/file.jpg' }, { src: 'https://example.com/track.m4a' },
+  { src: catalogRoot + '../malformed.m4a' }, { seconds: -10 }, { bytes: 300000000 },
+  { id: '../bad' }, { tags: [{}] }, { author: ' ' }, { wave: [0] },
+]) {
+  assert.throws(() => parse({ ...manifest, lectures: [{ ...remote, ...change }] }));
+}
+assert.throws(() => parse({ ...manifest, version: 2 }));
+assert.throws(() => parse({ ...manifest, lectures: [] }));
+assert.throws(() => parse({ ...manifest, lectures: [remote, remote] }));
+const liveCourse = { ...podcasts[0], lessons: [remote], cover: catalogRoot + 'b'.repeat(64) + '.png' };
+const multiple = { version: 1, lectures: [], series: [liveCourse, { ...liveCourse, id: 'another' }] };
+assert.deepEqual(parse(multiple), multiple);
+assert.throws(() => parse({ ...multiple, series: [liveCourse, liveCourse] }));
+assert.equal(keyFor(liveCourse,{ ...remote, historyKey: 'saved' }), 'saved');
+console.log('Server snapshot, shared history, invalid media, duplicate IDs and schema checks passed');

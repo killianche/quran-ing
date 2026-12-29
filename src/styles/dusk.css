@@ -11,7 +11,7 @@
   --bar: calc(var(--tabbar-space, 74px) + env(safe-area-inset-bottom));
   --side: clamp(14px, 6.6vw, 28px);
   --top: max(24px, calc(env(safe-area-inset-top) + 4px));
-  --gap: clamp(12px, 3.8dvh, 32px);
+  --gap: clamp(12px, 2.5dvh, 24px);
   position: relative;
   isolation: isolate;
   min-height: 100dvh;
@@ -20,7 +20,7 @@
   flex-direction: column;
   align-items: center;
   background: var(--night);
-  padding: var(--top) var(--side) calc(var(--bar) + 22px);
+  padding: 0 var(--side) calc(var(--bar) + 22px);
   overflow-wrap: anywhere;
 }
 .dusk::before {

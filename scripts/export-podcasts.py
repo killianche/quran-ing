@@ -3,6 +3,9 @@ from pathlib import Path
 import json
 import sqlite3
 import sys
+import os
+import tempfile
+import fcntl
 import hashlib
 import re
 import shutil
@@ -13,8 +16,48 @@ from math import sqrt
 
 root = Path(__file__).resolve().parent.parent
 library = Path(sys.argv[1]).resolve() if len(sys.argv)>1 else root
+publish = sys.argv[2:] == ['--publish']
+media_root = library / 'site-audio/podcasts'
+host = Path('/var/www/quraning/audio/podcasts')
+base = 'https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/'
+assets = {}
+if publish:
+    lock = (library / 'podcast-audio/publish.lock').open('a')
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+def digest(path):
+    with path.open('rb') as f:
+        return hashlib.file_digest(f, 'sha256').hexdigest()
+
+
+def install(target, data):
+    if not target.parent.is_dir():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.parent.chmod(0o755)
+    with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as f:
+        try:
+            f.write(data)
+            f.flush()
+            os.fchmod(f.fileno(), 0o644)
+            os.replace(f.name, target)
+        finally:
+            Path(f.name).unlink(missing_ok=True)
+
+
+def artwork(source, local):
+    if not publish:
+        return local
+    if source.suffix == '.png' and not source.read_bytes().startswith(b'\x89PNG\r\n\x1a\n'):
+        raise ValueError(source)
+    name = 'catalog/' + digest(source) + source.suffix
+    assets[name] = source
+    return base + name
+
+
 db = sqlite3.connect((library / 'podcast-audio/library.sqlite3').as_uri() + '?mode=ro',uri=True)
 db.row_factory = sqlite3.Row
+db.execute("BEGIN")
 if db.execute('PRAGMA integrity_check').fetchone()[0] != 'ok' or db.execute('PRAGMA foreign_key_check').fetchone():
     raise ValueError('Invalid podcast database')
 
@@ -54,11 +97,13 @@ if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lesson_t
 
 def export_lesson(item):
     path = Path(item['file'])
-    if path.is_absolute() or '..' in path.parts or path.suffix != '.m4a':
+    if not re.fullmatch(r'[\w-]+/[\w-]+\.m4a', path.as_posix()):
         raise ValueError(path)
     media = library / 'site-audio/podcasts' / path
-    if media.stat().st_size != item['size_bytes'] or hashlib.sha256(media.read_bytes()).hexdigest() != item['sha256']:
+    if media.stat().st_size != item['size_bytes'] or digest(media) != item['sha256']:
         raise ValueError(media)
+    if publish:
+        assets[path.as_posix()] = media
     lesson = {k:item[k] for k in ('id','title','author','topic','source','narrator') if item[k]}
     if not re.fullmatch(r'[A-Za-z0-9_-]{11}',item['id']):
         raise ValueError(item['id'])
@@ -71,11 +116,19 @@ def export_lesson(item):
     if not source.read_bytes().startswith(b'\xff\xd8\xff'):
         raise ValueError(source)
     dest = root / 'public/podcasts/covers' / filename
-    dest.parent.mkdir(exist_ok=True,parents=True)
-    shutil.copyfile(source,dest)
-    lesson.update(cover='/podcasts/covers/' + filename, seconds=item['duration_ms']/1000, bytes=item['size_bytes'],
-                  src='https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/' + path.as_posix())
-    lesson['wave'] = waveform(media)
+    if not publish:
+        dest.parent.mkdir(exist_ok=True,parents=True)
+        shutil.copyfile(source,dest)
+    lesson.update(cover=artwork(source, '/podcasts/covers/' + filename), seconds=item['duration_ms']/1000, bytes=item['size_bytes'],
+                  src=base + path.as_posix())
+    cache = library / 'podcast-audio/waves' / (item['sha256'] + '.json')
+    if publish and cache.exists():
+        lesson['wave'] = json.loads(cache.read_text())
+    else:
+        lesson['wave'] = waveform(media)
+        if publish:
+            cache.parent.mkdir(exist_ok=True)
+            cache.write_text(json.dumps(lesson['wave']))
     return lesson
 
 def serialize(items):
@@ -94,8 +147,14 @@ for podcast in db.execute('SELECT id, title, topic FROM podcasts ORDER BY rowid'
     if not authors:
         raise ValueError('Empty podcast')
     cover = f"/podcasts/{podcast['id']}.png"
-    if not (root / 'public' / cover.lstrip('/')).is_file():
+    if not re.fullmatch(r'[A-Za-z0-9_-]+', podcast['id']):
         raise ValueError(cover)
+    source = library / 'podcast-audio/podcast-covers' / Path(cover).name
+    if not publish or not source.exists():
+        source = root / 'public' / cover.lstrip('/')
+    if not source.is_file():
+        raise ValueError(cover)
+    cover = artwork(source, cover)
     n = len(authors)
     suffix = 'автор' if n % 10 == 1 and n % 100 != 11 else (
         'автора' if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else 'авторов'
@@ -107,8 +166,30 @@ for podcast in db.execute('SELECT id, title, topic FROM podcasts ORDER BY rowid'
 lectures = [export_lesson(item) for item in db.execute('''SELECT l.* FROM lessons l
     WHERE NOT EXISTS (SELECT 1 FROM podcast_lessons pl WHERE pl.lesson_id=l.id)
     ORDER BY l.rowid DESC''')]
-(root / 'src/content/podcasts.ts').write_text(
-    "import type { Lesson, Podcast } from '../lib/podcastModel';\n\n// Generated by scripts/export-podcasts.py\nexport const podcasts: Podcast[] = "
-    + serialize(catalog) + ';\n\nexport const lectures: Lesson[] = '
-    + serialize(lectures) + ';\n')
+if publish:
+    data = json.dumps(dict(version=1, series=catalog, lectures=lectures),
+                      ensure_ascii=False, separators=(',', ':')).encode()
+    subprocess.run(['node', '--experimental-strip-types', '--no-warnings', '--input-type=module', '-e',
+                    "import {readManifest} from './src/lib/podcastManifest.ts';"
+                    "import {readFileSync} from 'node:fs';readManifest(readFileSync(0,'utf8'))"],
+                   cwd=root, input=data, check=True)
+    # Existing clients may still have an old snapshot or be playing its tracks.
+    for name, source in assets.items():
+        target = host / name
+        if not target.exists():
+            install(target, source.read_bytes())
+        if digest(target) != digest(source):
+            raise ValueError(f'Conflicting file, use a new path: {name}')
+    revision = hashlib.sha256(data).hexdigest()
+    install(host / 'catalog' / (revision + '.json'), data)
+    install(host / 'catalog/latest.json', json.dumps({'revision': revision}).encode())
+    print('Published', revision, len(assets), 'assets')
+else:
+    (root / 'src/content/podcasts.ts').write_text(
+        "import type { Lesson, Podcast } from '../lib/podcastModel';\n\n// Generated by scripts/export-podcasts.py\nexport const podcasts: Podcast[] = "
+        + serialize(catalog) + ';\n\nexport const lectures: Lesson[] = '
+        + serialize(lectures) + ';\n')
+    files = sorted((root / 'public/podcasts').rglob('*'))
+    artwork_map = {digest(f): '/' + f.relative_to(root / 'public').as_posix() for f in files if f.suffix in ('.jpg','.png')}
+    (root / 'src/content/podcastArt.json').write_text(json.dumps(artwork_map, indent=2) + '\n')
 print(len(catalog), 'podcasts,',sum(len(p['lessons']) for p in catalog),'lessons,',len(lectures),'standalone')

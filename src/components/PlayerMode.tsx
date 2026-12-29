@@ -1,4 +1,6 @@
 import { createContext, Suspense, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { LargeTitleHeader } from './ScreenHeader';
+import type { TabFrame } from './TabPager';
 import { BookOpen, Microphone } from './icons';
 import { startPlayerSwipe, keepPlayerSwipe, changePlayer, type Start } from '../lib/playerSwipe';
 import '../styles/dusk.css';
@@ -10,7 +12,8 @@ type Drag = Start & { offset?: number; lastX: number; lastTime: number; speed: n
 
 // The two slots have fixed positions. Only mount the neighbouring view while
 // crossing between them. Neither dragging nor cancelling changes playback.
-export function PlayerMode({ podcast, active, onSwitch, quran, lectures }: {
+export function PlayerMode({ frame, podcast, active, onSwitch, quran, lectures }: {
+  frame: TabFrame | null;
   podcast: boolean;
   active: boolean;
   onSwitch: (next: boolean) => void;
@@ -135,6 +138,7 @@ export function PlayerMode({ podcast, active, onSwitch, quran, lectures }: {
           }
         }}
       >
+        <LargeTitleHeader title="Плеер" active={active} frame={frame} />
         <div className="dusk-switch" ref={modes} role="group" aria-label="Режим плеера">
           <span className="dusk-thumb" ref={thumb} aria-hidden="true" />
           <button aria-pressed={!podcast} onClick={() => select(false)}><BookOpen size={18} /> Коран</button>
