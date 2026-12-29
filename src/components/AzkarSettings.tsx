@@ -74,6 +74,7 @@ export type AzkarTypographyProps = {
 };
 
 export function AzkarTypographySettings(p: AzkarTypographyProps) {
+  const onlyOne = [p.showArabic, p.showRussian, p.showTranslit].filter(Boolean).length === 1;
   const [tab, setTabS] = useState<AzkarLangTab>(readLangTab);
   const setTab = (v: AzkarLangTab) => { setTabS(v); writeLangTab(v); };
 
@@ -84,15 +85,15 @@ export function AzkarTypographySettings(p: AzkarTypographyProps) {
           ['arabic', 'Арабский'], ['russian', 'Русский'], ['translit', 'Транскрипция'],
         ]} />
         {tab === 'arabic' ? (
-          <LangBody visible={p.showArabic} onToggleVisible={() => p.setShowArabic(!p.showArabic)}
+          <LangBody visible={p.showArabic} lockVisible={onlyOne && p.showArabic} onToggleVisible={() => p.setShowArabic(!p.showArabic)}
             font={p.arabicFont} onFont={p.setArabicFont} options={AZKAR_FONTS}
             scale={p.arabicScale} onScale={p.setArabicScale} preview="بسم الله" dir="rtl" />
         ) : tab === 'russian' ? (
-          <LangBody visible={p.showRussian} onToggleVisible={() => p.setShowRussian(!p.showRussian)}
+          <LangBody visible={p.showRussian} lockVisible={onlyOne && p.showRussian} onToggleVisible={() => p.setShowRussian(!p.showRussian)}
             font={p.russianFont} onFont={p.setRussianFont} options={LATIN_FONTS}
             scale={p.russianScale} onScale={p.setRussianScale} preview="Благословен" />
         ) : (
-          <LangBody visible={p.showTranslit} onToggleVisible={() => p.setShowTranslit(!p.showTranslit)}
+          <LangBody visible={p.showTranslit} lockVisible={onlyOne && p.showTranslit} onToggleVisible={() => p.setShowTranslit(!p.showTranslit)}
             font={p.translitFont} onFont={p.setTranslitFont} options={LATIN_FONTS}
             scale={p.translitScale} onScale={p.setTranslitScale} preview="Аллахумма" />
         )}

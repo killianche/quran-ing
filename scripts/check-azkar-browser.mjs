@@ -1,0 +1,99 @@
+// Run against vite preview using BASE_URL, PLAYWRIGHT_CORE and CHROME_PATH.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE ?? 'playwright-core');
+const base = new URL(process.env.BASE_URL ?? 'http://localhost:4173');
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH,
+  args: process.getuid?.() === 0 ? ['--no-sandbox'] : [],
+});
+try {
+  const page = await browser.newPage({
+    viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true,
+    serviceWorkers: 'block', locale: 'ru-RU',
+  });
+  page.setDefaultTimeout(10000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route('**/*', route => new URL(route.request().url()).origin === base.origin
+    ? route.continue() : route.abort());
+  const tap = selector => page.locator(selector).first().tap();
+  const text = selector => page.locator(selector).first().textContent();
+  const home = async () => {
+    await page.waitForSelector('#launch', { state: 'detached' });
+    await tap('.ios-tab-item[aria-label="Азкары"]');
+    await page.waitForSelector('[data-period="morning"]');
+  };
+  const back = async () => {
+    await tap('button[aria-label="Назад"]:visible');
+    await page.waitForSelector('.reader-head,.tasbih', { state: 'detached' });
+  };
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
+    type, touchPoints: x === undefined ? [] : [{ x, y, id: 1 }],
+  });
+  const swipe = async (from, to) => {
+    await touch('touchStart', from, 350);
+    for (let i = 1; i <= 8; i++) {
+      await touch('touchMove', from + (to - from) * i / 8, 350);
+      await page.waitForTimeout(18);
+    }
+    await touch('touchEnd');
+    await page.waitForTimeout(370);
+  };
+  await page.goto(base.href);
+  await home();
+  await tap('.az-counter');
+  await tap('.az-goals [aria-label="Цель 99"]');
+  await swipe(196, 85);
+  assert.equal(await text('.tasbih .az-digits'), '0');
+  await tap('.tasbih-pad');
+  await tap('.tasbih-pad');
+  await tap('[aria-label="Убавить на один"]');
+  await back();
+  assert.equal(await text('.az-counter .az-digits'), '1');
+
+  await tap('[data-period="morning"]');
+  await tap('.az-mark');
+  await swipe(305, 80);
+  assert.equal(await text('.reader-title small'), '2 из 17');
+  assert.equal(await text('.az-total'), '0/10');
+  await tap('.az-mark');
+  await tap('.reader-tools [aria-label="Текст и шрифты"]');
+  await page.getByRole('slider', { name:'Размер текста' }).press('ArrowRight');
+  assert.equal(await text('.reader-title small'), '2 из 17');
+  await tap('.ink-close');
+  await back();
+  assert.match(await text('.az-day'), /1 из 34/);
+
+  await page.reload();
+  await home();
+  await tap('[data-period="morning"]');
+  await page.waitForSelector('.reader-title small');
+  assert.equal(await text('.reader-title small'), '2 из 17');
+  assert.equal(await text('.az-total'), '1/10');
+  await back();
+  await tap('[data-period="evening"]');
+  await page.waitForSelector('.reader-title small');
+  assert.equal(await text('.reader-title small'), '1 из 17');
+  await back();
+
+  const tomorrow = await page.evaluate(() => {
+    const date = new Date();
+    date.setDate(date.getDate() + 1);
+    return date.getTime();
+  });
+  await page.clock.setFixedTime(tomorrow);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.getByText('Прочитано 0 из 34').waitFor();
+  await tap('.az-counter');
+  assert.equal(await text('.tasbih .az-digits'), '1');
+  assert.equal(await text('.az-goals [aria-pressed=true]'), '99');
+  await tap('.tasbih-reset');
+  await page.getByRole('button', {name:'Обнулить'}).tap();
+  assert.equal(await text('.tasbih .az-digits'), '0');
+  assert.deepEqual(errors, []);
+  console.log('Azkar swipe, text settings, progress, day change and independent tasbih passed');
+} finally {
+  await browser.close();
+}

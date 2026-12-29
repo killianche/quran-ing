@@ -48,6 +48,7 @@ import { reconcile, stepsToQuranHome } from './lib/screenStack';
 const loadSurahScreen = () => import('./screens/SurahScreen');
 const SurahScreen = lazy(() => loadSurahScreen().then(m => ({ default: m.SurahScreen })));
 const AzkarScreen = lazy(() => import('./screens/AzkarScreen').then(m => ({ default: m.AzkarScreen })));
+const TasbihScreen = lazy(() => import('./screens/TasbihScreen'));
 const AzkarCategoryScreen = lazy(() => import('./screens/AzkarCategoryScreen').then(m => ({ default: m.AzkarCategoryScreen })));
 const Afisha = lazy(() => import('./screens/Afisha'));
 const Podcasts = lazy(() => import('./screens/Podcasts').then(m => ({ default:m.Podcasts })));
@@ -70,7 +71,8 @@ const DocumentScreen = lazy(() => import('./screens/DocumentScreen').then(m => (
  */
 type Screen =
   | { name: 'tabs'; tab: TabId }
-  | { name: 'azkar-category'; category: AzkarCategoryId }
+  | { name: 'azkar-category'; category: AzkarCategoryId; resume?: boolean }
+  | { name: 'tasbih' }
   | { name: 'bookmarks' }
   | { name: 'account' }
   | { name: 'surah'; number: number; initialAyah?: number }
@@ -583,13 +585,25 @@ export default function App() {
     );
   }
 
+  if (screen.name === 'tasbih') {
+    overlay = (
+      <Shell key="tasbih" isCosmic={isCosmic} isDotted={isDotted} animateEnter={animateEnter} onEdgeBack={edgeBack} edgeBackPreview={backPreview}>
+        <Suspense fallback={<ScreenFallback />}>
+        <ErrorBoundary name="TasbihScreen" onReset={goBack}>
+          <TasbihScreen onBack={goBack} />
+        </ErrorBoundary>
+        </Suspense>
+      </Shell>
+    );
+  }
+
   if (screen.name === 'azkar-category') {
     overlay = (
       <Shell key="azkar-category" isCosmic={isCosmic} isDotted={isDotted} animateEnter={animateEnter} onEdgeBack={edgeBack} edgeBackPreview={backPreview}>
         <Suspense fallback={<ScreenFallback />}>
         <ErrorBoundary name="AzkarCategoryScreen" onReset={goBack}>
           <AzkarCategoryScreen
-            category={screen.category}
+            category={screen.category} resume={screen.resume}
             theme={theme}
             setTheme={setTheme}
             onBack={goBack}
@@ -703,7 +717,8 @@ export default function App() {
                 active={isActive && !parked}
                 theme={theme}
                 setTheme={setTheme}
-                onOpenCategory={c => navigate({ name: 'azkar-category', category: c })}
+                onOpenCategory={(category, resume) => navigate({ name: 'azkar-category', category, resume })}
+                onOpenTasbih={() => navigate({ name: 'tasbih' })}
               />
             </ErrorBoundary>
           ))}

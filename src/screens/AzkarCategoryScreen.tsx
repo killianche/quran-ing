@@ -1,10 +1,8 @@
 /**
  * AzkarCategoryScreen — horizontal swipe-carousel of azkar cards.
  *
- *  • One azkar = one full-viewport card.  Horizontal CSS scroll-snap
- *    gives native finger-swipe on touch and 2-finger horizontal scroll
- *    on trackpads; the bottom AzkarNavBar's prev/next also scrolls
- *    the carousel programmatically (so it works on plain mice too).
+ *  • Each touch chooses one axis. CSS scroll-snap handles horizontal scroll
+ *    on trackpads. Keyboard arrows also advance the carousel.
  *  • Each card has its own vertical scroll for overflow content — the
  *    horizontal swipe is owned by the OUTER container, the vertical
  *    scroll by each individual card body.
@@ -21,9 +19,11 @@
 import {
   useEffect, useLayoutEffect, useMemo, useRef, useState,
 } from 'react';
+import { usePageSwipe } from '../hooks/usePageSwipe';
+import { completed, useAzkarDay } from '../hooks/useAzkarDay';
 import type { Theme } from '../hooks/useTheme';
 import {
-  loadAzkarData,
+  cachedAzkarData, loadAzkarData,
   pickAudio,
   azkarAudioUrl,
   type AzkarCategoryId,
@@ -46,13 +46,15 @@ import {
 import { ThemeSettings } from '../components/ReadingSettings';
 import { AzkarTypographySettings } from '../components/AzkarSettings';
 import {
-  Appearance, ICON_SIZE, Play, Pause, Typography,
+  Play, Pause,
 } from '../components/icons';
-import { ScreenHeader, screenHeaderOffset } from '../components/ScreenHeader';
-import { AzkarNavBar, AZKAR_NAV_SPACE } from '../components/AzkarNavBar';
+import { ReaderHeader } from '../components/ReaderHeader';
+import { GLASS_BLUR } from '../lib/glass';
+import { screenHeaderOffset } from '../components/ScreenHeader';
 
 type Props = {
   category: AzkarCategoryId;
+  resume?: boolean;
   theme: Theme;
   setTheme: (t: Theme) => void;
   onBack: () => void;
@@ -64,15 +66,19 @@ function stripTags(s: string | null | undefined): string {
   return s.replace(/<\/?[bi]>/g, '');
 }
 
-export function AzkarCategoryScreen({ category, theme, setTheme, onBack }: Props) {
-  const [data, setData] = useState<AzkarData | null>(null);
+export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack }: Props) {
+  const [data, setData] = useState<AzkarData | null>(cachedAzkarData);
   const [error, setError] = useState<string | null>(null);
 
   // ── Live typography prefs ─────────────────────────────────────────
   // Seed from localStorage, then keep in React state so the popover
   // can mutate them in place and the carousel re-renders.  Each setter
   // persists to localStorage so the choice survives a reload.
-  const initial = useState(() => readAzkarPrefs())[0];
+  const initial = useState(() => {
+    const values = readAzkarPrefs();
+    if (!values.showArabic && !values.showRussian && !values.showTranslit) values.showArabic = true;
+    return values;
+  })[0];
   const [showArabic,   setShowArabicS]   = useState(initial.showArabic);
   const [showRussian,  setShowRussianS]  = useState(initial.showRussian);
   const [showTranslit, setShowTranslitS] = useState(initial.showTranslit);
@@ -115,33 +121,15 @@ export function AzkarCategoryScreen({ category, theme, setTheme, onBack }: Props
   const audio = useAzkarAudio();
 
   const [themeOpen, setThemeOpen] = useState(false);
-  const themeBtnRef = useRef<HTMLButtonElement>(null);
   // Typography popover — anchored under the [A] icon in the header.
   const [typoOpen, setTypoOpen] = useState(false);
-  const typoBtnRef = useRef<HTMLButtonElement>(null);
   // Shared open/closed state for the "Источник" disclosure across ALL
   // cards in the carousel — opening it on one card means it's open on
   // every other card the user swipes to (and vice versa).  Lifted out
   // of the native <details> per-element state into one boolean here.
   const [sourceOpen, setSourceOpen] = useState(false);
 
-  // Tap-counter ("tasbih") per azkar.  Each entry with
-  // `recommended_count > 1` shows a chip with current count / target;
-  // tapping the card body increments by 1, long-press resets to 0.
-  // Persists only during the current screen mount — resets when the
-  // user backs out of the category.
-  const [counts, setCounts] = useState<Record<string, number>>({});
-  const incCount = (entryId: string) => {
-    setCounts(prev => ({ ...prev, [entryId]: (prev[entryId] ?? 0) + 1 }));
-  };
-  const resetCount = (entryId: string) => {
-    setCounts(prev => ({ ...prev, [entryId]: 0 }));
-  };
-  // Press-feedback: which entry is currently being pressed.  Only used
-  // on entries with `recommended_count > 1` so non-tasbih cards don't
-  // get the haptic squish.  Cleared on pointer up / cancel.
-  const [pressedId, setPressedId] = useState<string | null>(null);
-
+  const { counts, change } = useAzkarDay();
   useEffect(() => {
     let alive = true;
     loadAzkarData()
@@ -221,15 +209,19 @@ export function AzkarCategoryScreen({ category, theme, setTheme, onBack }: Props
   // ── Carousel state ───────────────────────────────────────────────────
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
-  /** Карусель стоит на карточке (не едет). Пока едет, нижняя панель не
-   *  превращает «Следующий» в «Готово»: иначе второе быстрое нажатие на
-   *  предпоследней карточке попало бы в «Готово» и вывело из ленты вместе
-   *  со всеми отсчитанными тасбихами (ревью 2026-11-15). */
-  const [carouselSettled, setCarouselSettled] = useState(true);
-  const settledRef = useRef(true);
-  /** Куда едет карусель по кнопке панели: быстрые нажатия шагают от цели,
-   *  а не от карточки, мимо которой лента ещё проезжает. */
-  const navTargetRef = useRef<number | null>(null);
+  const current = entries[currentIndex];
+  // Each page keeps its snap position. Mount the text of the visible page
+  // and its neighbours first, and retain visited pages with their scroll.
+  const visited = useRef(new Set<number>());
+  useLayoutEffect(() => { visited.current.add(currentIndex); }, [currentIndex]);
+
+  usePageSwipe(scrollerRef, step => {
+    const el = scrollerRef.current;
+    const index = currentIndex + step;
+    if (!el || !entries[index]) return;
+    el.scrollLeft = index * el.clientWidth;
+    setCurrentIndex(index);
+  }, entries.length > 0, 'azkar');
 
   // Track current visible card via scroll position.  Read scrollLeft
   // and divide by container width; rAF-throttled so fast swipes don't
@@ -238,36 +230,13 @@ export function AzkarCategoryScreen({ category, theme, setTheme, onBack }: Props
     const el = scrollerRef.current;
     if (!el) return;
     let raf = 0;
-    // Остановка — тишина событий прокрутки и положение ровно на карточке.
-    // setTimeout, а не rAF: rAF не тикает в скрытой вкладке (CLAUDE.md,
-    // грабли № 5).
-    let settleTimer = 0;
-    const checkSettled = () => {
-      settleTimer = 0;
-      const w = el.clientWidth;
-      if (w <= 0) return;
-      const r = el.scrollLeft / w;
-      if (Math.abs(r - Math.round(r)) * w > 1) {
-        settleTimer = window.setTimeout(checkSettled, 160);
-        return;
-      }
-      navTargetRef.current = null;
-      settledRef.current = true;
-      setCarouselSettled(true);
-    };
     const onScroll = () => {
-      if (settledRef.current) {
-        settledRef.current = false;
-        setCarouselSettled(false);
-      }
-      if (settleTimer) window.clearTimeout(settleTimer);
-      settleTimer = window.setTimeout(checkSettled, 160);
       if (raf) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
         const w = el.clientWidth;
         if (w <= 0) return;
-        const idx = Math.round(el.scrollLeft / w);
+        const idx = Math.max(0, Math.min(entries.length - 1, Math.round(el.scrollLeft / w)));
         setCurrentIndex(prev => prev === idx ? prev : idx);
       });
     };
@@ -275,26 +244,15 @@ export function AzkarCategoryScreen({ category, theme, setTheme, onBack }: Props
     return () => {
       el.removeEventListener('scroll', onScroll);
       if (raf) cancelAnimationFrame(raf);
-      if (settleTimer) window.clearTimeout(settleTimer);
     };
   }, [entries.length]);
 
-  /** Шаг кнопкой панели: от цели прошлого нажатия, если лента ещё едет. */
-  const stepCard = (delta: number) => {
-    const base = navTargetRef.current ?? currentIndex;
-    const target = Math.max(0, Math.min(entries.length - 1, base + delta));
-    if (target === base) return;
-    navTargetRef.current = target;
-    scrollToIndex(target);
-  };
-
-  // Helper: scroll to a card index programmatically.  Used by prev/next
-  // buttons, by keyboard arrows, and when audio queue advances.
+  // Keyboard and audio navigation.
   const scrollToIndex = (idx: number, behavior: ScrollBehavior = 'smooth') => {
     const el = scrollerRef.current;
     if (!el) return;
     const clamped = Math.max(0, Math.min(entries.length - 1, idx));
-    el.scrollTo({ left: clamped * el.clientWidth, behavior });
+    el.scrollTo({ left: clamped * el.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : behavior });
   };
 
   // When audio advances (or starts on a different card), sync the
@@ -343,20 +301,22 @@ export function AzkarCategoryScreen({ category, theme, setTheme, onBack }: Props
     }, 600);
   }, [currentIndex, audio.activeId, entries, audio]);
 
-  // Snap to first card whenever the category changes (defensive — the
-  // route key normally remounts AzkarCategoryScreen so the carousel
-  // restarts at 0 anyway, but if the parent ever holds it mounted while
-  // swapping categories this keeps state coherent).
+  // Переход с обложки ведёт к первому незавершённому тексту в выбранном
+  // порядке. Изменения счётчика во время чтения не перелистывают карточку.
+  const opened = useRef<AzkarCategoryId | null>(null);
   useLayoutEffect(() => {
-    scrollToIndex(0, 'auto');
-    setCurrentIndex(0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [category]);
+    if (!entries.length || opened.current === category) return;
+    opened.current = category;
+    const index = resume ? Math.max(0, entries.findIndex(e => !completed(e, counts))) : 0;
+    scrollToIndex(index, 'auto');
+    setCurrentIndex(index);
+  }, [category, resume, entries, counts]);
 
   // Keyboard navigation between cards.  Skipped while focus is in an
   // input — there isn't one on this screen today, but cheap to guard.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (typoOpen || themeOpen) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       if (e.key === 'ArrowRight') { e.preventDefault(); scrollToIndex(currentIndex + 1); }
@@ -366,7 +326,7 @@ export function AzkarCategoryScreen({ category, theme, setTheme, onBack }: Props
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentIndex, entries.length, audio.activeId]);
+  }, [currentIndex, entries.length, audio.activeId, typoOpen, themeOpen]);
 
   // ── Audio handlers ───────────────────────────────────────────────────
   // Play this card's audio.  For non-Quranic azkars the queue is one
@@ -376,10 +336,15 @@ export function AzkarCategoryScreen({ category, theme, setTheme, onBack }: Props
   // is the per-ayah Mishari Alafasy URLs; auto-advance walks the verses
   // of the SAME card (all tracks share `id: entry.id`) and idles after
   // the final ayah without leaving the card.
-  const handlePlayEntry = (entryId: string) => {
-    const queue = tracksByEntry.get(entryId);
+  const activeAudio = current && audio.activeId === current.id && audio.audioState !== 'idle';
+  const playing = activeAudio && audio.audioState === 'playing';
+  const loading = activeAudio && audio.audioState === 'loading';
+  const togglePlayback = () => {
+    if (playing) return audio.pause();
+    const queue = tracksByEntry.get(current.id);
     if (!queue || queue.length === 0) return;
-    audio.handlePlay(queue, 0);
+    const index = activeAudio ? ayahIndexOf(queue, audio.activeUrl) : 0;
+    audio.handlePlay(queue, Math.max(0, index));
   };
 
   // Chrome (header + кнопки + scrim) — всегда видимы.  Прошлый
@@ -393,42 +358,13 @@ export function AzkarCategoryScreen({ category, theme, setTheme, onBack }: Props
       position: 'relative',
       overflow: 'hidden',
     }}>
-      {/* ── Верхняя панель ───────────────────────────────────────────────
-          Обычная панель во всю ширину, как в чтении суры и как нижние
-          вкладки — см. шапку components/ScreenHeader.tsx.  Номер
-          карточки ушёл в подзаголовок, а прогресс по ленте рисуется
-          полосой по нижней кромке самой панели: раньше это была
-          отдельная плавающая плашка, второй кусок chrome без нужды. */}
-      <ScreenHeader
-        title={titleRu}
-        subtitle={entries.length > 0 ? `${currentIndex + 1} из ${entries.length}` : undefined}
-        onBack={onBack}
-        progress={entries.length > 0 ? (currentIndex + 1) / entries.length : undefined}
-        actions={[
-          {
-            key: 'type',
-            label: 'Настройки текста',
-            icon: <Typography size={ICON_SIZE.md} />,
-            active: typoOpen,
-            ref: typoBtnRef,
-            onClick: () => setTypoOpen(v => !v),
-          },
-          {
-            key: 'theme',
-            label: 'Оформление',
-            icon: <Appearance size={ICON_SIZE.md} />,
-            active: themeOpen,
-            ref: themeBtnRef,
-            onClick: () => setThemeOpen(v => !v),
-          },
-        ]}
-      />
-
+      <ReaderHeader title={titleRu} subtitle={entries.length ? `${currentIndex + 1} из ${entries.length}` : undefined}
+        onBack={onBack} onText={()=>setTypoOpen(true)}
+        active={typoOpen ? 'text' : undefined} onTheme={() => setThemeOpen(true)}/>
       {themeOpen && (
         <ThemeSettings
           theme={theme} setTheme={setTheme}
           onClose={() => setThemeOpen(false)}
-          anchorEl={themeBtnRef.current}
         />
       )}
 
@@ -444,7 +380,6 @@ export function AzkarCategoryScreen({ category, theme, setTheme, onBack }: Props
           russianFont={russianFont}     setRussianFont={setRussianFont}
           translitFont={translitFont}   setTranslitFont={setTranslitFont}
           onClose={() => setTypoOpen(false)}
-          anchorEl={typoBtnRef.current}
         />
       )}
 
@@ -498,39 +433,38 @@ export function AzkarCategoryScreen({ category, theme, setTheme, onBack }: Props
         <div
           ref={scrollerRef}
           role="region"
-          aria-label="Azkar carousel"
+          aria-label="Карточки азкаров"
           style={{
             display: 'flex',
             overflowX: 'auto',
             overflowY: 'hidden',
             scrollSnapType: 'x mandatory',
+            touchAction: 'pan-y pinch-zoom',
             // iOS momentum scrolling — without this the swipe ends with
             // an abrupt stop instead of decelerating naturally.
             WebkitOverflowScrolling: 'touch',
-            scrollbarWidth: 'none',
-            msOverflowStyle: 'none',
             height: '100dvh',
             width: '100%',
             // Desktop cap: centre the carousel inside a 1200-px column
-            // so cards don't stretch to the viewport corners on wide
-            // displays.
+            // so the floating bottom controls (whose `left`/`right` are
+            // also pinned to this column via leftEdge/rightEdge) align
+            // with the card edges and nothing flies to the viewport
+            // corners on wide displays.
             maxWidth: '1200px',
             marginInline: 'auto',
             position: 'relative',
             zIndex: 1,
           }}
-          // Hide scrollbar in WebKit too — `scrollbar-width: none` is the
-          // standard but Safari ignores it.
           className="azkar-carousel"
         >
           {entries.map((entry, idx) => {
-            const isActive = audio.activeId === entry.id;
-            const hasAudio = entryHasAudio(entry);
             const isVisible = idx === currentIndex;
+            const prepared = Math.abs(idx - currentIndex) <= 1 || visited.current.has(idx);
             return (
               <article
                 key={entry.id}
                 data-azkar-card={entry.id}
+                {...(!isVisible ? { inert: '' } : {})}
                 aria-current={isVisible ? 'true' : undefined}
                 onClick={e => {
                   // Tap-counter (tasbih): tap on the card body
@@ -541,17 +475,8 @@ export function AzkarCategoryScreen({ category, theme, setTheme, onBack }: Props
                   const t = e.target as HTMLElement | null;
                   if (!t) return;
                   if (t.closest('button, summary, a, details, [role="button"], input, [data-no-count]')) return;
-                  incCount(entry.id);
+                  change(entry);
                 }}
-                onPointerDown={e => {
-                  if (!entry.recommended_count || entry.recommended_count <= 1) return;
-                  const t = e.target as HTMLElement | null;
-                  if (t && t.closest('button, summary, a, details, [role="button"], input, [data-no-count]')) return;
-                  setPressedId(entry.id);
-                }}
-                onPointerUp={() => setPressedId(null)}
-                onPointerCancel={() => setPressedId(null)}
-                onPointerLeave={() => setPressedId(null)}
                 style={{
                   flex: '0 0 100%',
                   width: '100%',
@@ -564,28 +489,23 @@ export function AzkarCategoryScreen({ category, theme, setTheme, onBack }: Props
                   // this handles vertical.
                   overflowY: 'auto',
                   overflowX: 'hidden',
+                  touchAction: 'pan-y pinch-zoom',
+                  overscrollBehaviorY: 'contain',
                   // Сверху — высота панели из самого компонента плюс
                   // воздух; раньше тут складывались вручную «56 + 56»
                   // под плавающую пилюлю и её отдельную плашку
                   // прогресса, и при правке высоты числа разъезжались.
-                  // Снизу — место под нижней панелью (AzkarNavBar), чтобы
-                  // последняя строка не уходила под стекло.
-                  paddingTop: screenHeaderOffset(28),
+                  // Снизу 120 px под BottomDock — держим место всегда,
+                  // чтобы вёрстка не прыгала при старте аудио.
+                  paddingTop: screenHeaderOffset(47),
                   paddingLeft: '22px',
                   paddingRight: '22px',
-                  paddingBottom: AZKAR_NAV_SPACE,
+                  paddingBottom: 'calc(148px + env(safe-area-inset-bottom))',
                   boxSizing: 'border-box',
-                  // Tasbih press-feedback: card content slightly
-                  // squishes and dims while the finger is held, then
-                  // springs back on release.  Only on entries with a
-                  // recommended_count so non-tasbih cards stay still.
-                  transition: 'transform 140ms cubic-bezier(0.4, 0, 0.2, 1), filter 140ms ease',
-                  transform: pressedId === entry.id ? 'scale(0.985)' : 'scale(1)',
-                  filter: pressedId === entry.id ? 'brightness(0.92)' : 'brightness(1)',
                 }}
               >
-                <div style={{
-                  maxWidth: '680px',
+                {prepared && <div style={{
+                  textAlign: 'center', maxWidth: '680px',
                   margin: '0 auto',
                 }}>
                   {/* Сура из нескольких аятов.
@@ -598,7 +518,9 @@ export function AzkarCategoryScreen({ category, theme, setTheme, onBack }: Props
                       ayahs={entry.ayahs}
                       surahNumber={entry.surah_number ?? 0}
                       startAyah={entry.start_ayah ?? 1}
-                      showArabic={showArabic}
+                      // Суры в данных идут без транскрипции. В режиме «только
+                      // транскрипция» показываем оригинал вместо пустой карточки.
+                      showArabic={showArabic || !showRussian}
                       showRussian={showRussian}
                       arabicScale={arabicScale}
                       russianScale={russianScale}
@@ -631,7 +553,7 @@ export function AzkarCategoryScreen({ category, theme, setTheme, onBack }: Props
                       lang="ar"
                       style={{
                         direction: 'rtl',
-                        textAlign: 'right',
+                        textAlign: 'center',
                         fontFamily: fontConfig.stack,
                         // Arabic gets a flat +17px reading bump across every
                         // size step — applied to each value of the clamp()
@@ -653,34 +575,10 @@ export function AzkarCategoryScreen({ category, theme, setTheme, onBack }: Props
                     </div>
                   )}
 
-                  {/* Flat-mode play+tasbih row — один экземпляр между
-                      арабским и переводами.
-
-                      Для суры из нескольких аятов этот ряд — один на всю
-                      карточку и стоит под последним аятом: счётчик считает
-                      прочтения СУРЫ (её читают три раза), а кнопка играет
-                      суру целиком, аят за аятом.  Отдельные аяты слушаются
-                      своими кнопками внутри SuraAyahs. */}
-                  {(
-                    <PlayTasbihRow
-                      hasAudio={entryHasAudio(entry)}
-                      isPlaying={audio.activeId === entry.id && audio.audioState === 'playing'}
-                      isActive={audio.activeId === entry.id && audio.audioState !== 'idle'}
-                      isLoading={audio.activeId === entry.id && audio.audioState === 'loading'}
-                      playbackRate={audio.playbackRate}
-                      onPlayToggle={() => {
-                        if (audio.activeId === entry.id && audio.audioState === 'playing') {
-                          audio.pause();
-                        } else {
-                          handlePlayEntry(entry.id);
-                        }
-                      }}
-                      onCycleRate={audio.cyclePlaybackRate}
-                      tasbihCount={entry.recommended_count}
-                      tasbihCurrent={counts[entry.id] ?? 0}
-                      onTasbihTap={() => incCount(entry.id)}
-                      onTasbihReset={() => resetCount(entry.id)}
-                    />
+                  {!entry.ayahs && showArabic && entry.arabic && (showRussian || showTranslit) && (
+                    <div aria-hidden className="az-ornament"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                      <path d="M21 14.4A9.6 9.6 0 0 1 9.6 3 9.6 9.6 0 1 0 21 14.4Z"/>
+                    </svg></div>
                   )}
 
                   {/* Display order:
@@ -695,9 +593,9 @@ export function AzkarCategoryScreen({ category, theme, setTheme, onBack }: Props
                     <p style={{
                       margin: '0 0 18px',
                       fontFamily: latinStack(russianFont),
-                      fontSize: `${15 * russianScale + latinSizeBump(russianFont)}px`,
+                      fontSize: `${(russianFont === 'garamond' ? 17 : 15) * russianScale + latinSizeBump(russianFont)}px`,
                       fontWeight: latinWeight(russianFont),
-                      lineHeight: 1.55,
+                      lineHeight: 1.36,
                       color: 'var(--text-secondary)',
                       letterSpacing: '-0.005em',
                       whiteSpace: 'pre-line',
@@ -767,287 +665,36 @@ export function AzkarCategoryScreen({ category, theme, setTheme, onBack }: Props
                       {entry.source}
                     </p>
                   ) : null}
-
-                  {/* Action row — hidden globally per user request.
-                      The play button is suppressed on every azkar card.
-                      Code kept intact in case audio surfaces again. */}
-                  {false && hasAudio && (
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '10px',
-                      marginTop: '18px',
-                      paddingTop: '18px',
-                      borderTop: '1px solid var(--hairline)',
-                    }}>
-                      <PlayBtn
-                        isActive={isActive}
-                        audioState={audio.audioState}
-                        disabled={false}
-                        onPlay={() => handlePlayEntry(entry.id)}
-                      />
-                    </div>
-                  )}
-                </div>
+                </div>}
               </article>
             );
           })}
         </div>
       )}
 
-      {/* Нижняя панель: предыдущий / выход / следующий (владелец
-          2026-11-15). Только когда есть карточки. */}
-      {data && entries.length > 0 && (
-        <AzkarNavBar
-          index={currentIndex}
-          total={entries.length}
-          settled={carouselSettled}
-          onPrev={() => stepCard(-1)}
-          onNext={() => stepCard(1)}
-          onExit={onBack}
-        />
-      )}
-    </div>
-  );
-}
-
-/**
- * InlinePlay — пара кнопок [▶ play] [1× speed] для inline-ряда
- * внутри карточки.  Не оборачивает себя во внешний контейнер
- * (Fragment) — родитель сам кладёт их в общий flex-row с tasbih'ом.
- *
- *   • Play / Pause — всегда виден, когда у карточки есть аудио.
- *   • Speed — появляется fade'ом рядом, только когда трек активен.
- *
- * Стиль кнопок: 36×36 / 44×36, hairline-border, лёгкая ink-подложка,
- * никакого blur/тени — выглядят как часть текста.
- */
-function InlinePlay({
-  isPlaying, isActive, isLoading, playbackRate, onPlayToggle, onCycleRate,
-}: {
-  isPlaying: boolean;
-  isActive: boolean;
-  isLoading: boolean;
-  playbackRate: number;
-  onPlayToggle: () => void;
-  onCycleRate: () => void;
-}) {
-  const tile: React.CSSProperties = {
-    height: '32px',
-    borderRadius: 'var(--radius-chip)',
-    border: '1px solid var(--hairline)',
-    background: 'rgb(var(--ink-rgb) / 0.04)',
-    color: 'var(--text-primary)',
-    cursor: 'pointer',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    fontFamily: 'inherit',
-    transition: 'opacity 220ms ease, transform 180ms ease, background 160ms ease',
-  };
-  return (
-    <>
-      <button
-        onClick={onCycleRate}
-        aria-label={`Скорость ${playbackRate}×`}
-        title={`Скорость ${playbackRate}×`}
-        aria-hidden={!isActive}
-        tabIndex={isActive ? 0 : -1}
-        style={{
-          ...tile,
-          width: '40px',
-          color: 'var(--text-secondary)',
-          opacity: isActive ? 1 : 0,
-          transform: isActive ? 'scale(1)' : 'scale(0.86)',
-          pointerEvents: isActive ? 'auto' : 'none',
-        }}
-      >
-        <span style={{
-          fontSize: 'var(--font-caption2)',
-          fontWeight: 'var(--weight-semibold)',
-          fontVariantNumeric: 'tabular-nums',
-          letterSpacing: 'var(--tracking-tight)',
-          lineHeight: 1,
-          opacity: 0.7,
-        }}>
-          {playbackRate}×
-        </span>
-      </button>
-
-      {(() => {
-        // Мода кнопки — ключ React'а: при смене size/icon/label старый
-        // span размонтируется, новый монтируется → CSS-keyframe
-        // `inlinePlaySwap` отрабатывает мягкий fade+lift в 180 мс.
-        const mode: 'play' | 'pause' | 'loading' =
-          isLoading ? 'loading' : isPlaying ? 'pause' : 'play';
-        const label =
-          mode === 'loading' ? 'Загрузка' :
-          mode === 'pause'   ? 'Пауза'    :
-                               'Слушать';
-        const ariaLabel =
-          mode === 'loading' ? 'Загрузка' :
-          mode === 'pause'   ? 'Пауза'    :
-                               'Слушать азкар';
-        return (
-          <button
-            onClick={onPlayToggle}
-            aria-label={ariaLabel}
-            title={ariaLabel}
-            style={{
-              ...tile,
-              // width: auto — текстовая подпись рядом с иконкой
-              // («Слушать» / «Пауза» / «Загрузка»), фиксированная
-              // ширина не работает; padding по бокам даёт стабильный
-              // отступ от рамки до текста.
-              padding: '0 var(--space-snug)',
-              gap: 'var(--space-tight)',
-              transform: isLoading ? 'scale(0.96)' : 'scale(1)',
-              opacity: isLoading ? 0.7 : 1,
-            }}
-          >
-            <span
-              key={mode}
-              className="inline-play-swap"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 'var(--space-tight)',
-              }}
-            >
-              <span aria-hidden style={{
-                opacity: 0.75,
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}>
-                {/* Play / Pause берутся из общего набора.  Раньше здесь
-                    жила вторая, своя пара — контур в толщине 2 — и
-                    стояла на одном экране с залитой парой набора. */}
-                {mode === 'pause'
-                  ? <Pause size={ICON_SIZE.sm} />
-                  : <Play size={ICON_SIZE.sm} />}
-              </span>
-              <span style={{
-                fontSize: 'var(--font-caption2)',
-                fontWeight: 'var(--weight-semibold)',
-                letterSpacing: '-0.005em',
-                lineHeight: 1,
-                opacity: 0.7,
-                whiteSpace: 'nowrap',
-              }}>
-                {label}
-              </span>
-            </span>
-          </button>
-        );
-      })()}
-    </>
-  );
-}
-
-/**
- * PlayTasbihRow — общий ряд под арабским текстом азкара.  Слева —
- * капсула tasbih'а (если у карточки есть recommended_count > 1),
- * справа — кластер [speed][play] из InlinePlay (если у карточки есть
- * аудио).  Используется и в flat-mode (один экземпляр под единственным
- * Arabic-блоком), и в sura-mode (по экземпляру под каждым ayah'ом).
- *
- * Все инстансы одной карточки шарят ОДИН и тот же стейт (audio
- * activeId + tasbih counter — оба per-entry), поэтому работают
- * синхронно: тап по любой play-кнопке любого ayah'а запускает то же
- * самое аудио, инкремент tasbih'а на любом ряду обновляет все ряды.
- */
-type PlayTasbihRowProps = {
-  hasAudio: boolean;
-  isPlaying: boolean;
-  isActive: boolean;
-  isLoading: boolean;
-  playbackRate: number;
-  onPlayToggle: () => void;
-  onCycleRate: () => void;
-  tasbihCount?: number;
-  tasbihCurrent?: number;
-  onTasbihTap?: () => void;
-  onTasbihReset?: () => void;
-};
-function PlayTasbihRow(props: PlayTasbihRowProps) {
-  const hasTasbih = props.tasbihCount != null && props.tasbihCount > 1;
-  if (!props.hasAudio && !hasTasbih) return null;
-  return (
-    <div style={{
-      display: 'flex',
-      gap: 'var(--space-tight)',
-      alignItems: 'center',
-      margin: 'var(--space-tight) 0 var(--space-section)',
-    }}>
-      {hasTasbih && (
-        <TasbihPill
-          current={props.tasbihCurrent ?? 0}
-          target={props.tasbihCount!}
-          onTap={props.onTasbihTap ?? (() => {})}
-          onReset={props.onTasbihReset ?? (() => {})}
-        />
-      )}
-      {props.hasAudio && (
-        <div style={{
-          display: 'flex',
-          gap: 'var(--space-tight)',
-          alignItems: 'center',
-          marginLeft: 'auto',
-        }}>
-          <InlinePlay
-            isPlaying={props.isPlaying}
-            isActive={props.isActive}
-            isLoading={props.isLoading}
-            playbackRate={props.playbackRate}
-            onPlayToggle={props.onPlayToggle}
-            onCycleRate={props.onCycleRate}
-          />
+      {current && (
+        <div className="az-controls">
+          <TasbihPill current={counts[current.id] ?? 0} target={current.recommended_count || 1}
+            onTap={() => change(current)} onReset={() => change(current, true)} />
+          {entryHasAudio(current) && (
+            <>
+              {activeAudio && <button className="az-speed reader-pane" style={GLASS_BLUR}
+                aria-label={`Скорость воспроизведения ${audio.playbackRate}×`} onClick={audio.cyclePlaybackRate}>
+                {audio.playbackRate}×
+              </button>}
+              <button className="az-listen reader-pane" style={GLASS_BLUR}
+                aria-label={loading ? 'Загрузка' : playing ? 'Пауза' : 'Слушать азкар'}
+                disabled={loading} onClick={togglePlayback}>
+                {loading ? <span className="az-spinner"/> : playing ? <Pause size={21}/> : <Play size={21}/>}
+              </button>
+            </>
+          )}
         </div>
       )}
     </div>
   );
 }
 
-/** Play/pause button for a single azkar card. */
-function PlayBtn({
-  isActive, audioState, disabled, onPlay,
-}: {
-  isActive: boolean;
-  audioState: 'idle' | 'loading' | 'playing' | 'paused';
-  disabled?: boolean;
-  onPlay: () => void;
-}) {
-  const playing = isActive && audioState === 'playing';
-  return (
-    <button
-      aria-label={playing ? 'Пауза' : 'Слушать'}
-      onClick={e => { e.stopPropagation(); onPlay(); }}
-      className="icon-btn"
-      data-active={isActive}
-      disabled={disabled}
-      style={{
-        width: 'var(--hit-min)',
-        height: 'var(--hit-min)',
-        color: disabled
-          ? 'var(--text-tertiary)'
-          : isActive ? 'var(--text-primary)' : 'var(--text-tertiary)',
-        opacity: disabled ? 0.4 : 1,
-        cursor: disabled ? 'default' : 'pointer',
-      }}
-    >
-      {playing ? <Pause size={ICON_SIZE.md} /> : <Play size={ICON_SIZE.md} />}
-    </button>
-  );
-}
-
-/**
- * TasbihPill — small inline counter pill that lives under the Arabic
- * body of an azkar with `recommended_count > 1`.  Compact "game"-style
- * capsule: current / target on the left, a thin progress bar that fills
- * as the user taps; on completion the pill flips into a soft "Готово ✓"
- * state.  Tap = +1; right-click / long-press equivalent = reset.
- */
 /**
  * Какой аят карточки звучит.
  *

@@ -1204,10 +1204,11 @@ export function Languages<T extends string>({ value, onChange, options }: {
 type Face<T extends string> = { id: T; label: string; stack: string; weight?: number };
 
 export function LangBody<T extends string>({
-  visible, onToggleVisible, scale, onScale, font, onFont, options, preview, dir = 'ltr', fontStatus,
+  visible, onToggleVisible, lockVisible, scale, onScale, font, onFont, options, preview, dir = 'ltr', fontStatus,
 }: {
   visible: boolean;
   onToggleVisible: () => void;
+  lockVisible?: boolean;
   scale: number;
   onScale: (v: number) => void;
   font: T;
@@ -1225,7 +1226,7 @@ export function LangBody<T extends string>({
   const percent = Math.round(SCALE_OPTIONS[index].value * 100) + '%';
   return (
     <div className="ink-lang" key={preview}>
-      <button role="switch" aria-checked={visible} className="ink-toggle" onClick={onToggleVisible}>
+      <button role="switch" aria-checked={visible} className="ink-toggle" disabled={lockVisible} onClick={onToggleVisible}>
         Показывать текст <Switch on={visible} />
       </button>
       <div className="ink-preview">

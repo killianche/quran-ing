@@ -95,6 +95,8 @@ export type AzkarData = {
   entries: AzkarEntry[];
 };
 
+let loaded: AzkarData | null = null;
+export const cachedAzkarData = () => loaded;
 let cachedPromise: Promise<AzkarData> | null = null;
 
 export function loadAzkarData(): Promise<AzkarData> {
@@ -112,6 +114,7 @@ export function loadAzkarData(): Promise<AzkarData> {
       if (!r.ok) throw new Error(`azkar.json HTTP ${r.status}`);
       return r.json() as Promise<AzkarData>;
     })
+    .then(data => (loaded = data))
     .catch(err => {
       // Drop the broken promise so a later attempt can retry — otherwise
       // every screen mount returns the same rejected promise forever and

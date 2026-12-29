@@ -1488,62 +1488,6 @@ body {
 }
 .reciter-row-check { display: inline-flex; flex-shrink: 0; color: var(--brand); }
 
-/* Нижняя панель ленты азкаров (AzkarNavBar): вдавливание на нажатии —
-   отклик сразу на касании, а не после отпускания. */
-.azkar-nav-btn { transition: transform 140ms var(--ease-standard), opacity 140ms ease; }
-.azkar-nav-btn:active:not([aria-disabled="true"]) { transform: scale(0.96); }
-@media (prefers-reduced-motion: reduce) {
-  .azkar-nav-btn, .azkar-nav-btn:active { transform: none !important; transition: opacity 120ms ease; }
-}
-
-/* ─── Плитки «Утренние / Вечерние» (AzkarScreen) ────────────────
-   Нажатие — пружинное «вдавливание» всей плитки, как у виджетов iOS.
-   Свет времени суток медленно дышит (8 с), ореол иллюстрации — в такт,
-   звёзды мерцают вразнобой. При «Уменьшении движения» всё стоит. */
-/* Цвета сумеречной иллюстрации: на светлых темах луна насыщенная, на
-   тёмных — светлая. Тёмная семья — те же три темы, что у `.liquid-glass`. */
-:root {
-  --dusk-halo: #8c96f2;
-  --dusk-moon-a: #9aa3f5;
-  --dusk-moon-b: #5560d2;
-  --dusk-star: #6f79e0;
-}
-[data-theme="pixels"], [data-theme="tokyo"], [data-theme="neon"], [data-theme="titan"], [data-theme="grove"],
-[data-theme="dark"], [data-theme="aurora2"], [data-theme="cosmos"] {
-  --dusk-halo: #9aa5ff;
-  --dusk-moon-a: #fbf6ff;
-  --dusk-moon-b: #aab4ff;
-  --dusk-star: #e6e9ff;
-}
-.azkar-tile {
-  transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-.azkar-tile:active { transform: scale(0.97); }
-.azkar-tile:focus { outline: none; }
-.azkar-tile:focus-visible { box-shadow: inset 0 0 0 2px var(--ink) !important; }
-.azkar-tile-glow { animation: azkarGlow 8s ease-in-out infinite alternate; }
-/* Свет и звёзды рисунков — HTML-слои, не элементы SVG: так анимация идёт в
-   компоновщике без перерисовки (AzkarScreen, ArtFrame). Задержки и
-   длительности звёзд — в разметке. */
-.azkar-art-pulse { transform-origin: center; animation: azkarPulse 8s ease-in-out infinite alternate; }
-.azkar-art-twinkle { animation: azkarTwinkle 3.2s ease-in-out infinite alternate; }
-/* Скрытая вкладка (TabPager, `data-tab-parked`) и вкладки под экраном
-   «поверх» (`.app-screen-parked`) не видны — бесконечные анимации плиток на
-   паузе, чтобы не крутить кадры впустую. */
-[data-tab-parked] .azkar-tile-glow,
-[data-tab-parked] .azkar-art-pulse,
-[data-tab-parked] .azkar-art-twinkle,
-.app-screen-parked .azkar-tile-glow,
-.app-screen-parked .azkar-art-pulse,
-.app-screen-parked .azkar-art-twinkle { animation-play-state: paused; }
-@keyframes azkarGlow { from { opacity: 0.8; } to { opacity: 1; } }
-@keyframes azkarPulse { from { opacity: 0.75; transform: scale(0.94); } to { opacity: 1; transform: scale(1.04); } }
-@keyframes azkarTwinkle { from { opacity: 0.55; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) {
-  .azkar-tile, .azkar-tile:active { transition: none; transform: none; }
-  .azkar-tile-glow, .azkar-art-pulse, .azkar-art-twinkle { animation: none; }
-}
-
 /* Кольцо загрузки суры, пока не пришло ни байта (SurahOfflineStatus). */
 .offline-ring-spin { animation: offlineRingSpin 900ms linear infinite; }
 @keyframes offlineRingSpin { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
