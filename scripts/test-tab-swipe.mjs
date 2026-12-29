@@ -15,6 +15,13 @@ for (const file of ['components/TabBar.tsx', 'lib/nativeTabBar.ts']) {
 assert.match(pager, /inert:/);
 assert.match(pager, /aria-hidden/);
 assert.doesNotMatch(read('App.tsx'), /onSettle=|setLiveTab/);
+const lectures = read('screens/Podcasts.tsx');
+const sections = lectures.match(/const sections = \[([\s\S]*?)\] as const/)?.[1] ?? '';
+assert.deepEqual([...sections.matchAll(/label: '([^']+)'/g)].map(match => match[1]),
+  ['Все', 'Тренды', 'Темы', 'Авторы']);
+assert.match(lectures, /if \(next === 'trends'\) setTrendPeriod\('month'\)/);
+assert.doesNotMatch(lectures, /Топ-10 \{period/);
+
 const { podcastSwipe } = await import('../src/lib/podcastSwipe.ts');
 for (const [dx, dy, expected] of [
   [-105, 8, 1], [80, -4, -1], [49, 1, 0], [0, 130, 0], [90, 75, 0],

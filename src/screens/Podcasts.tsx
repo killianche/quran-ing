@@ -141,6 +141,9 @@ function listenTo({ p, index }: Pick<RecordingItem, 'p' | 'index'>, openPlayer: 
 }
 
 const periodKeys = Object.keys(periods) as Period[];
+const trendLabels: Record<Period, string> = {
+  today: 'День', week: 'Неделя', month: 'Месяц', total: 'Всё время',
+};
 
 function ListenTotal({ lessons, period }: { lessons: Lesson[]; period?: Period }) {
   const { counts } = useListens();
@@ -310,6 +313,7 @@ function Recording({
 
 const sections = [
   { id: 'all', label: 'Все' },
+  { id: 'trends', label: 'Тренды' },
   { id: 'topic', label: 'Темы' },
   { id: 'author', label: 'Авторы' },
 ] as const;
@@ -361,11 +365,12 @@ function totalDuration(items: Recordings) {
 export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void; frame: TabFrame | null; active: boolean }) {
   const { podcasts, recordings } = useLibrary();
   const { counts, unavailable } = useListens();
-  const [period, setPeriod] = useState<Period>();
   const { authors, topics, chips, authorTones } = useMemo(() => directories(recordings), [recordings]);
   const [selectedId, select] = useState<string>();
   const selected = podcasts.find(p => p.id === selectedId);
   const [section, setSection] = useState<Section>('all');
+  const [trendPeriod, setTrendPeriod] = useState<Period>('month');
+  const period = section === 'trends' ? trendPeriod : undefined;
   const [openTopic, setOpenTopic] = useState<string>();
   const tabs = { items: sections, selected: section, change: switchSection };
   const swipe = useSectionSwipe(tabs);
@@ -404,8 +409,9 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
       (!files || offline(l)) &&
       words.every((w) => text.includes(w)),
   );
-  const directory = section === 'all' ? [] : podcastDirectory(matches, section);
-  const browsing = section !== 'all' && !openTopic;
+  const isDirectory = section === 'topic' || section === 'author';
+  const directory = isDirectory ? podcastDirectory(matches, section) : [];
+  const browsing = isDirectory && !openTopic;
   const selectedRows = openTopic ? directory.find((group) => group.title === openTopic)?.items ?? [] : matches;
   const feed = period ? rankLessons(selectedRows, counts ?? {}, period) : catalogFeed(selectedRows, searching);
   function chooseTopic(title?: string) {
@@ -415,7 +421,7 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
   }
   function switchSection(next: Section) {
     if (next === section && !openTopic) return;
-    setPeriod(undefined);
+    if (next === 'trends') setTrendPeriod('month');
     setSection(next);
     const page = panel.current?.closest<HTMLElement>('[data-tab-scroller]');
     if (page) page.scrollTop = 0;
@@ -428,7 +434,6 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
     setLength('');
   };
   function explore(next: 'author' | 'topic', title: string) {
-    setPeriod(undefined);
     setFiles(false);
     search('');
     setShowSearch(false);
@@ -474,15 +479,6 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
       <div key={section} ref={panel} role="tabpanel" id={tabsId} aria-labelledby={tabsId + '-' + section} tabIndex={-1}>
         {section === 'all' && (
           <div className="pod-chips" role="group" aria-label="Быстрые фильтры">
-            <button type="button" aria-pressed={!!period} onClick={() => {
-              setPeriod(period ? undefined : 'week');
-              scrollTabToTop('podcasts');
-            }}>
-              <svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path d="M2 15 8 9l3 3 7-8m-6 0h6v6" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              Топ-10 {period && <Close size={15} />}
-            </button>
             {quick?.field === 'topic' && (
               <button
                 onClick={() => {
@@ -519,10 +515,16 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
             ))}
           </div>
         )}
-        {period && <div className="pod-periods" role="group" aria-label="Период рейтинга">
-          {periodKeys.map(field => <button key={field} type="button" aria-pressed={period === field}
-            onClick={() => setPeriod(field)}>{periods[field]}</button>)}
-        </div>}
+        {period && (
+          <div className="pod-chips pod-periods" role="group" aria-label="Период рейтинга топ-10">
+            {periodKeys.map(field => (
+              <button key={field} type="button" aria-pressed={period === field} title={periods[field]}
+                onClick={() => setTrendPeriod(field)}>
+                {trendLabels[field]}
+              </button>
+            ))}
+          </div>
+        )}
         {showSearch && (
           <div className="pod-find">
             <label>
@@ -649,7 +651,9 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
           </p>
         )}
         {!browsing && (
-          <div className={searching ? 'pod-hits' : 'pod-feed'}>
+          <div className={searching ? 'pod-hits' : 'pod-feed'}
+            role={period ? 'region' : undefined}
+            aria-label={period ? 'Топ-10 лекций · ' + periods[period] : undefined}>
             {feed.map((item, position) =>
               'lessons' in item ? (
                 <SeriesCard key={item.id} course={item} show={show} openPlayer={openPlayer} />
