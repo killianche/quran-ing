@@ -36,6 +36,14 @@ try {
     };
   });
   await page.route('**/v1/listens**', route => route.fulfill({ json: { counts: {}, day: '2026-12-29' } }));
+  const today = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
+  const days = [...new Set([1, 3, 5, new Date(today).getUTCDay() || 7])].sort();
+  const meeting = {
+    id: 'a'.repeat(32), title: 'Урок', topic: 'Учёба', speaker: 'Лектор', city: 'Назрань',
+    address: 'Адрес встречи', place: 'Мечеть', description: 'Вход свободный', photo: '',
+    time: 'isha', days, date: '', start: '2026-01-01', until: '2099-12-31',
+  };
+  await page.route('**/afisha/events', route => route.fulfill({ json: [meeting] }));
   await page.goto(process.env.BASE_URL ?? 'http://localhost:5292/', { timeout: 45000 });
   await page.waitForSelector('#launch', { state: 'detached' });
   const tab = (name) => page.locator('button.ios-tab-item[aria-label="' + name + '"]:visible').tap();
@@ -97,6 +105,16 @@ try {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await tab('Афиша');
   await section('.af', ['Все лекции', 'Сегодня']);
+  const meetingCard = page.locator('.af-card');
+  for (const tab of await page.locator('.af [role=tab]').all()) {
+    await tab.tap();
+    await meetingCard.waitFor();
+    assert.equal(await meetingCard.locator('.af-week').textContent(),
+      days.map(day => ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][day - 1]).join(', '));
+    const text = await meetingCard.innerText();
+    for (const value of [meeting.address, meeting.description, meeting.place, meeting.city,
+      meeting.speaker, meeting.topic, meeting.title, 'После Иша-намаза']) assert.ok(text.includes(value));
+  }
   console.log('Section order, alignment and directional transitions OK');
   await tab('Плеер');
   const screen = page.locator('.dusk:visible');
@@ -228,7 +246,11 @@ try {
   await tab('Лекции');
   const pinned = page.locator('.pod-current');
   await pinned.waitFor({ timeout: 2300 });
+  const menu = await pinned.locator('.pod-options').boundingBox();
+  const playButton = await pinned.locator('.pod-resume').boundingBox();
+  assert.ok(menu.y + menu.height <= playButton.y, 'Lecture actions and play targets must not overlap');
   assert.equal(await pinned.locator('strong').textContent(), title);
+  assert.ok((await pinned.boundingBox()).height <= 134, 'Current lecture should fit in a compact row');
   assert.ok(await pinned.locator('progress').evaluate(el =>
     Math.abs(el.value - window.time) < 0.2 && Math.abs(el.max - current.duration) < 1));
   assert.ok(!(await page.locator('.pod-result strong').allTextContents()).includes(title));

@@ -243,19 +243,14 @@ export default function Afisha({ active, frame }: { active: boolean; frame: TabF
             <h2 className="af-day">
               <Glyph name="date" />
               {slot ? dateLabel(slot, true) : 'Дата уточняется'}
-              {slot && <span>МСК</span>}
+              {events.some(e => e.time && e.time !== 'isha') && <span>МСК</span>}
             </h2>
             <div className="af-cards">
               {events.map((event) => (
                 <article key={event.id}>
-                  <div className="af-track" id={'time-' + event.id}>
-                    <span>{event.time === 'isha' ? 'После Иша' : event.time || null}</span>
-                  </div>
                   <button
-                    data-no-venue={!venue(event) || undefined}
                     data-no-photo={!event.photo || undefined}
                     className="af-card"
-                    aria-describedby={'time-' + event.id}
                     aria-haspopup="dialog"
                     onClick={() => select(event.id)}
                   >
@@ -269,12 +264,28 @@ export default function Afisha({ active, frame }: { active: boolean; frame: TabF
                       {event.speaker && <span>{event.speaker}</span>}
                       {event.topic && <span className="af-topic">{event.topic}</span>}
                     </span>
-                    {venue(event) && (
-                      <span className="af-venue">
-                        <Glyph name="pin" />
-                        <span>{venue(event)}</span>
+                    <span className="af-facts">
+                      <span className="af-time">
+                        <Clock size={17} />
+                        {event.time === 'isha' ? 'После Иша-намаза' : event.time || 'Время уточняется'}
                       </span>
-                    )}
+                      {event.days.length > 0 && (
+                        <span className="af-week">
+                          <Glyph name="date" />
+                          <span>{scheduleLabel(event)}</span>
+                        </span>
+                      )}
+                      {venue(event) && (
+                        <span className="af-venue">
+                          <Glyph name="pin" />
+                          <span>
+                            {venue(event)}
+                            {event.address && (event.city || event.place) && <span>{event.address}</span>}
+                          </span>
+                        </span>
+                      )}
+                    </span>
+                    {event.description && <span className="af-description">{event.description}</span>}
                   </button>
                 </article>
               ))}

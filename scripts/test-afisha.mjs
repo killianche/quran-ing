@@ -44,6 +44,8 @@ assert.deepEqual(
   agenda([later, weekly], friday, false).map((x) => x.day),
   [friday, later.date],
 );
+assert.equal(scheduleLabel({...weekly, days:[5, 2, 1, 2, 3]}), 'Пн, Вт, Ср, Пт');
+assert.equal(scheduleLabel({...weekly, days:[1, 2, 3, 4, 5, 6, 7]}), 'Ежедневно');
 assert.match(scheduleLabel(weekly), /Пн.*Ср.*Пт/);
 console.log('Afisha: dates, weekly/once, validation, visibility and ordering passed');
 

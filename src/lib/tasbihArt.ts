@@ -1,8 +1,8 @@
 import type { Pulse } from './tasbih';
 
-type Art = 'girih' | 'astrolabe' | 'ink';
+type Art = 'astrolabe' | 'ink';
 type Pen = CanvasRenderingContext2D;
-const { PI, cos, sin, min, max } = Math;
+const { PI, cos, sin, min } = Math;
 const turn = 2 * PI;
 
 function disc(c: Pen, x: number, y: number, r: number, fill: string | CanvasGradient) {
@@ -18,63 +18,6 @@ function ring(c: Pen, radius: number, stroke: string | CanvasGradient, width = 1
   c.beginPath();
   c.arc(0, 0, radius, 0, turn);
   c.stroke();
-}
-
-// Each petal shares two tips with its neighbours.
-function rosette(c: Pen, x: number, y: number, size: number, angle = 0) {
-  c.save();
-  c.translate(x, y);
-  c.rotate(angle);
-  c.scale(size / 100, size / 100);
-  for (let i = 0; i < 12; i++) {
-    c.rotate(PI / 6);
-    c.beginPath();
-    c.moveTo(0, 22);
-    c.lineTo(-16, 60);
-    c.lineTo(0, 98);
-    c.lineTo(16, 60);
-    c.closePath();
-    c.fillStyle = i % 2 ? '#0e7984' : '#138d87';
-    c.fill();
-    c.strokeStyle = '#f3d087';
-    c.lineWidth = 1.4;
-    c.stroke();
-    c.beginPath();
-    c.moveTo(0, 98);
-    c.lineTo(0, 46);
-    c.lineTo(10, 62);
-    c.closePath();
-    c.fillStyle = '#034855';
-    c.fill();
-    c.beginPath();
-    c.moveTo(-26, 97);
-    c.lineTo(0, 78);
-    c.lineTo(26, 97);
-    c.stroke();
-    disc(c, 0, 61, 2.5, '#ffe6a9');
-  }
-  ring(c, 24, '#fad490', 2);
-  disc(c, 0, 0, 12, '#ffdda1');
-  c.restore();
-}
-
-function lattice(c: Pen) {
-  const bg = c.createRadialGradient(195, 380, 0, 195, 380, 455);
-  bg.addColorStop(0, '#106160');
-  bg.addColorStop(1, '#012432');
-  c.fillStyle = bg;
-  c.fillRect(0, 0, 390, 844);
-  for (let row = -1; row <= 8; row++) {
-    for (let col = -1; col <= 4; col++) {
-      const x = 195 + (col - 2) * 112 + (row % 2) * 56, y = 538 + (row - 5) * 98;
-      c.globalAlpha = max(.035, min(.46, (Math.hypot(x - 195, y - 325) - 70) / 500));
-      rosette(c, x, y, 58);
-    }
-  }
-  c.globalAlpha = 1;
-  disc(c, 195, 538, 110, '#033942');
-  rosette(c, 195, 538, 110);
-  rosette(c, 195, 538, 46, PI / 12);
 }
 
 function heavens(c: Pen) {
@@ -196,7 +139,7 @@ function bird(c: Pen, x: number, y: number, size: number, flap: number) {
   c.restore();
 }
 
-const backdrops = { girih: lattice, astrolabe: heavens, ink: mountains };
+const backdrops = { astrolabe: heavens, ink: mountains };
 
 export function createArtwork(c: Pen) {
   let backdrop: HTMLCanvasElement | undefined;
@@ -216,29 +159,17 @@ export function createArtwork(c: Pen) {
     const scale = min(width / 390, height / 844);
     c.setTransform(scale, 0, 0, scale, width / 2 - 195 * scale, height * 523 / 844 - 523 * scale);
     if (art === 'astrolabe') return dial(c, count, pulses);
-    if (art === 'ink') {
-      bird(c, 124, 393, .74, -7);
-      bird(c, 98, 407, .45, -3);
-      bird(c, 151, 385, .53, -5);
-    }
-    for (const { point, age, count: n } of pulses) {
+    bird(c, 124, 393, .74, -7);
+    bird(c, 98, 407, .45, -3);
+    bird(c, 151, 385, .53, -5);
+    for (const { age, count: n } of pulses) {
       c.save();
-      if (art === 'girih') {
-        const t = min(1, age / 1.25);
-        const x = ((point?.x ?? .5) - .5) * width / scale + 195;
-        const y = ((point?.y ?? .6) - 523 / 844) * height / scale + 523;
-        c.globalAlpha = min(1, (1 - t) * 2);
-        c.shadowColor = '#76ffdf';
-        c.shadowBlur = 8;
-        rosette(c, x, y, 7 + 77 * (1 - (1 - t) ** 3), t * .7);
-      } else {
-        const t = min(1, age / 2.5);
-        c.globalAlpha = min(1, t * 8, (1 - t) * 4);
-        const side = n % 2 ? 1 : -1;
-        for (let i = 0; i < 3; i++) {
-          bird(c, 195 + side * (155 * t + 15 * i + 18 * sin(t * 7 + n)),
-            565 - 242 * t + 14 * sin(i + t * 8) - i * 12, (.65 + i * .18) * (1 - .6 * t), 10 * sin(t * 33 + i));
-        }
+      const t = min(1, age / 2.5);
+      c.globalAlpha = min(1, t * 8, (1 - t) * 4);
+      const side = n % 2 ? 1 : -1;
+      for (let i = 0; i < 3; i++) {
+        bird(c, 195 + side * (155 * t + 15 * i + 18 * sin(t * 7 + n)),
+          565 - 242 * t + 14 * sin(i + t * 8) - i * 12, (.65 + i * .18) * (1 - .6 * t), 10 * sin(t * 33 + i));
       }
       c.restore();
     }

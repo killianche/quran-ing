@@ -206,7 +206,7 @@ export function createPainter(c: CanvasRenderingContext2D) {
     const { width, height } = c.canvas;
     c.resetTransform();
     c.clearRect(0, 0, width, height);
-    if (look === 'girih' || look === 'ink' || look === 'astrolabe') return artwork(look, count, pulses);
+    if (look === 'ink' || look === 'astrolabe') return artwork(look, count, pulses);
     const sx = width / 390,
       sy = height / 844;
     const scale = look === 'jade' ? min(sx, sy * 1.36) : min(sx, sy * 1.15);

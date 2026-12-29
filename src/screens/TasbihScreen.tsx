@@ -4,7 +4,7 @@ import { TasbihScene } from '../components/TasbihScene';
 import { ChevronLeft } from '../components/icons';
 import { syncStatusBarToTheme } from '../lib/nativeStatusBar';
 import type { Theme } from '../hooks/useTheme';
-import { nextLook, lookLabels, insidePad, isTap, loadTasbih, storageKey, type TapPoint, type TouchStart } from '../lib/tasbih';
+import { nextLook, lookLabels, insidePad, isTap, loadTasbih, storageKey, type TouchStart } from '../lib/tasbih';
 import '../styles/azkar.css';
 
 export default function TasbihScreen({ onBack, theme }: { onBack: () => void; theme: Theme }) {
@@ -37,13 +37,8 @@ export default function TasbihScreen({ onBack, theme }: { onBack: () => void; th
     };
   }, []);
 
-  const points = useRef<(TapPoint | undefined)[]>([]);
-  const location = useRef<TapPoint>();
-  function increment(point?: TapPoint) {
+  function increment() {
     if (count >= Number.MAX_SAFE_INTEGER) return;
-    location.current = point;
-    points.current.push(point);
-    if (points.current.length > 32) points.current.shift();
     setUndo(false);
     setState(s => ({ ...s, count: Math.min(Number.MAX_SAFE_INTEGER, s.count + 1) }));
     if (vibration) feedback();
@@ -64,14 +59,13 @@ export default function TasbihScreen({ onBack, theme }: { onBack: () => void; th
       start.current = null;
     } else if (e.type === 'pointerup') {
       start.current = null;
-      const rect = e.currentTarget.parentElement!.getBoundingClientRect();
-      increment({ x: (e.clientX - rect.left) / rect.width, y: (e.clientY - rect.top) / rect.height });
+      increment();
     }
   }
 
   return (
     <main className="tasbih" data-look={look}>
-      <TasbihScene key={look} count={count} look={look} undo={undo} point={location.current} />
+      <TasbihScene key={look} count={count} look={look} undo={undo} />
       <header className="tasbih-head">
         <button aria-label="Назад" onClick={onBack}><ChevronLeft size={22} /></button>
         <h1>Тасбих</h1>
@@ -112,7 +106,6 @@ export default function TasbihScreen({ onBack, theme }: { onBack: () => void; th
         </button>
         <button disabled={!count} aria-label="Убавить на один"
           onClick={() => {
-            location.current = points.current.pop();
             setUndo(true);
             setState(s => ({ ...s, count: Math.max(0, s.count - 1) }));
             if (vibration) feedback();
@@ -125,7 +118,7 @@ export default function TasbihScreen({ onBack, theme }: { onBack: () => void; th
         <p>Сейчас на счётчике {count}.</p>
         <form method="dialog">
           <button>Отмена</button>
-          <button onClick={() => { points.current = []; setUndo(false); setState(s => ({ ...s, count: 0 })); }}>Обнулить</button>
+          <button onClick={() => { setUndo(false); setState(s => ({ ...s, count: 0 })); }}>Обнулить</button>
         </form>
       </dialog>
     </main>

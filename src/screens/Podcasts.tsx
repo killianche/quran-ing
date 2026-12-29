@@ -250,13 +250,15 @@ function CurrentLecture({ item, openPlayer, explore }: {
   const active = playing || loading;
   return (
     <section className="pod-current" aria-label="В плеере">
+      <div className="pod-live">
+        <b>{loading ? 'Загрузка…' : playing ? 'Сейчас играет' : 'В плеере'}</b>
+        <ListenTotal lessons={[l]} />
+      </div>
       <button className="pod-return" onClick={openPlayer}>
         <img src={l.cover} alt="" />
         <span>
-          <b>{loading ? 'Загрузка…' : playing ? 'Сейчас играет' : 'В плеере'}</b>
           <strong>{l.title}</strong>
           <small>{l.author}</small>
-          <ListenTotal lessons={[l]} />
         </span>
       </button>
       <Button label={'Действия · ' + l.title} kind="pod-options" action={() => setOptions(true)}>

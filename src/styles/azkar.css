@@ -155,7 +155,5 @@
 
 @keyframes az-undo { from { transform: translateY(-.1em) scale(.96); opacity:.65 } }
 
-.tasbih[data-look=girih] { --scene-ink: #ffedbc; --scene-button: #062d35aa; background: #053a42 }
 .tasbih[data-look=astrolabe] { --scene-ink: #ffe5ad; --scene-button: #111d36aa; background: #0a122a }
 .tasbih[data-look=ink] { --scene-ink: #163738; --scene-button: #fffaf0bd; background: #f3ebde }
-[data-look=girih] .az-digits { text-shadow: 0 1px 14px #002c31 }

@@ -101,9 +101,10 @@ export function dateLabel(day: string, withWeekday = false) {
 }
 export function scheduleLabel(e: Listing) {
   const days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+  const weekdays = days.filter((_, index) => e.days.includes(index + 1));
   return e.date
     ? dateLabel(e.date, true)
-    : e.days.length === 7
+    : weekdays.length === 7
       ? 'Ежедневно'
-      : e.days.map((d) => days[d - 1]).join(', ');
+      : weekdays.join(', ');
 }

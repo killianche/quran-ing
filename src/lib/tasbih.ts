@@ -1,6 +1,6 @@
-export const looks = ['jade', 'water', 'lanterns', 'girih', 'astrolabe', 'ink'] as const;
+export const looks = ['jade', 'water', 'lanterns', 'astrolabe', 'ink'] as const;
 export type Look = typeof looks[number];
-export const lookLabels = { jade: 'Нефрит', water: 'Вода', lanterns: 'Фонарики', girih: 'Гирих', astrolabe: 'Астролябия', ink: 'Тушь' };
+export const lookLabels = { jade: 'Нефрит', water: 'Вода', lanterns: 'Фонарики', astrolabe: 'Астролябия', ink: 'Тушь' };
 export const nextLook = (look: Look) => looks[(looks.indexOf(look) + 1) % looks.length];
 export type Tasbih = { look: Look; count: number; vibration: boolean };
 export const storageKey = 'azkar.tasbih.v1';
@@ -17,8 +17,7 @@ export function loadTasbih(): Tasbih {
   } catch { return initial; }
 }
 
-export type TapPoint = { x: number; y: number };
-export type Pulse = { point?: TapPoint; age: number; count: number; reverse: boolean };
+export type Pulse = { age: number; count: number; reverse: boolean };
 export type TouchStart = { id: number; x: number; y: number; time: number };
 
 export function insidePad(x: number, y: number, bounds: DOMRect, width: number, height: number) {

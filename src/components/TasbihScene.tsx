@@ -1,13 +1,13 @@
 import { waterLifetime } from '../lib/tasbihWater';
 import { useLayoutEffect, useRef } from 'react';
-import type { Look, TapPoint } from '../lib/tasbih';
+import type { Look } from '../lib/tasbih';
 import { createPainter } from '../lib/tasbihPaint';
 
-const lifetime = { jade: 1.5, water: waterLifetime, lanterns: 4.25, girih: 1.25, astrolabe: 0.65, ink: 2.5 };
+const lifetime = { jade: 1.5, water: waterLifetime, lanterns: 4.25, astrolabe: 0.65, ink: 2.5 };
 
-export function TasbihScene({ count, look, undo, point }: { point?: TapPoint; count: number; look: Look; undo: boolean }) {
+export function TasbihScene({ count, look, undo }: { count: number; look: Look; undo: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const update = useRef<(value: number, undo: boolean, point?: TapPoint) => void>();
+  const update = useRef<(value: number, undo: boolean) => void>();
 
   useLayoutEffect(() => {
     const node = canvas.current!;
@@ -17,7 +17,7 @@ export function TasbihScene({ count, look, undo, point }: { point?: TapPoint; co
     const draw = createPainter(context);
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let current: number | undefined;
-    let taps: { time: number; count: number; rewind?: number; point?: TapPoint }[] = [];
+    let taps: { time: number; count: number; rewind?: number }[] = [];
     let frame = 0;
 
     function paint() {
@@ -33,7 +33,7 @@ export function TasbihScene({ count, look, undo, point }: { point?: TapPoint; co
         return now - tap.time < seconds * 1000;
       });
       draw(look, current ?? 0, taps.map(tap => ({
-        point: tap.point, count: tap.count, age: ageOf(tap), reverse: tap.rewind != null,
+        count: tap.count, age: ageOf(tap), reverse: tap.rewind != null,
       })));
       if (taps.length) frame = requestAnimationFrame(paint);
     }
@@ -47,7 +47,7 @@ export function TasbihScene({ count, look, undo, point }: { point?: TapPoint; co
       node.height = Math.round(node.clientHeight * scale);
       paint();
     }
-    update.current = (value, undo, point) => {
+    update.current = (value, undo) => {
       // Первое появление и смена вида не имитируют нажатие.
       if (current !== undefined && (value > current || undo) && !reduced.matches && !document.hidden) {
         const time = performance.now();
@@ -55,8 +55,8 @@ export function TasbihScene({ count, look, undo, point }: { point?: TapPoint; co
           // Reverse the last moving object in place. An older tap starts at the far end.
           const previous = mechanical ? -1 : taps.findIndex(t => t.count === current && t.rewind == null);
           const rewind = previous < 0 ? lifetime[look] : (time - taps.splice(previous, 1)[0].time) / 1000;
-          taps.push({ time, count: current, rewind, point });
-        } else taps.push({ time, count: value, point });
+          taps.push({ time, count: current, rewind });
+        } else taps.push({ time, count: value });
         if (taps.length > 16) taps.shift();
       } else {
         taps = [];
@@ -77,6 +77,6 @@ export function TasbihScene({ count, look, undo, point }: { point?: TapPoint; co
       update.current = undefined;
     };
   }, [look]);
-  useLayoutEffect(() => update.current?.(count, undo, point), [count, look, undo, point]);
+  useLayoutEffect(() => update.current?.(count, undo), [count, look, undo]);
   return <canvas ref={canvas} className="tasbih-art" aria-hidden />;
 }

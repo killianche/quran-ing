@@ -58,7 +58,7 @@ try {
   assert.equal(await text('.tasbih .az-digits'), '0');
   await tap('.tasbih-pad');
   await tap('.tasbih-pad');
-  for (const look of ['water','lanterns','girih','astrolabe','ink','jade','water']) {
+  for (const look of ['water','lanterns','astrolabe','ink','jade','water']) {
     await tap('.tasbih-look');
     await page.waitForSelector('.tasbih[data-look="' + look + '"]');
     assert.equal(await text('.tasbih .az-digits'), '2');
@@ -76,24 +76,9 @@ try {
   assert.equal(await waterFrame(), still);
   assert.equal(await text('.tasbih .az-digits'), '4');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  for (let i = 0; i < 3; i++) await tap('.tasbih-pad');
-  for (const look of ['water', 'lanterns', 'girih', 'astrolabe', 'ink', 'jade']) {
+  for (let i = 0; i < 2; i++) await tap('.tasbih-pad');
+  for (const look of ['water', 'lanterns', 'astrolabe', 'ink', 'jade']) {
     await page.waitForSelector('.tasbih[data-look="' + look + '"]');
-    if (look === 'girih') {
-      const pixels = () => page.locator('.tasbih-art').evaluate(canvas => {
-        const ctx = canvas.getContext('2d');
-        return [88, 300].map(x => [...ctx.getImageData(x, 370, 6, 6).data]);
-      });
-      const base = await pixels();
-      await page.touchscreen.tap(91, 373);
-      await page.waitForTimeout(160);
-      const bloom = await pixels();
-      assert.notDeepEqual(bloom[0], base[0]);
-      assert.deepEqual(bloom[1], base[1]);
-      await tap('[aria-label="Убавить на один"]');
-      await page.waitForTimeout(700);
-      assert.deepEqual(await pixels(), base);
-    }
     await tap('[aria-label="Убавить на один"]');
     await page.waitForTimeout(95);
     const first = await waterFrame();
