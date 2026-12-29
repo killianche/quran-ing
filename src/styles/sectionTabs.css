@@ -37,3 +37,21 @@
   .section-tabs + [role=tabpanel] { animation: section-in .2s ease-out; }
 }
 @keyframes section-in { from { opacity: .55; transform: translateY(3px); } }
+
+.section-tabs[data-compact] { gap: clamp(8px, 5vw, 24px); }
+.section-tabs[data-compact] > button[role=tab] {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  padding: 0;
+  font-size: clamp(14px, 4.25vw, 16px);
+}
+.section-tabs[data-compact] > button:first-of-type {
+  min-width: 44px;
+  margin-right: -10px;
+}
+.section-tabs[data-compact] > span::before { inset-inline: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .section-tabs[data-compact] > span { transition-property: translate, transform, width; }
+}

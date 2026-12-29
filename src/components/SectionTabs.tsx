@@ -1,21 +1,37 @@
-import { useRef, type TouchEvent } from 'react';
+import { useLayoutEffect, useRef, type ReactNode, type TouchEvent } from 'react';
 import { podcastSwipe } from '../lib/podcastSwipe';
 import '../styles/sectionTabs.css';
 
-type Choice<T extends string> = { id: T; label: string };
+type Choice<T extends string> = { id: T; label: string; icon?: ReactNode };
 type Props<T extends string> = {
   items: readonly Choice<T>[];
   selected: T;
   change: (next: T) => void;
 };
 
-export function SectionTabs<T extends string>({ items, selected, change, label, panelId }: Props<T> & {
-  label: string; panelId: string;
+export function SectionTabs<T extends string>({ items, selected, change, label, panelId, compact }: Props<T> & {
+  label: string; panelId: string; compact?: boolean;
 }) {
   const index = items.findIndex(item => item.id === selected);
-  return <div className="section-tabs" role="tablist" aria-label={label}>
-    <span aria-hidden style={{ width: 100 / items.length + '%', transform: 'translateX(' + index * 100 + '%)' }} />
-    {items.map(({ id, label }, i) => (
+  const bar = useRef<HTMLDivElement>(null);
+  // Compact tabs use the width of the label, including its icon.
+  useLayoutEffect(() => {
+    if (!compact || !bar.current) return;
+    const line = bar.current.querySelector('span')!;
+    const buttons = bar.current.querySelectorAll('button');
+    const position = () => {
+      line.style.width = buttons[index].offsetWidth + 'px';
+      line.style.transform = 'translateX(' + buttons[index].offsetLeft + 'px)';
+    };
+    position();
+    const observer = new ResizeObserver(position);
+    observer.observe(bar.current);
+    buttons.forEach(button => observer.observe(button));
+    return () => observer.disconnect();
+  }, [compact, index, items]);
+  return <div ref={bar} className="section-tabs" data-compact={compact} role="tablist" aria-label={label}>
+    <span aria-hidden style={compact ? undefined : { width: 100 / items.length + '%', transform: 'translateX(' + index * 100 + '%)' }} />
+    {items.map(({ id, label, icon }, i) => (
       <button key={id} role="tab" type="button" id={panelId + '-' + id}
         aria-selected={selected === id} aria-controls={panelId} tabIndex={selected === id ? 0 : -1}
         onClick={() => change(id)}
@@ -27,14 +43,14 @@ export function SectionTabs<T extends string>({ items, selected, change, label, 
           change(items[next].id);
           document.getElementById(panelId + '-' + items[next].id)?.focus({ preventScroll: true });
         }}>
-        {label}
+        {icon}{label}
       </button>
     ))}
   </div>;
 }
 
 export function useSectionSwipe<T extends string>({ items, selected, change }: Props<T>) {
-  const drag = useRef<{ x: number; y: number; id: number; line: HTMLElement; width: number }>();
+  const drag = useRef<{ x: number; y: number; id: number; line: HTMLElement; width: number; stops: number[] }>();
   const index = items.findIndex(item => item.id === selected);
   function reset() {
     const start = drag.current;
@@ -51,9 +67,11 @@ export function useSectionSwipe<T extends string>({ items, selected, change }: P
       const t = event.touches[0];
       if (event.touches.length !== 1 || !(event.target instanceof Element)) return;
       if (t.clientX < 24 || t.clientX > innerWidth - 24 ||
-          event.target.closest('header, dialog, .pod-chips, .pod-find, .pod-filters, input, select, textarea')) return;
+          event.target.closest('header, dialog, .pod-chips, .pod-periods, .pod-find, .pod-filters, input, select, textarea')) return;
       const line = event.currentTarget.querySelector<HTMLElement>('.section-tabs > span');
-      if (line) drag.current = { x: t.clientX, y: t.clientY, id: t.identifier, line, width: event.currentTarget.clientWidth };
+      if (!line) return;
+      const stops = Array.from(line.parentElement!.querySelectorAll('button'), button => button.offsetLeft);
+      drag.current = { x: t.clientX, y: t.clientY, id: t.identifier, line, width: event.currentTarget.clientWidth, stops };
     },
     onTouchMove(event: TouchEvent) {
       const start = drag.current;
@@ -65,7 +83,9 @@ export function useSectionSwipe<T extends string>({ items, selected, change }: P
       if (Math.abs(dx) < 6) return;
       const offset = items[index + Math.sign(-dx)] ? Math.min(1, 2 * Math.abs(dx) / start.width) : 0;
       start.line.style.transition = 'none';
-      start.line.style.translate = -Math.sign(dx) * offset * 100 + '%';
+      const next = start.stops[index - Math.sign(dx)];
+      const distance = next === undefined ? 0 : next - start.stops[index];
+      start.line.style.translate = distance * offset + 'px';
     },
     onTouchCancel() { reset(); },
     onTouchEnd(event: TouchEvent) {

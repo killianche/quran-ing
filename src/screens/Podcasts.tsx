@@ -313,7 +313,12 @@ function Recording({
 
 const sections = [
   { id: 'all', label: 'Все' },
-  { id: 'trends', label: 'Тренды' },
+  { id: 'trends', label: 'Тренды', icon: (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m2 17 7-7 5 5 8-9m-7 0h7v7" />
+    </svg>
+  ) },
   { id: 'topic', label: 'Темы' },
   { id: 'author', label: 'Авторы' },
 ] as const;
@@ -432,9 +437,9 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
     setAuthor('');
     setTopic('');
     setLength('');
+    setFiles(false);
   };
   function explore(next: 'author' | 'topic', title: string) {
-    setFiles(false);
     search('');
     setShowSearch(false);
     setFilters(false);
@@ -462,9 +467,7 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
       className="pod pod-library"
       {...swipe}
     >
-      <LargeTitleHeader frame={frame} active={active} title={files ? 'Загрузки' : 'Лекции'} actions={[
-        { key: 'downloads', label: files ? 'Все лекции' : 'Загрузки', active: files,
-          icon: files ? <Close /> : <Download size={22} />, onClick: () => setFiles(!files) },
+      <LargeTitleHeader frame={frame} active={active} title="Лекции" actions={[
         { key: 'search', label: showSearch ? 'Закрыть поиск' : 'Поиск', active: showSearch,
           icon: showSearch ? <Close /> : <Search size={22} />, onClick: () => {
             if (showSearch) {
@@ -475,7 +478,7 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
             setShowSearch(!showSearch);
           } },
       ]} />
-      <SectionTabs {...tabs} label="Разделы лекций" panelId={tabsId} />
+      <SectionTabs {...tabs} compact label="Разделы лекций" panelId={tabsId} />
       <div key={section} ref={panel} role="tabpanel" id={tabsId} aria-labelledby={tabsId + '-' + section} tabIndex={-1}>
         {section === 'all' && (
           <div className="pod-chips" role="group" aria-label="Быстрые фильтры">
@@ -516,12 +519,14 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
           </div>
         )}
         {period && (
-          <div className="pod-chips pod-periods" role="group" aria-label="Период рейтинга топ-10">
+          <div className="pod-periods" role="radiogroup" aria-label="Период рейтинга топ-10">
+            <span aria-hidden="true" style={{ transform: 'translateX(' + periodKeys.indexOf(period) * 100 + '%)' }} />
             {periodKeys.map(field => (
-              <button key={field} type="button" aria-pressed={period === field} title={periods[field]}
-                onClick={() => setTrendPeriod(field)}>
+              <label key={field} title={periods[field]}>
+                <input type="radio" name={tabsId + '-period'} checked={period === field}
+                  onChange={() => setTrendPeriod(field)} />
                 {trendLabels[field]}
-              </button>
+              </label>
             ))}
           </div>
         )}
@@ -538,7 +543,7 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
                 onChange={(e) => search(e.target.value)}
               />
             </label>
-            <Button label="Фильтры" kind={filtered ? 'applied' : ''} action={() => setFilters(!filters)}>
+            <Button label="Фильтры" kind={filtered || files ? 'applied' : ''} action={() => setFilters(!filters)}>
               <svg
                 width="22"
                 height="22"
@@ -555,7 +560,7 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
             </Button>
           </div>
         )}
-        {(filters || filtered) && (
+        {(filters || filtered || files) && (
           <div className="pod-filters">
             <select
               aria-label="Все темы"
@@ -589,7 +594,11 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
               <option value="medium">5–20 мин</option>
               <option value="long">Более 20 мин</option>
             </select>
-            {filtered && <button onClick={resetFilters}>Сбросить фильтры</button>}
+            <label className="pod-downloaded">
+              <input type="checkbox" checked={files} onChange={e => setFiles(e.target.checked)} />
+              Только скачанные
+            </label>
+            {(filtered || files) && <button onClick={resetFilters}>Сбросить фильтры</button>}
           </div>
         )}
         {browsing && directory.length > 0 && (

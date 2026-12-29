@@ -22,6 +22,10 @@ assert.deepEqual([...sections.matchAll(/label: '([^']+)'/g)].map(match => match[
 assert.match(lectures, /if \(next === 'trends'\) setTrendPeriod\('month'\)/);
 assert.doesNotMatch(lectures, /Топ-10 \{period/);
 
+assert.match(sections, /'Тренды', icon:/);
+assert.doesNotMatch(lectures, /key: 'downloads'/);
+assert.match(lectures, /Только скачанные/);
+assert.match(lectures, /className="pod-periods" role="radiogroup"/);
 const { podcastSwipe } = await import('../src/lib/podcastSwipe.ts');
 for (const [dx, dy, expected] of [
   [-105, 8, 1], [80, -4, -1], [49, 1, 0], [0, 130, 0], [90, 75, 0],
