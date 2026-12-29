@@ -119,12 +119,31 @@ for (const field of ['topic', 'author']) {
   const groups = podcastDirectory(actual, field);
   assert.equal(groups.flatMap(g => g.items).length, new Set(actual.map(row => row.l.id)).size);
 }
-const merzhoev = podcastDirectory(lectures.map(l => ({ l })), 'author')
+const { buildCatalog, playbackKey, keyFor } = await import('../src/lib/podcastModel.ts');
+// An existing standalone can become lesson one and still keep its original history.
+const placements = buildCatalog(podcasts, lectures).flatMap(p => p.lessons.map(l => ({ p, l })));
+const standalonePlacements = placements.filter(({ p }) => p.single);
+const merzhoev = podcastDirectory(standalonePlacements, 'author')
   .find(group => group.title === 'Хусейн Мержоев');
 assert.ok(merzhoev);
 const batch = ['CZpi1HDOIgA', 'bpdLAJmpcYo', 'be3vaH0UlZc', '2aL9V1nG6dI',
   'RMOD9M6gXsA', 'MdO5knsWMOQ', 'VDlBaCjk25E', 'KBw8ByN88fo'];
-assert.deepEqual(merzhoev.items.map(({ l }) => l.id).filter(id => batch.includes(id)), batch);
+const listed = merzhoev.items.map(({ l }) => l.id).filter(id => batch.includes(id));
+const prayerId = 'be3vaH0UlZc';
+const prayerSeries = podcasts.find(p => p.lessons.some(l => l.id === prayerId));
+if (prayerSeries) {
+  // Shared entries are indexed ahead of unlinked lectures in buildCatalog.
+  assert.deepEqual(listed, [prayerId, ...batch.filter(id => id !== prayerId)]);
+  assert.equal(prayerSeries.lessons[0].id, prayerId);
+  assert.equal(prayerSeries.lessons[0].alsoStandalone, true);
+  assert.equal(keyFor(prayerSeries, prayerSeries.lessons[0]), 'single:be3vaH0UlZc/be3vaH0UlZc');
+} else {
+  assert.deepEqual(listed, batch);
+}
+const original = standalonePlacements.filter(({ l }) => l.id === prayerId);
+assert.equal(original.length, 1);
+assert.equal(keyFor(original[0].p, original[0].l), 'single:be3vaH0UlZc/be3vaH0UlZc');
+assert.equal(catalogFeed(placements, false).filter(({ l }) => l.id === prayerId).length, 1);
 assert.ok(merzhoev.items.every(({ l }) => searchText(makeSingle(l), l).includes('мержоев')));
 console.log('Topic and author directories group the filtered catalogue without duplicates');
 
@@ -164,7 +183,6 @@ const { nextPodcastSpeed, podcastSpeed } = await import('../src/lib/podcastModel
 assert.deepEqual([1, 1.25, 1.5].map(nextPodcastSpeed), [1.25, 1.5, 1]);
 assert.deepEqual([0.75, 1, 1.25, 1.5, 1.75, 2, undefined].map(podcastSpeed), [1, 1, 1.25, 1.5, 1, 1, 1]);
 
-const { buildCatalog, playbackKey, keyFor } = await import('../src/lib/podcastModel.ts');
 const family = {
   ...course,
   id: 'family',
