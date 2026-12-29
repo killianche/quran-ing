@@ -5,9 +5,10 @@
  * подставляет «Что нового», привязывает обработанную сборку и отправляет
  * заявку на ревью.
  *
- * ── Два режима, и это важно ───────────────────────────────────────────────
+ * ── Режимы подготовки и отправки ───────────────────────────────────────────────
  *
  *   node scripts/appstore/asc-submit.mjs             — только подготовка
+ *   node scripts/appstore/asc-submit.mjs --prepare-review — включить в черновик без отправки
  *   node scripts/appstore/asc-submit.mjs --submit    — подготовка + отправка
  *
  * Без флага скрипт доводит версию до состояния «готова к отправке» и
@@ -145,7 +146,7 @@ async function main() {
   }, credentials);
   console.log(`✓ сборка ${build} привязана к версии ${version}`);
 
-  if (!doSubmit) {
+  if (!doSubmit && !process.argv.includes('--prepare-review')) {
     console.log('\n— Готово к отправке. Что уйдёт: —');
     console.log(`  версия ${version}, сборка ${build}`);
     console.log(`  выпуск: ${appVersion.attributes.releaseType}`);
@@ -178,16 +179,30 @@ async function main() {
     console.log(`✓ заявка создана, id=${submissionId}`);
   }
 
-  await ascSend('POST', '/v1/reviewSubmissionItems', {
-    data: {
-      type: 'reviewSubmissionItems',
-      relationships: {
-        reviewSubmission: { data: { id: submissionId, type: 'reviewSubmissions' } },
-        appStoreVersion: { data: { id: appVersion.id, type: 'appStoreVersions' } },
+  const getItems = async () => (await ascGet(
+    `/v1/reviewSubmissions/${submissionId}/items`, credentials, { include: 'appStoreVersion' },
+  )).data;
+  const onlyTarget = items => items.length === 1
+    && items[0].relationships?.appStoreVersion?.data?.id === appVersion.id;
+  let items = await getItems();
+  if (!items.length) {
+    await ascSend('POST', '/v1/reviewSubmissionItems', {
+      data: {
+        type: 'reviewSubmissionItems',
+        relationships: {
+          reviewSubmission: { data: { id: submissionId, type: 'reviewSubmissions' } },
+          appStoreVersion: { data: { id: appVersion.id, type: 'appStoreVersions' } },
+        },
       },
-    },
-  }, credentials);
-  console.log(`✓ версия ${version} добавлена в заявку`);
+    }, credentials);
+    console.log(`✓ версия ${version} добавлена в заявку`);
+    items = await getItems();
+  }
+  if (!onlyTarget(items)) throw new Error('Проверьте состав заявки в App Store Connect.');
+  if (!doSubmit) {
+    console.log(`Версия ${version} подготовлена в черновике. Заявка не отправлена.`);
+    return;
+  }
 
   const sent = await ascSend('PATCH', `/v1/reviewSubmissions/${submissionId}`, {
     data: {
