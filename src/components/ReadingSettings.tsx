@@ -1,6 +1,6 @@
 import { GLASS_BLUR } from '../lib/glass';
-import { InPlayer } from './PlayerMode';
-import { useContext, useLayoutEffect, useState, useRef, useEffect, type CSSProperties, type ReactNode } from 'react';
+import { InPlayer, reducedMotion } from './PlayerMode';
+import { createContext, useContext, useLayoutEffect, useState, useRef, useEffect, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ALL_THEMES, THEME_LABELS, isLightTheme, type Theme } from '../hooks/useTheme';
 import {
@@ -72,6 +72,31 @@ function useNarrowViewport(): boolean {
   return narrow;
 }
 
+const FinishSheetExit = createContext<(() => void) | null>(null);
+
+// Keep the real panel (including its focus and history entry) until the
+// transform finishes. Selection and playback are still immediate.
+export function PlayerPanel({ show, children }: { show: boolean; children: ReactNode }) {
+  const player = useContext(InPlayer);
+  const [present, setPresent] = useState(show);
+  const leaving = player && !show && present && !reducedMotion();
+  useLayoutEffect(() => {
+    if (!leaving) {
+      setPresent(show);
+      return;
+    }
+    // Safety net when the browser cancels the transition or the tab hides.
+    const timeout = window.setTimeout(() => setPresent(false), 260);
+    return () => window.clearTimeout(timeout);
+  }, [show, leaving]);
+  if (!show && !leaving) return null;
+  return (
+    <FinishSheetExit.Provider value={leaving ? () => setPresent(false) : null}>
+      {children}
+    </FinishSheetExit.Provider>
+  );
+}
+
 export function SettingsSheet({
   onClose,
   children,
@@ -101,7 +126,9 @@ export function SettingsSheet({
 }) {
   // Both placements share the same React-state-driven entrance animation;
   // bottom-sheet additionally supports swipe-down dismissal.
-  const [open, setOpen]         = useState(false);
+  const exit = useContext(FinishSheetExit);
+  const [entered, setOpen] = useState(false);
+  const open = entered && !exit;
   const [dragging, setDragging] = useState(false);
   const [dragY, setDragY]       = useState(0);
   const dragStartY              = useRef<number | null>(null);
@@ -171,6 +198,7 @@ export function SettingsSheet({
   const velocity = useRef(0);
 
   const sheetRef = useRef<HTMLDivElement>(null);
+  const backdrop = useRef<HTMLDivElement>(null);
   const player = useContext(InPlayer);
   useLayoutEffect(() => {
     if (!player) return;
@@ -193,11 +221,23 @@ export function SettingsSheet({
   // держим копию в ref, чтобы не пересоздавать слушатель на каждый кадр.
   const dragYRef = useRef(0);
 
+  const resetDrag = () => {
+    dragYRef.current = 0;
+    dragStartY.current = null;
+    lastMove.current = null;
+    setDragging(false);
+    setDragY(0);
+  };
   const onTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (!isBottom) return;
+    if (!isBottom || exit) return;
+    if (e.touches.length !== 1) return releaseDrag(true, e.timeStamp);
     if (e.currentTarget.scrollTop > 0) return;
     const y = e.touches[0].clientY;
-    dragStartY.current = y;
+    // Catch a panel during its entrance or its return from a short drag.
+    const offset = player ? Math.max(0, new DOMMatrixReadOnly(getComputedStyle(e.currentTarget).transform).m42) : 0;
+    dragYRef.current = offset;
+    if (player) setDragY(offset);
+    dragStartY.current = y - offset;
     lastMove.current = { y, t: e.timeStamp };
     velocity.current = 0;
     setDragging(true);
@@ -221,7 +261,7 @@ export function SettingsSheet({
     if (!el || !isBottom) return;
 
     const onMove = (e: TouchEvent) => {
-      if (dragStartY.current == null) return;
+      if (dragStartY.current == null || e.touches.length !== 1 || exit) return;
       const y = e.touches[0].clientY;
       const dy = y - dragStartY.current;
 
@@ -230,6 +270,10 @@ export function SettingsSheet({
         if (dragYRef.current === 0) {
           dragStartY.current = null;
           setDragging(false);
+        } else if (player) {
+          dragYRef.current = 0;
+          el.style.transform = 'translate(-50%, 0px)';
+          if (backdrop.current) backdrop.current.style.opacity = '1';
         }
         return;
       }
@@ -242,12 +286,16 @@ export function SettingsSheet({
       }
       lastMove.current = { y, t: e.timeStamp };
       dragYRef.current = dy;
-      setDragY(dy);
+      if (player) {
+        // Keep long lists off React's render path while the finger is down.
+        el.style.transform = `translate(-50%, ${dy}px)`;
+        if (backdrop.current) backdrop.current.style.opacity = String(Math.max(0, 1 - dy / el.offsetHeight));
+      } else setDragY(dy);
     };
 
     el.addEventListener('touchmove', onMove, { passive: false });
     return () => el.removeEventListener('touchmove', onMove);
-  }, [isBottom]);
+  }, [isBottom, player, exit]);
 
   /**
    * Проглотить один клик после перетаскивания.
@@ -264,28 +312,37 @@ export function SettingsSheet({
     const swallow = (e: MouseEvent) => {
       e.stopPropagation();
       e.preventDefault();
-      window.clearTimeout(timer);
+      clear();
     };
-    const timer = window.setTimeout(() => {
+    const clear = () => {
+      window.clearTimeout(timer);
       document.removeEventListener('click', swallow, true);
-    }, 400);
+      document.removeEventListener('touchstart', clear, true);
+    };
+    const timer = window.setTimeout(clear, 400);
+    document.addEventListener('touchstart', clear, { capture: true, once: true, passive: true });
     document.addEventListener('click', swallow, { capture: true, once: true });
   };
 
-  const onTouchEnd = () => {
-    if (!isBottom || dragStartY.current == null) return;
+  function releaseDrag(cancelled: boolean, time: number) {
+    if (!isBottom || dragStartY.current == null || exit) return;
     const dy = dragYRef.current;
-    if (dy > 6) swallowNextClick();
-    if (dy > 100 || (velocity.current > 0.5 && dy > 12)) {
-      onClose();
-    } else {
-      setDragY(0);
+    if (dy > 6 && !cancelled) swallowNextClick();
+    const recent = lastMove.current && time - lastMove.current.t < 100;
+    const dismiss = !cancelled && (dy > 100 || (recent && velocity.current > 0.5 && dy > 12));
+    resetDrag();
+    if (player && sheetRef.current && backdrop.current) {
+      // Return to declarative styles in the same frame as transition re-enables.
+      const el = sheetRef.current;
+      el.style.transition = 'transform var(--dur-base) var(--ease-panel)';
+      backdrop.current.style.transition = 'opacity var(--dur-base) ease-out';
+      if (!dismiss) {
+        el.style.transform = 'translate(-50%, 0px)';
+        backdrop.current.style.opacity = '1';
+      }
     }
-    dragYRef.current = 0;
-    dragStartY.current = null;
-    lastMove.current = null;
-    setDragging(false);
-  };
+    if (dismiss) onClose();
+  }
 
   // Track the anchor's viewport rect so the popover follows when the
   // user scrolls or rotates the device. We refresh on scroll/resize
@@ -413,7 +470,9 @@ export function SettingsSheet({
           заметное затемнение — текст под ней по-прежнему читается и
           смена шрифта видна, но панель теперь явно «поверх». */}
       <div
-        onClick={onClose}
+        ref={backdrop}
+        className={player ? 'dusk-backdrop' : undefined}
+        onClick={exit ? undefined : onClose}
         aria-hidden
         style={{
           position: 'fixed', inset: 0, zIndex: player ? 80 : 39,
@@ -421,7 +480,7 @@ export function SettingsSheet({
           // Пока шит тянут вниз, подложка светлеет: движение пальца
           // сразу видно на всём экране, и понятно, что жест «сработает».
           opacity: open ? Math.max(0, 1 - dragY / 240) : 0,
-          transition: dragging ? 'none' : 'opacity 200ms ease',
+          transition: dragging ? 'none' : player ? 'opacity var(--dur-base) ease-out' : 'opacity 200ms ease',
         }}
       />
 
@@ -435,8 +494,13 @@ export function SettingsSheet({
         className={player ? 'dusk-sheet' : 'liquid-glass'}
         onClick={e => e.stopPropagation()}
         onTouchStart={onTouchStart}
-        onTouchEnd={onTouchEnd}
-        onTouchCancel={onTouchEnd}
+        data-leaving={exit ? '' : undefined}
+        onClickCapture={exit ? e => { e.preventDefault(); e.stopPropagation(); } : undefined}
+        onTransitionEnd={e => {
+          if (exit && e.target === e.currentTarget && e.propertyName === 'transform') exit();
+        }}
+        onTouchEnd={e => releaseDrag(false, e.timeStamp)}
+        onTouchCancel={e => releaseDrag(true, e.timeStamp)}
         style={{
           position: 'fixed',
           zIndex: player ? 81 : 40,
@@ -448,6 +512,7 @@ export function SettingsSheet({
           touchAction: 'pan-y',
           transition: dragging
             ? 'none'
+            : player ? (exit ? 'transform var(--dur-base) cubic-bezier(.32,0,.67,0)' : 'transform var(--dur-slow) var(--ease-panel)')
             : 'transform 240ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease',
           ...positionStyles,
         }}

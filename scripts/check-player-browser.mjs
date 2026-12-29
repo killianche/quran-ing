@@ -92,6 +92,34 @@ try {
         );
       }, paused),
     );
+  // Test the position while the finger is still down, not only the final mode.
+  const hero = screen.locator('.dusk-page[aria-hidden=false] .dusk-hero');
+  const left = (await hero.boundingBox()).x;
+  await touch('touchStart', [[320, 205]]);
+  await touch('touchMove', [[224, 206]]);
+  await page.waitForFunction(
+    (x) => Math.abs(document.querySelector('.dusk-page[aria-hidden=false] .dusk-hero').getBoundingClientRect().x - x) < 2,
+    left - 96,
+  );
+  await touch('touchCancel', []);
+  await screen.locator('.dusk-page[aria-hidden=true] .dusk-hero').waitFor({ state: 'detached' });
+  await check(0);
+  assert.ok(Math.abs((await hero.boundingBox()).x - left) < 1);
+  const picker = screen.locator('.dusk-names button').first();
+  const sheet = page.locator('.dusk-sheet');
+  await picker.tap();
+  await sheet.waitFor();
+  await page.waitForTimeout(350);
+  await page.keyboard.press('Escape');
+  await sheet.waitFor({ state: 'detached' });
+  assert.ok(await picker.evaluate((el) => document.activeElement === el));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mode(1);
+  await check(1);
+  assert.equal(await screen.evaluate((el) => el.getAnimations({ subtree: true }).length), 0);
+  await mode(0);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  console.log('Drag tracking, cancellation, focus return and reduced motion OK');
   await swipe(320, 222, 271);
   await check(0);
   await swipe(373, 214, 43);

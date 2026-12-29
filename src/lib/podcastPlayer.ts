@@ -89,22 +89,27 @@ export function showPlayer(podcast: boolean) {
     update({ showPodcasts: podcast });
     return;
   }
+  update({ ...lecturePreview(), showPodcasts: true });
+}
+
+// Read-only while the user peeks at a neighbouring page. No media session
+// changes, even if the gesture is abandoned.
+export function lecturePreview() {
   const last = saved.lastLesson;
   const course = podcasts.find((p) => p.lessons.some((l) => keyFor(p, l) === last)) ?? podcasts[0];
-  if (!course) { update({ showPodcasts: true }); return; }
+  if (!course) return undefined;
   const index = Math.max(
     0,
     course.lessons.findIndex((l) => keyFor(course, l) === last),
   );
   const lesson = course.lessons[index];
-  update({
+  return {
     course,
     index,
     preview: true,
-    showPodcasts: true,
     duration: lesson.seconds,
     time: position(saved.log[keyFor(course, lesson)], lesson.seconds),
-  });
+  };
 }
 export const journal = saved.log;
 export const recent = saved.recent;

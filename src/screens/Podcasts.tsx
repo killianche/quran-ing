@@ -1,4 +1,4 @@
-import { SettingsSheet } from '../components/ReadingSettings';
+import { PlayerPanel, SettingsSheet } from '../components/ReadingSettings';
 import { useState, useRef, useEffect, useId, type ReactNode } from 'react';
 import { podcastSwipe } from '../lib/podcastSwipe';
 import { podcasts, recordings } from '../lib/podcastLibrary';
@@ -25,6 +25,7 @@ import {
   playingRecording,
   useRecordingTime,
   usePodcast,
+  lecturePreview,
   journal,
   recent,
   playLesson,
@@ -799,7 +800,8 @@ function Art({ lesson }: { lesson: Lesson }) {
 }
 
 export function LessonPlayer({ active }: { active: boolean }) {
-  const s = usePodcast();
+  const state = usePodcast();
+  const s = state.course ? state : { ...state, ...lecturePreview() };
   const [list, setList] = useState(false);
   const [failed, setFailed] = useState('');
   useFiles();
@@ -817,7 +819,7 @@ export function LessonPlayer({ active }: { active: boolean }) {
     <>
       <div className="dusk-hero">
         <Art lesson={lesson} />
-        <div className="dusk-details" data-single={!!p.single}>
+        <div key={lesson.id} className="dusk-details" data-single={!!p.single}>
           {!p.single && <small>{p.title} · Урок {s.index + 1} из {p.lessons.length}</small>}
           <h1>{lesson.title}</h1>
           <div>{lesson.author}</div>
@@ -843,7 +845,7 @@ export function LessonPlayer({ active }: { active: boolean }) {
       </div>
       <div className="dusk-tools" data-single={!!p.single}>
         <button onClick={cyclePodcastSpeed} title={`Следующая скорость ${nextPodcastSpeed(s.speed)}×`}>
-          <b>{String(s.speed).replace('.', ',')}×</b><small>Скорость</small>
+          <b key={s.speed}>{String(s.speed).replace('.', ',')}×</b><small>Скорость</small>
         </button>
         {!p.single && <button className="dusk-list" aria-haspopup="dialog" onClick={() => setList(true)}>
           <ListBullet size={19} /> Уроки <b>{p.lessons.length}</b>
@@ -859,7 +861,7 @@ export function LessonPlayer({ active }: { active: boolean }) {
       </div>
       {failed === lesson.id && !downloaded && <p role="alert">Не удалось скачать запись. Проверьте соединение и свободное место.</p>}
       {s.error && <p role="alert">{s.error} <button onClick={togglePodcast}>Повторить</button></p>}
-      {list && !p.single && active && (
+      <PlayerPanel show={list && !p.single && active}>
         <SettingsSheet title="Уроки" onClose={() => setList(false)}>
           <div className="dusk-lessons">
             {p.lessons.map((item, i) => (
@@ -874,7 +876,7 @@ export function LessonPlayer({ active }: { active: boolean }) {
             ))}
           </div>
         </SettingsSheet>
-      )}
+      </PlayerPanel>
     </>
   );
 }

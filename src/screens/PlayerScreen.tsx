@@ -79,6 +79,7 @@ import { formatPlaybackTime } from '../lib/playbackTime';
 import { SURAH_BY_NUMBER } from '../content/surahs';
 import { readLastPlayback, type LastPlayback } from '../lib/lastPlayback';
 import { OfflinePill, surahOffline, useOfflineTick } from '../components/SurahOfflineStatus';
+import { PlayerPanel } from '../components/ReadingSettings';
 import { Track } from '../components/PlayerMode';
 
 type Props =
@@ -502,13 +503,13 @@ export function PlayerScreen(props: Props) {
       {isTab ? (
         <>
           <div className="dusk-hero">
-            <div className="dusk-arabic" dir="rtl" lang="ar">{meta?.arabic}</div>
+            <div key={surah} className="dusk-arabic" dir="rtl" lang="ar">{meta?.arabic}</div>
             <div className="dusk-names">
               <button onClick={() => setPickerOpen(true)} aria-haspopup="dialog">
-                {meta?.transliteration ?? 'Выбрать суру'} <ChevronDown size={17} />
+                <span key={surah}>{meta?.transliteration ?? 'Выбрать суру'}</span> <ChevronDown size={17} />
               </button>
               <button onClick={() => setReciterOpen(true)} aria-haspopup="dialog">
-                {reciterById(reciter).label} <ChevronDown size={16} />
+                <span key={reciter}>{reciterById(reciter).label}</span> <ChevronDown size={16} />
               </button>
             </div>
           </div>
@@ -542,15 +543,15 @@ export function PlayerScreen(props: Props) {
               </button>
             </div>
             <div className="dusk-tools">
-              <button onClick={audio.cyclePlaybackRate}><b>{String(playbackRate).replace('.', ',')}×</b><small>Скорость</small></button>
+              <button onClick={audio.cyclePlaybackRate}><b key={playbackRate}>{String(playbackRate).replace('.', ',')}×</b><small>Скорость</small></button>
               {!timeline && <button aria-label={'Повтор аята. ' + ayahRepeatLabel(ayahRepeat)}
                 onClick={() => audio.setAyahRepeat(AYAH_REPEAT_MODES[(AYAH_REPEAT_MODES.indexOf(ayahRepeat) + 1) % AYAH_REPEAT_MODES.length])}>
-                <b><Repeat size={22} />{ayahRepeat !== 'off' && ayahRepeatShort(ayahRepeat)}</b>
+                <b key={ayahRepeat}><Repeat size={22} />{ayahRepeat !== 'off' && ayahRepeatShort(ayahRepeat)}</b>
                 <small>Повтор аята</small>
               </button>}
               <button className="dusk-end" onClick={() =>
                 audio.setSurahEnd(SURAH_END_MODES[(SURAH_END_MODES.indexOf(surahEnd) + 1) % SURAH_END_MODES.length])}>
-                <b aria-live="polite">{surahEnd === 'stop'
+                <b key={surahEnd} aria-live="polite">{surahEnd === 'stop'
                   ? <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><circle cx="10" cy="10" r="8" /><rect x="7" y="7" width="6" height="6" rx="1" /></svg>
                   : SURAH_END_ICONS[surahEnd]}{surahEndShort(surahEnd)}</b>
                 <small>После суры</small>
@@ -574,7 +575,7 @@ export function PlayerScreen(props: Props) {
         </div>
       </div>)}
 
-      {pickerOpen && (
+      <PlayerPanel show={pickerOpen}>
         <SurahPickerSheet
           current={surah}
           reciter={reciter}
@@ -582,15 +583,15 @@ export function PlayerScreen(props: Props) {
           onPick={n => { playSurah(n); setPickerOpen(false); }}
           onClose={() => setPickerOpen(false)}
         />
-      )}
+      </PlayerPanel>
 
-      {reciterOpen && (
+      <PlayerPanel show={reciterOpen}>
         <ReciterSheet
           current={reciter}
           onPick={id => { if (id !== reciter) audio.setReciter(id); setReciterOpen(false); }}
           onClose={() => setReciterOpen(false)}
         />
-      )}
+      </PlayerPanel>
     </>
   );
 }
