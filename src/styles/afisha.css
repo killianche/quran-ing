@@ -159,15 +159,16 @@
   text-align: left;
 }
 .af-thumb {
+  border-radius: 10px;
   display: grid;
   place-items: center;
 }
 .af-thumb img {
-  max-height: 91px;
+  aspect-ratio: 1;
   width: 100%;
   display: block;
-  object-fit: contain;
-  border-radius: 10px;
+  object-fit: cover;
+  border-radius: inherit;
 }
 .af-info {
   min-width: 0;
@@ -236,11 +237,24 @@
   border-radius: 50%;
   z-index: 1;
 }
-.af-admin {
+.af dialog.af-admin {
+  inset: auto 0 0;
+  margin: 0 auto;
+  width: min(100%, 720px);
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
   background: var(--af-bg);
   color: var(--ink);
   overflow: hidden;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .af-admin[open] { animation: af-open var(--dur-slow) var(--ease-panel); }
+  .af-admin[open]::backdrop { animation: af-shade var(--dur-base) ease-out; }
+}
+@keyframes af-open { from { transform: translateY(100%); } }
+@keyframes af-shade { from { opacity: 0; } }
 .af-details {
   background: var(--af-panel);
   color: var(--ink);
@@ -324,9 +338,6 @@
     grid-template-columns: 54px minmax(0, 1fr);
     gap: 10px 8px;
     padding: 11px 9px;
-  }
-  .af-thumb img {
-    max-height: 69px;
   }
   .af-info strong {
     font-size: 19px;

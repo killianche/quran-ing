@@ -205,7 +205,9 @@ try {
   await same();
   console.log('Quran kept playing in both directions');
   await tab('Лекции');
-  await page.locator('.pod-result').first().tap();
+  assert.equal(await page.locator('.pod-current').count(), 0);
+  const title = await page.locator('.pod-result strong').nth(1).textContent();
+  await page.locator('.pod-result').nth(1).tap();
   await screen.locator('.dusk-details[data-single=true]').waitFor();
   await live();
   await remember();
@@ -222,6 +224,18 @@ try {
   });
   await mode(0);
   await mode(1);
+  await same(true);
+  await tab('Лекции');
+  const pinned = page.locator('.pod-current');
+  await pinned.waitFor({ timeout: 2300 });
+  assert.equal(await pinned.locator('strong').textContent(), title);
+  assert.ok(await pinned.locator('progress').evaluate(el =>
+    Math.abs(el.value - window.time) < 0.2 && Math.abs(el.max - current.duration) < 1));
+  assert.ok(!(await page.locator('.pod-result strong').allTextContents()).includes(title));
+  await page.locator('.pod-library [role=tab]').nth(1).tap();
+  assert.equal(await pinned.count(), 0);
+  await page.locator('.pod-library [role=tab]').first().tap();
+  await pinned.locator('strong').tap();
   await same(true);
   console.log('Lecture kept playing, pause and mode taps preserve session');
   await screen.getByLabel('Вперёд на 10 секунд').tap();

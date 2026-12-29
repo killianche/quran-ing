@@ -1,3 +1,4 @@
+import { createArtwork } from './tasbihArt';
 import { createWater } from './tasbihWater';
 import type { Look, Pulse } from './tasbih';
 const { sin, cos, min, max, abs, floor, PI: pi, exp } = Math,
@@ -98,9 +99,10 @@ export function createPainter(c: CanvasRenderingContext2D) {
     // Рисунок повторяется через 20 бусин. Ограничение сохраняет точность при длинном счёте.
     let f = count % 20,
       d = 0;
-    for (const { age: u } of pulses) {
-      f -= exp(-12 * u) * (cos(13 * u) + 0.64 * sin(13 * u));
-      d += sin(15 * u) * exp(-4 * u) * 24;
+    for (const { age: u, reverse } of pulses) {
+      const direction = reverse ? -1 : 1;
+      f -= direction * exp(-12 * u) * (cos(13 * u) + 0.64 * sin(13 * u));
+      d += direction * sin(15 * u) * exp(-4 * u) * 24;
     }
     path('M195 339 L200 345 L195 351 L190 345 Z', '#906e3c');
     line(128, 345, 180, 345, '#a68250', 0.7);
@@ -199,10 +201,12 @@ export function createPainter(c: CanvasRenderingContext2D) {
       dot(195 + 128 * sin(i * 9.4), 570 - ((i * 97) % 173), 0.45 + (i % 4) * 0.27, '#ffe691b5');
   }
 
+  const artwork = createArtwork(c);
   return (look: Look, count: number, pulses: Pulse[]) => {
     const { width, height } = c.canvas;
     c.resetTransform();
     c.clearRect(0, 0, width, height);
+    if (look === 'girih' || look === 'ink' || look === 'astrolabe') return artwork(look, count, pulses);
     const sx = width / 390,
       sy = height / 844;
     const scale = look === 'jade' ? min(sx, sy * 1.36) : min(sx, sy * 1.15);

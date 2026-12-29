@@ -128,7 +128,7 @@
 [data-look=lanterns] .az-digits { top: 30% }
 [data-look=water] .az-digits { text-shadow: 0 2px 24px #004766 }
 .tasbih small { position: absolute; bottom: 20%; width: 100%; text-align: center }
-.az-corrections { position: absolute; bottom: max(7.8%,calc(env(safe-area-inset-bottom) + 12px)); left: 50%; translate: -50%; gap: 36px }
+.az-corrections { position: absolute; bottom: max(7.8%,calc(env(safe-area-inset-bottom) + 12px)); left: 50%; translate: -50%; gap: clamp(18px,8vw,36px) }
 .az-corrections button { width: clamp(48px,8vh,64px); height: clamp(48px,8vh,64px) }
 .az-corrections svg { width: 26px; height: 26px }
 .tasbih button:focus-visible { outline: 3px solid currentColor; outline-offset: -4px }
@@ -147,7 +147,15 @@
   .az-time:active,.az-counter:active,.tasbih button:active:not(:disabled,.tasbih-pad) { transform: scale(.975) }
   .tasbih-art { animation: az-scene .24s ease-out }
   .tasbih .az-digits { animation: az-digit .16s ease-out }
+  .tasbih .az-digits[data-undo=true] { animation: az-undo .22s ease-out }
   .tasbih dialog[open] { animation: az-digit .18s ease-out }
 }
 @keyframes az-digit { from { transform: scale(.96); opacity: .68 } }
 @keyframes az-scene { from { opacity: .2 } }
+
+@keyframes az-undo { from { transform: translateY(-.1em) scale(.96); opacity:.65 } }
+
+.tasbih[data-look=girih] { --scene-ink: #ffedbc; --scene-button: #062d35aa; background: #053a42 }
+.tasbih[data-look=astrolabe] { --scene-ink: #ffe5ad; --scene-button: #111d36aa; background: #0a122a }
+.tasbih[data-look=ink] { --scene-ink: #163738; --scene-button: #fffaf0bd; background: #f3ebde }
+[data-look=girih] .az-digits { text-shadow: 0 1px 14px #002c31 }

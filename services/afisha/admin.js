@@ -12,7 +12,7 @@ export function mountAdmin(root, base, close) {
     current,
     preview,
     pending = false;
-  let removePhoto = false;
+  let removePhoto = false, dirty = false;
   const thumbs = new Set();
   function clearThumbs() {
     for (const url of thumbs) URL.revokeObjectURL(url);
@@ -22,7 +22,9 @@ export function mountAdmin(root, base, close) {
     disposed = false;
   const key = by('login').elements.key;
   if (embedded) {
-    key.parentElement.firstChild.textContent = 'Код доступа';
+    by('key-label').textContent = 'Код доступа';
+    by('logout').hidden = false;
+    by('logout').setAttribute('aria-label', 'Закрыть управление');
     key.inputMode = 'numeric';
     key.autocomplete = 'off';
     key.maxLength = 12;
@@ -51,7 +53,15 @@ export function mountAdmin(root, base, close) {
       by('items').replaceChildren();
     }
     for (const name of ['login', 'journal', 'editor']) by(name).hidden = name !== id;
-    by('logout').hidden = id === 'login';
+    const editing = id === 'editor';
+    by('admin').dataset.screen = id;
+    by('cancel').hidden = by('save').hidden = !editing;
+    by('heading').textContent = editing ? (current ? 'Изменить лекцию' : 'Новая лекция') : 'Редактор афиши';
+    by('logout').hidden = editing || (!embedded && id === 'login');
+    by('logout').setAttribute('aria-label', id === 'login' ? 'Закрыть управление' : 'Выйти из редактора');
+    if (id !== 'login') by('heading').focus({ preventScroll: true });
+    else key.focus({ preventScroll: true });
+    dirty = false;
     say('');
     if (embedded) root.host.scrollTop = 0;
     else window.scrollTo(0, 0);
@@ -92,11 +102,11 @@ export function mountAdmin(root, base, close) {
     } finally {
       clearTimeout(limit);
     }
+    if (disposed) throw Error('Управление закрыто.');
     if (res.status === 401 && embedded && path !== 'session') {
       logout();
       show('login');
     }
-    if (disposed) throw Error('Управление закрыто.');
     if (res.ok && path.startsWith('preview/')) return res.blob();
     if (!res.headers.get('content-type')?.includes('application/json'))
       throw Error('Сервер не ответил. Проверьте соединение.');
@@ -107,6 +117,7 @@ export function mountAdmin(root, base, close) {
   async function run(fn) {
     if (pending || disposed) return;
     pending = true;
+    by('admin').setAttribute('aria-busy', 'true');
     say('');
     try {
       await fn();
@@ -114,22 +125,25 @@ export function mountAdmin(root, base, close) {
       if (!disposed) say(err.message);
     } finally {
       pending = false;
+      if (!disposed) by('admin').removeAttribute('aria-busy');
     }
   }
   function displayPhoto(blob) {
     if (preview) URL.revokeObjectURL(preview);
     if (disposed) return;
     by('preview').hidden = !blob;
+    by('formats').hidden = !!blob;
     by('drop-photo').hidden = !blob;
-    by('poster-caption').textContent = blob ? 'Заменить фотографию' : 'Выбрать фотографию или афишу';
+    by('poster-caption').textContent = blob ? 'Заменить фото' : 'Добавить фото';
     if (blob) {
       preview = URL.createObjectURL(blob);
       by('preview').src = preview;
     }
   }
-  function confirmRemoval(title) {
+  function confirmAction(question, action) {
     const box = by('confirmation');
-    box.querySelector('p').textContent = 'Удалить «' + title + '» вместе с фотографией?';
+    by('question').textContent = question;
+    by('remove').textContent = action;
     return new Promise((resolve) => {
       box.onclose = () => resolve(box.returnValue === 'remove');
       by('keep').onclick = () => box.close('keep');
@@ -184,7 +198,7 @@ export function mountAdmin(root, base, close) {
     clearThumbs();
     const box = by('items');
     box.replaceChildren();
-    by('archive').textContent = archive ? 'К списку' : 'Архив';
+    by('published').setAttribute('aria-pressed', String(!archive));
     by('archive').setAttribute('aria-pressed', String(archive));
     for (const e of data.events.filter((e) => (e.status === 'archived') === archive)) {
       const card = node('article', 'listing');
@@ -253,7 +267,7 @@ export function mountAdmin(root, base, close) {
         '',
         () =>
           run(async () => {
-            if (await confirmRemoval(e.title)) {
+            if (await confirmAction('Удалить «' + e.title + '»' + (e.photo ? ' вместе с фотографией?' : '?'), 'Удалить')) {
               await api('delete', { id: e.id, revision: e.revision });
               await list();
             }
@@ -312,9 +326,10 @@ export function mountAdmin(root, base, close) {
     removePhoto = false;
     by('days').replaceChildren(
       ...names.map((name, i) => {
-        const b = button(name, () =>
-          b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')),
-        );
+        const b = button(name, () => {
+          dirty = true;
+          b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+        });
         b.setAttribute('aria-pressed', String(e ? e.days.includes(i + 1) : false));
         return b;
       }),
@@ -323,10 +338,11 @@ export function mountAdmin(root, base, close) {
     adjust();
     if (e?.photo) {
       const original = await api('preview/' + e.photo);
-      if (!f.poster.files.length) displayPhoto(original);
+      if (current === e && !removePhoto && !f.poster.files.length) displayPhoto(original);
     }
   }
-  form.onchange = adjust;
+  form.oninput = () => { dirty = true; };
+  form.onchange = () => { dirty = true; adjust(); };
   function checkFile(file) {
     if (file.size > 8 * 1024 * 1024) throw Error('Выберите изображение до 8 МБ.');
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
@@ -347,6 +363,7 @@ export function mountAdmin(root, base, close) {
       .finally(() => URL.revokeObjectURL(url));
   }
   by('drop-photo').onclick = () => {
+    dirty = true;
     removePhoto = true;
     f.poster.value = '';
     displayPhoto();
@@ -379,23 +396,40 @@ export function mountAdmin(root, base, close) {
       key.value = '';
       if (embedded) {
         const session = await api('session', { code: value });
+        if (disposed) return;
         auth = session.token;
         expiry = setTimeout(() => {
           logout();
           close();
         }, session.expiresIn * 1000);
-        show('journal');
       } else auth = value;
-      await list();
+      try { await list(); } catch (error) {
+        if (!disposed) logout();
+        throw error;
+      }
     });
   };
-  by('logout').onclick = () => (embedded ? close() : location.reload());
-  by('cancel').onclick = () => run(list);
-  by('archive').onclick = () =>
+  async function leaveForm(next) {
+    if (!dirty || await confirmAction('Выйти без сохранения изменений?', 'Выйти')) await next();
+  }
+  by('logout').onclick = () => {
+    if (!form.hidden) return run(() => leaveForm(list));
+    if (embedded) close();
+    else location.reload();
+  };
+  by('cancel').onclick = () => run(() => leaveForm(list));
+  function selectArchive(next) {
+    if (archive === next) return;
     run(async () => {
-      archive = !archive;
-      await list();
+      archive = next;
+      try { await list(); } catch (error) {
+        archive = !next;
+        throw error;
+      }
     });
+  }
+  by('published').onclick = () => selectArchive(false);
+  by('archive').onclick = () => selectArchive(true);
   by('create').onclick = () => run(() => edit());
   form.onsubmit = (ev) => {
     ev.preventDefault();
@@ -432,6 +466,7 @@ export function mountAdmin(root, base, close) {
         });
       }
       await api('manage', item);
+      dirty = false;
       archive = item.status === 'archived';
       await list();
       say('Лекция сохранена');

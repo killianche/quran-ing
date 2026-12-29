@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Close } from '../components/icons';
+import { suppressNativeTabBar } from '../lib/nativeTabBar';
 import { mountAdmin } from '../../services/afisha/admin.js';
 import template from '../../services/afisha/admin.html?raw';
 import styles from '../../services/afisha/admin.css?raw';
@@ -17,18 +17,21 @@ export default function AfishaEditor({ base, close }: { base: string; close: () 
     sheet.textContent = styles;
     root.replaceChildren(sheet, form);
     const dispose = mountAdmin(root, base, close);
+    const restoreBar = suppressNativeTabBar();
     modal.showModal();
-    root.querySelector<HTMLInputElement>('input[name=key]')?.focus();
     return () => {
       modal.close();
       dispose();
+      restoreBar();
     };
   }, [base, close]);
   return (
-    <dialog ref={dialog} className="af-admin" aria-label="Управление афишей" onCancel={close}>
-      <button aria-label="Закрыть управление" className="af-close" onClick={close}>
-        <Close />
-      </button>
+    <dialog ref={dialog} className="af-admin" aria-label="Управление афишей" onCancel={e => {
+      e.preventDefault();
+      const root = host.current?.shadowRoot;
+      if (root?.querySelector('dialog[open]')) return;
+      root?.querySelector<HTMLButtonElement>('#logout')?.click();
+    }}>
       <div ref={host} />
     </dialog>
   );

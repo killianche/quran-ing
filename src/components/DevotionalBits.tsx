@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { GLASS_BLUR } from '../lib/glass';
 import type { AzkarReward } from '../lib/azkar';
 import { BookOpen, Check, ChevronDown, ICON_SIZE } from './icons';
@@ -10,6 +11,18 @@ export function TasbihPill({
   onTap: () => void;
   onReset: () => void;
 }) {
+  const button = useRef<HTMLButtonElement>(null);
+  const previous = useRef(current);
+  useLayoutEffect(() => {
+    const increased = current > previous.current;
+    previous.current = current;
+    if (!increased || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const pulse = button.current?.animate(
+      [{ scale: '1' }, { scale: '.94' }, { scale: '1.04' }, { scale: '1' }],
+      { duration: 250, easing: 'ease-out' },
+    );
+    return () => pulse?.cancel();
+  }, [current]);
   const done = current >= target;
   const single = target === 1;
   const beads = Math.min(target, 10);
@@ -17,9 +30,9 @@ export function TasbihPill({
     ? done ? 'Снять отметку о прочтении' : 'Отметить прочитанным'
     : done ? 'Сбросить счётчик' : 'Добавить повтор';
   return (
-    <button className="az-mark reader-pane" style={GLASS_BLUR} aria-pressed={done}
+    <button ref={button} className="az-mark reader-pane" style={GLASS_BLUR} aria-pressed={done}
       data-no-count data-repeat={!single}
-      aria-label={single ? label : `${label}, ${current} из ${target}`}
+      aria-label={single ? label : `${current}/${target}, ${label}`}
       onClick={e => { e.stopPropagation(); done ? onReset() : onTap(); }}
       onContextMenu={e => { e.preventDefault(); if (!single) onReset(); }}>
       {single ? (

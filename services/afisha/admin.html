@@ -2,114 +2,117 @@
 <html lang="ru">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Управление афишей · Quran Ing</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Редактор афиши · Quran Ing</title>
     <link rel="stylesheet" href="./admin.css" />
     <script src="./admin.js" type="module"></script>
   </head>
   <body data-standalone-afisha>
-    <main>
+    <main id="admin" data-screen="login">
       <header>
-        <h1>Управление афишей</h1>
-        <button id="logout" hidden>Выйти</button>
+        <button type="button" id="cancel" class="round" hidden aria-label="Назад к списку">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+        </button>
+        <h1 id="heading" tabindex="-1">Редактор афиши</h1>
+        <button type="submit" form="editor" id="save" class="primary" hidden>Сохранить</button>
+        <button id="logout" class="round" aria-label="Выйти из редактора" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+        </button>
       </header>
       <form id="login">
-        <label
-          >Ключ администратора<input
-            required
-            type="password"
-            name="key"
-            autocomplete="current-password" /></label
-        ><button class="primary">Войти</button>
+        <div class="landscape" aria-hidden="true"></div>
+        <div class="access">
+          <div class="lock" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="4"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg>
+          </div>
+          <h2>Редактор афиши</h2>
+          <label><span id="key-label">Ключ администратора</span>
+            <input required type="password" name="key" autocomplete="current-password" enterkeyhint="go" />
+          </label>
+          <button class="primary">Войти
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+          </button>
+        </div>
       </form>
-      <section id="journal" hidden>
-        <nav>
-          <button id="create" class="primary">＋ Добавить лекцию</button
-          ><button id="archive" aria-pressed="false">Архив</button>
+      <section id="journal" hidden aria-label="Лекции">
+        <nav aria-label="Список лекций">
+          <button id="published" aria-pressed="true">Объявления</button>
+          <button id="archive" aria-pressed="false">Архив</button>
         </nav>
         <div id="items"></div>
+        <footer><button id="create" class="primary">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+          Добавить лекцию
+        </button></footer>
       </section>
       <form id="editor" hidden>
-        <header>
-          <h2>Лекция</h2>
-          <button type="button" id="cancel">Отмена</button>
-        </header>
-        <label
-          >Название <span class="required-mark">*</span
-          ><input name="title" required maxlength="120" placeholder="Название лекции"
-        /></label>
-        <div class="grid">
-          <div>
-            <label class="poster-label"
-              ><span id="poster-caption">Выбрать фотографию или афишу</span
-              ><input type="file" name="poster" accept="image/jpeg,image/png,image/webp"
-            /></label>
-            <small>JPEG, PNG или WebP · до 8 МБ</small>
-            <img hidden id="preview" alt="Предпросмотр афиши" /><button id="drop-photo" type="button" hidden>
-              Убрать фото
-            </button>
-          </div>
-          <div>
-            <label>Тема<input name="topic" maxlength="200" /></label>
-            <label>Лектор<input name="speaker" maxlength="100" /></label>
-            <label>Город или село<input name="city" maxlength="90" /></label>
-            <label>Место встречи<input name="place" maxlength="140" /></label>
-            <label>Улица и дом<input name="address" maxlength="240" /></label>
-          </div>
+        <div class="artwork">
+          <label class="poster-label">
+            <span class="frame">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-4 3 2 5-6 4 4"/></svg>
+              <img hidden id="preview" alt="" />
+            </span>
+            <span id="poster-caption">Добавить фото</span>
+            <input type="file" name="poster" accept="image/jpeg,image/png,image/webp" />
+          </label>
+          <small id="formats">JPEG, PNG или WebP · до 8 МБ</small>
+          <button id="drop-photo" type="button" hidden>Убрать фото</button>
         </div>
-        <label>Описание<textarea name="description" maxlength="2000" rows="3"></textarea></label>
-        <h3>Расписание</h3>
-        <div class="grid">
-          <label
-            >Повторение<select name="frequency">
-              <option value="once">Один раз</option>
-              <option value="week">По дням недели</option>
-            </select></label
-          >
-          <label
-            >Начало, время Ингушетии<select name="clock">
-              <option value="exact">По времени</option>
-              <option value="isha">После Иша-намаза</option>
-            </select></label
-          >
-        </div>
-        <div class="grid">
+        <section>
+          <h2>О лекции</h2>
+          <label>Название <span aria-hidden="true" class="required-mark">*</span>
+            <input name="title" required maxlength="120" placeholder="Название лекции" />
+          </label>
+          <label>Лектор<input name="speaker" maxlength="100" /></label>
+          <label>Тема<input name="topic" maxlength="200" /></label>
+          <label>Описание<textarea name="description" maxlength="2000" rows="3"></textarea></label>
+        </section>
+        <section>
+          <h2>Расписание</h2>
+          <label>Повторение<select name="frequency">
+            <option value="once">Один раз</option>
+            <option value="week">По дням недели</option>
+          </select></label>
           <label id="once">Дата лекции<input type="date" name="date" /></label>
           <fieldset hidden id="weekly">
             <legend>Дни недели</legend>
             <div id="days"></div>
           </fieldset>
+          <label>Начало по Москве<select name="clock">
+            <option value="exact">По времени</option>
+            <option value="isha">После Иша-намаза</option>
+          </select></label>
           <label id="exact">Время<input type="time" name="time" /></label>
-        </div>
-        <h3>Показ в приложении</h3>
-        <div class="grid">
+        </section>
+        <section>
+          <h2>Место встречи</h2>
+          <label>Город или село<input name="city" maxlength="90" /></label>
+          <label>Место<input name="place" maxlength="140" /></label>
+          <label>Улица и дом<input name="address" maxlength="240" /></label>
+        </section>
+        <section>
+          <h2>Публикация</h2>
           <label>Показывать с<input type="date" required name="start" /></label>
-          <label
-            >Срок показа<select name="duration">
-              <option value="week">Неделя</option>
-              <option value="month">Месяц</option>
-              <option value="quarter">Три месяца</option>
-              <option value="">Выбрать дату окончания</option>
-            </select></label
-          >
-        </div>
-        <label id="last" hidden
-          >Последний день показа включительно<input type="date" name="last" required
-        /></label>
-        <p id="range"></p>
-        <label
-          >Статус<select name="status">
+          <label>Срок показа<select name="duration">
+            <option value="week">Неделя</option>
+            <option value="month">Месяц</option>
+            <option value="quarter">Три месяца</option>
+            <option value="">До выбранной даты</option>
+          </select></label>
+          <label id="last" hidden>Последний день показа<input type="date" name="last" required /></label>
+          <p id="range"></p>
+          <label>Статус<select name="status">
             <option value="active">Включено</option>
             <option value="paused">Выключено</option>
             <option value="archived">В архиве</option>
-          </select></label
-        >
-        <button class="primary" id="save">Сохранить</button>
+          </select></label>
+        </section>
       </form>
       <p role="status" id="message"></p>
-      <dialog id="confirmation">
-        <p></p>
-        <button id="keep">Отмена</button> <button id="remove" class="danger">Удалить</button>
+      <dialog id="confirmation" aria-labelledby="question">
+        <p id="question"></p>
+        <button id="keep" autofocus>Отмена</button>
+        <button id="remove" class="danger">Удалить</button>
       </dialog>
     </main>
   </body>

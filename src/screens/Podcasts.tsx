@@ -29,6 +29,7 @@ import {
   useJournalRevision,
   playingRecording,
   useRecordingTime,
+  useCurrentLessonId,
   usePodcast,
   lecturePreview,
   journal,
@@ -236,6 +237,51 @@ function SeriesCard({ course: p, show, openPlayer }: {
   );
 }
 
+function CurrentLecture({ item, openPlayer, explore }: {
+  item: RecordingItem;
+  openPlayer: () => void;
+  explore: (section: 'author' | 'topic', title: string) => void;
+}) {
+  const { l } = item;
+  const [options, setOptions] = useState(false);
+  const { playing, loading, time, duration } = usePodcast();
+  const total = duration || l.seconds;
+  const position = Math.min(time, total);
+  const active = playing || loading;
+  return (
+    <section className="pod-current" aria-label="В плеере">
+      <button className="pod-return" onClick={openPlayer}>
+        <img src={l.cover} alt="" />
+        <span>
+          <b>{loading ? 'Загрузка…' : playing ? 'Сейчас играет' : 'В плеере'}</b>
+          <strong>{l.title}</strong>
+          <small>{l.author}</small>
+          <ListenTotal lessons={[l]} />
+        </span>
+      </button>
+      <Button label={'Действия · ' + l.title} kind="pod-options" action={() => setOptions(true)}>
+        <More size={21} />
+      </Button>
+      <div className="pod-position">
+        <span>{timeLabel(position)} <span>из {timeLabel(total)}</span></span>
+        <span>{total ? Math.floor(100 * position / total) : 0}%</span>
+        <progress value={position} max={total || 1} aria-label="Позиция воспроизведения" />
+      </div>
+      <button className="pod-resume" aria-label={active ? 'Пауза' : 'Продолжить'} onClick={togglePodcast}>
+        {active ? <Pause size={20} /> : <Play size={20} />}
+      </button>
+      {options && (
+        <Sheet title={l.title} close={() => setOptions(false)}>
+          <ListenDetails ids={[l.id]} />
+          <button onClick={() => { setOptions(false); openPlayer(); }}>Открыть плеер</button>
+          <button onClick={() => explore('author', l.author)}>Автор · {l.author}</button>
+          <button onClick={() => explore('topic', l.topic)}>Тема · {l.topic}</button>
+        </Sheet>
+      )}
+    </section>
+  );
+}
+
 function Recording({
   period, rank,
   item,
@@ -396,6 +442,12 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
     scrollTabToTop('podcasts');
   }
   useJournalRevision();
+  const currentId = useCurrentLessonId();
+  const pinned = section === 'all' && !showSearch && !selected && !quick && !files && !author && !topic && !length && !query
+    && currentId ? recordings.find(({ l }) => l.id === currentId) : undefined;
+  useEffect(() => {
+    if (active && pinned) scrollTabToTop('podcasts');
+  }, [active, pinned?.l.id]);
   if (selected) return <Course course={selected} back={() => show()} openPlayer={openPlayer} />;
   const words = searchWords(query);
   const filtered = !!(topic || author || length);
@@ -601,6 +653,7 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
             {(filtered || files) && <button onClick={resetFilters}>Сбросить фильтры</button>}
           </div>
         )}
+        {pinned && <CurrentLecture key={pinned.l.id} item={pinned} openPlayer={openPlayer} explore={explore} />}
         {browsing && directory.length > 0 && (
           <div className={section === 'author' ? 'pod-directory pod-authors' : 'pod-directory'}>
             {directory.map(({ title, items }) => {
@@ -666,7 +719,7 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
             {feed.map((item, position) =>
               'lessons' in item ? (
                 <SeriesCard key={item.id} course={item} show={show} openPlayer={openPlayer} />
-              ) : (
+              ) : item.l.id === pinned?.l.id ? null : (
                 <Recording
                   key={item.p.id + '/' + item.l.id}
                   rank={period ? position + 1 : undefined}

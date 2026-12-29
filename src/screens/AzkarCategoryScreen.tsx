@@ -48,6 +48,7 @@ import { AzkarTypographySettings } from '../components/AzkarSettings';
 import {
   Play, Pause,
 } from '../components/icons';
+import { feedback } from '../components/CounterVibration';
 import { ReaderHeader } from '../components/ReaderHeader';
 import { GLASS_BLUR } from '../lib/glass';
 import { screenHeaderOffset } from '../components/ScreenHeader';
@@ -130,6 +131,18 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
   const [sourceOpen, setSourceOpen] = useState(false);
 
   const { counts, change } = useAzkarDay();
+  const [vibration, setVibration] = useState(() => {
+    try { return localStorage.getItem('azkar.vibration') === 'true'; } catch { return false; }
+  });
+  function toggleVibration() {
+    setVibration(!vibration);
+    try { localStorage.setItem('azkar.vibration', String(!vibration)); } catch { /* session only */ }
+    if (!vibration) feedback();
+  }
+  function repeat(entry: AzkarEntry) {
+    change(entry);
+    if (vibration) feedback();
+  }
   useEffect(() => {
     let alive = true;
     loadAzkarData()
@@ -359,6 +372,7 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
       overflow: 'hidden',
     }}>
       <ReaderHeader title={titleRu} subtitle={entries.length ? `${currentIndex + 1} из ${entries.length}` : undefined}
+        vibration={vibration} onVibration={toggleVibration}
         onBack={onBack} onText={()=>setTypoOpen(true)}
         active={typoOpen ? 'text' : undefined} onTheme={() => setThemeOpen(true)}/>
       {themeOpen && (
@@ -475,7 +489,7 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
                   const t = e.target as HTMLElement | null;
                   if (!t) return;
                   if (t.closest('button, summary, a, details, [role="button"], input, [data-no-count]')) return;
-                  change(entry);
+                  repeat(entry);
                 }}
                 style={{
                   flex: '0 0 100%',
@@ -674,8 +688,8 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
 
       {current && (
         <div className="az-controls">
-          <TasbihPill current={counts[current.id] ?? 0} target={current.recommended_count || 1}
-            onTap={() => change(current)} onReset={() => change(current, true)} />
+          <TasbihPill key={current.id} current={counts[current.id] ?? 0} target={current.recommended_count || 1}
+            onTap={() => repeat(current)} onReset={() => change(current, true)} />
           {entryHasAudio(current) && (
             <>
               {activeAudio && <button className="az-speed reader-pane" style={GLASS_BLUR}

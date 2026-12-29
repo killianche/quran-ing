@@ -370,6 +370,13 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && state.course) save();
 });
 
+// Keep the catalog subscribed only to identity, not the media clock.
+export function useCurrentLessonId() {
+  return useSyncExternalStore(subscribe, () =>
+    state.preview ? undefined : state.course?.lessons[state.index]?.id,
+  );
+}
+
 export function useRecordingTime(p: Podcast, index: number) {
   return useSyncExternalStore(subscribe, () =>
     !state.preview && p.lessons[index].id === state.course?.lessons[state.index].id ? state.time : undefined,

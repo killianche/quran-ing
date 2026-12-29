@@ -638,6 +638,7 @@
 [data-theme="grove"] .pod-chips button::before { border-radius: 3px 12px; }
 
 /* Global listening totals are separate from the listener's own progress. */
+.pod-return small.pod-listens,
 .pod-library .pod-caption small.pod-listens,
 .pod-lesson > span > small.pod-listens,
 .dusk-details small.pod-listens {
@@ -740,3 +741,45 @@
 @media (max-width: 359px) {
   .pod-history dd { font-size: 15px; }
 }
+
+.pod-current {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 10px 12px;
+  align-items: center;
+  margin: 16px -4px 14px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--pc) 28%, var(--hairline));
+  border-radius: 20px;
+  background: linear-gradient(130deg, color-mix(in srgb, var(--pc) 9%, transparent), transparent 75%), var(--surface);
+}
+.pod-current .pod-return {
+  display: grid;
+  grid-template-columns: 43% minmax(0, 1fr);
+  grid-column: 1 / -1;
+  grid-row: 1;
+  text-align: left;
+  gap: 12px;
+  align-items: center;
+  color: inherit;
+}
+.pod-return img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; }
+.pod-return b { color: var(--pc); font-size: 12px; display: block; margin-right: 32px; }
+.pod-return strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin: 5px 0 3px;
+  font-size: 16px;
+  line-height: 1.22;
+}
+.pod-return small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pod-return small, .pod-position span span { color: var(--pc-muted); font-size: 13px; }
+.pod-current .pod-options { grid-area: 1/2; align-self: start; justify-self: end; margin: -10px -10px 0 0; color: var(--ink); }
+.pod-position { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; font-size: 13px; font-variant-numeric: tabular-nums; }
+.pod-position > span + span { color: var(--pc); font-weight: 600; }
+.pod-position progress { flex: 0 0 100%; }
+.pod-current .pod-resume { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--pc); color: var(--pc-fg); }
+.pod-current button:focus-visible { outline: 2px solid var(--pc); outline-offset: 3px; }

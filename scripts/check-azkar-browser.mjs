@@ -13,6 +13,10 @@ try {
     serviceWorkers: 'block', locale: 'ru-RU',
   });
   page.setDefaultTimeout(10000);
+  await page.addInitScript(() => {
+    window.impacts = 0;
+    navigator.vibrate = () => { window.impacts++; return true; };
+  });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/*', route => new URL(route.request().url()).origin === base.origin
@@ -48,11 +52,13 @@ try {
   await tap('.az-counter');
   await page.waitForSelector('.tasbih[data-look="jade"]');
   assert.equal(await page.locator('.az-goals,.az-tip').count(), 0);
+  assert.deepEqual(await page.locator('.az-corrections button').evaluateAll(nodes =>
+    nodes.map(n => n.getAttribute('aria-label'))), ['Сменить вид на «Вода»', 'Сбросить счёт', 'Убавить на один']);
   await swipe(196, 85);
   assert.equal(await text('.tasbih .az-digits'), '0');
   await tap('.tasbih-pad');
   await tap('.tasbih-pad');
-  for (const look of ['water','lanterns','jade','water']) {
+  for (const look of ['water','lanterns','girih','astrolabe','ink','jade','water']) {
     await tap('.tasbih-look');
     await page.waitForSelector('.tasbih[data-look="' + look + '"]');
     assert.equal(await text('.tasbih .az-digits'), '2');
@@ -70,7 +76,32 @@ try {
   assert.equal(await waterFrame(), still);
   assert.equal(await text('.tasbih .az-digits'), '4');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  for (let i = 0; i < 3; i++) await tap('[aria-label="Убавить на один"]');
+  for (let i = 0; i < 3; i++) await tap('.tasbih-pad');
+  for (const look of ['water', 'lanterns', 'girih', 'astrolabe', 'ink', 'jade']) {
+    await page.waitForSelector('.tasbih[data-look="' + look + '"]');
+    if (look === 'girih') {
+      const pixels = () => page.locator('.tasbih-art').evaluate(canvas => {
+        const ctx = canvas.getContext('2d');
+        return [88, 300].map(x => [...ctx.getImageData(x, 370, 6, 6).data]);
+      });
+      const base = await pixels();
+      await page.touchscreen.tap(91, 373);
+      await page.waitForTimeout(160);
+      const bloom = await pixels();
+      assert.notDeepEqual(bloom[0], base[0]);
+      assert.deepEqual(bloom[1], base[1]);
+      await tap('[aria-label="Убавить на один"]');
+      await page.waitForTimeout(700);
+      assert.deepEqual(await pixels(), base);
+    }
+    await tap('[aria-label="Убавить на один"]');
+    await page.waitForTimeout(95);
+    const first = await waterFrame();
+    await page.waitForTimeout(125);
+    assert.ok(first !== await waterFrame(), look + ' should animate undo');
+    if (look !== 'jade') await tap('.tasbih-look');
+  }
+  await tap('.tasbih-look');
   await back();
   assert.equal(await text('.az-counter .az-digits'), '1');
 
@@ -79,8 +110,14 @@ try {
   await swipe(305, 80);
   assert.equal(await text('.reader-title small'), '2 из 17');
   assert.equal(await text('.az-total'), '0/10');
+  const vibration = page.locator('.reader-tools [aria-label="Вибрация"]');
+  assert.equal(await vibration.getAttribute('aria-pressed'), 'false');
+  await vibration.tap();
+  const before = await page.evaluate(() => window.impacts);
   await tap('.az-mark');
-  await tap('.reader-tools [aria-label="Текст и шрифты"]');
+  assert.equal(await page.evaluate(() => window.impacts), before + 1);
+  assert.ok(await page.locator('.az-mark').evaluate(el => el.getAnimations().length));
+  await tap('.reader-tools [aria-label="Текст и шрифты Аа"]');
   await page.getByRole('slider', { name:'Размер текста' }).press('ArrowRight');
   assert.equal(await text('.reader-title small'), '2 из 17');
   await tap('.ink-close');
@@ -95,6 +132,7 @@ try {
   await page.waitForSelector('.reader-title small');
   assert.equal(await text('.reader-title small'), '2 из 17');
   assert.equal(await text('.az-total'), '1/10');
+  assert.equal(await vibration.getAttribute('aria-pressed'), 'true');
   await back();
   await tap('[data-period="evening"]');
   await page.waitForSelector('.reader-title small');

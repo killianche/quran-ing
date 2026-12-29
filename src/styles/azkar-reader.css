@@ -124,3 +124,8 @@
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
   .reader-pane {background:var(--surface)}
 }
+
+@media(max-width:390px) {
+  .reader-tools { gap: 0 }
+  .reader-head:has([aria-label="Вибрация"]) .reader-title { font-size: clamp(11px,3.6vw,14px) }
+}
