@@ -816,6 +816,9 @@ const THEME_PREVIEW: Record<Theme,
   light:  { canvas: '#ffffff', ink: '#111111' },
   dark:   { canvas: '#000000', ink: '#ececec' },
   pixels: { canvas: '#0c1729', ink: '#86efcf', glow: 'var(--pixels-scene)', glowSize: 'cover' },
+  neon:  { canvas: '#051813', ink: '#53ffa2', glow: 'var(--neon-scene)', glowSize: 'cover' },
+  titan:  { canvas: '#090a0d', ink: '#ff606a', glow: 'var(--titan-scene)', glowSize: 'cover' },
+  grove:  { canvas: '#061f20', ink: '#ffd471', glow: 'var(--grove-scene)', glowSize: 'cover' },
   tokyo:  { canvas: '#191322', ink: '#ffaccb', glow: 'var(--tokyo-scene)', glowSize: 'cover' },
   aurora: {
     canvas: '#f7f4ec',
@@ -856,11 +859,6 @@ function ThemePicker({ theme, setTheme }: {
   return (
     <section>
       <p style={sectionTitle}>Оформление</p>
-      {/* Две колонки, а не пять в ряд: на 380-px попапе колонка
-          шириной 70 px превращает превью в марку, и отличить белую
-          бумагу от белой с фактурой становится невозможно.  Последняя
-          тема просто уходит на третий ряд в одиночку — это честнее,
-          чем ужимать все ради симметрии. */}
       <div style={{
         display: 'grid',
         gridTemplateColumns: '1fr 1fr',
@@ -891,7 +889,7 @@ function ThemePicker({ theme, setTheme }: {
                 style={{
                   position: 'relative',
                   display: 'block',
-                  height: '64px',
+                  height: 'clamp(48px, 8dvh, 64px)',
                   borderRadius: '10px',
                   overflow: 'hidden',
                   background: preview.canvas,
@@ -906,8 +904,10 @@ function ThemePicker({ theme, setTheme }: {
               >
                 {preview.glow && (
                   <span style={{
-                    position: 'absolute', inset: 0,
+                    position: 'absolute',
                     background: preview.glow,
+                    inset: active ? 3 : 0,
+                    borderRadius: active ? '7px' : undefined,
                     imageRendering: id === 'pixels' ? 'pixelated' : 'auto',
                     backgroundSize: preview.glowSize,
                     backgroundPosition: 'center',

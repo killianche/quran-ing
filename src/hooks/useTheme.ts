@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 
 /**
- * Семь тем. Пиксели и Токио используют собственные ночные пейзажи.
+ * Десять тем. Пять из них используют собственные ночные пейзажи.
  *
  *   light   — белая бумага, чёрные чернила
  *   dark    — мягкий графит #1a1a1c
@@ -18,7 +18,7 @@ import { useState, useEffect } from 'react';
 
 export type ThemeMode = 'light' | 'dark' | 'cosmic';
 
-export type Theme = 'light' | 'dark' | 'aurora' | 'aurora2' | 'cosmos' | 'pixels' | 'tokyo';
+export type Theme = 'light' | 'dark' | 'aurora' | 'aurora2' | 'cosmos' | 'pixels' | 'tokyo' | 'neon' | 'titan' | 'grove';
 
 /*
  * Порядок в списке оформления.  «Бежевая» первой — она и так дефолт
@@ -30,7 +30,7 @@ export type Theme = 'light' | 'dark' | 'aurora' | 'aurora2' | 'cosmos' | 'pixels
  * допустимых значений при чтении localStorage — перестановка ничей
  * сохранённый выбор не ломает.
  */
-export const ALL_THEMES: Theme[] = ['aurora', 'aurora2', 'cosmos', 'dark', 'light', 'pixels', 'tokyo'];
+export const ALL_THEMES: Theme[] = ['aurora', 'aurora2', 'cosmos', 'dark', 'light', 'pixels', 'tokyo', 'neon', 'titan', 'grove'];
 
 export const THEME_LABELS: Record<Theme, string> = {
   light:  'Светлая',
@@ -46,6 +46,9 @@ export const THEME_LABELS: Record<Theme, string> = {
   cosmos: 'Космос',
   pixels: 'Пиксели',
   tokyo: 'Токио',
+  neon: 'Неон',
+  titan: 'Титан',
+  grove: 'Чаща',
 };
 
 /** Первый запуск открывается на светло-бежевой теме — это визуальная подпись
@@ -81,8 +84,7 @@ function migrateLegacy(v: string): Theme | null {
 export function themeMode(t: Theme): ThemeMode {
   if (t === 'aurora2' || t === 'cosmos') return 'cosmic';
   if (t === 'aurora') return 'light';
-  if (t === 'pixels' || t === 'tokyo') return 'dark';
-  return t;
+  return t === 'light' ? 'light' : 'dark';
 }
 
 /** Светлая ли тема по существу.  Отдельная функция, потому что

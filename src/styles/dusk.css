@@ -48,7 +48,7 @@
   background-blend-mode: screen;
 }
 [data-theme="cosmos"] .dusk::before { filter: hue-rotate(32deg); }
-:is([data-theme="pixels"], [data-theme="tokyo"]) .dusk::before {
+:is([data-theme="pixels"], [data-theme="tokyo"], [data-theme="neon"], [data-theme="titan"], [data-theme="grove"]) .dusk::before {
   top: calc(var(--top) + clamp(78px, 29vw, 119px));
   height: clamp(161px, 51vw, 216px);
   width: min(100%, 500px);
@@ -312,3 +312,21 @@ nav[data-player-nav] [aria-current=page]::before {
   box-shadow: 0 4px #3b9187, 0 0 0 5px var(--brand-soft);
 }
 [data-theme="pixels"] .dusk-time { font-family: ui-monospace, monospace; }
+
+:is([data-theme="neon"], [data-theme="titan"], [data-theme="grove"]) .dusk-arabic {
+  text-shadow: 0 1px 3px #061013, 0 0 14px #071014, 0 0 28px #071014;
+}
+[data-theme="neon"] .dusk-controls .dusk-play {
+  box-shadow: 0 0 0 6px #42ffa71a, 0 0 26px #27ffa644, inset 0 1px 1px #deffec;
+}
+[data-theme="neon"] .dusk-thumb { box-shadow: 0 0 14px #4aff8f42; }
+[data-theme="titan"] .dusk-controls .dusk-play {
+  background: linear-gradient(150deg, #ff8484, #fa3e4f);
+  box-shadow: 0 0 0 4px #111319, 0 -1px 0 6px #aeb5c1, 0 2px 0 6px #444956, 0 9px 30px #ff313129;
+}
+[data-theme="titan"] .dusk-switch { border-color: #6c6e76; }
+[data-theme="titan"] .dusk-art { border-radius: 7px; }
+[data-theme="grove"] .dusk-controls .dusk-play {
+  background: linear-gradient(130deg, #ffebb5 0 25%, #ffd471 25% 72%, #f1ab52 72%);
+  box-shadow: 0 0 0 6px #dcc36222, 0 8px 28px #ffb64727;
+}

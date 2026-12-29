@@ -132,6 +132,10 @@ const TABS_CALL = 'setTabs:"quran=book.fill,azkar=moon.fill,player=play.circle.f
   m.tintNativeTabBar('tokyo');
   same('Цвета новых тем', __nativeMock.calls.slice(-2), ['colors:"#86efcf"', 'colors:"#ffaccb"']);
 
+  for (const id of ['neon', 'titan', 'grove']) {
+    m.tintNativeTabBar(id);
+    same('Нативный акцент ' + id, __nativeMock.calls.at(-1), 'colors:"' + m.BRAND_HEX[id] + '"');
+  }
   m.selectNativeTab('azkar');
   same('выбор вкладки уходит в плагин', __nativeMock.calls.at(-1), 'select:"azkar"');
 }
@@ -196,7 +200,7 @@ const TABS_CALL = 'setTabs:"quran=book.fill,azkar=moon.fill,player=play.circle.f
   const html = readFileSync(resolve(ROOT, 'index.html'), 'utf8');
   const firstPaint = html.match(/var VALID = \[(.*?)\]/)?.[1].match(/[a-z0-9]+/g);
   same('Одинаковые темы до и после загрузки', firstPaint?.sort(), [...ALL_THEMES].sort());
-  for (const id of ['pixels', 'tokyo']) {
+  for (const id of ['pixels', 'tokyo', 'neon', 'titan', 'grove']) {
     check(id + ' в настройках', ALL_THEMES.includes(id) && THEME_LABELS[id]);
     same('Режим ' + id, themeMode(id), 'dark');
     same('Цвет ' + id, brandOf([id]), m.BRAND_HEX[id]);

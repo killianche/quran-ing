@@ -79,7 +79,7 @@ const NATIVE_TABS: { id: TabId; title: string; systemImage: string }[] = [
  * (светлые темы / тёмные). Плагин принимает только #RRGGBB, а CSS-переменную
  * с нативной стороны не прочитать.
  */
-export const BRAND_HEX = { light: '#7c6340', dark: '#dcc5a3', pixels: '#86efcf', tokyo: '#ffaccb' } as const;
+export const BRAND_HEX = { light: '#7c6340', dark: '#dcc5a3', pixels: '#86efcf', tokyo: '#ffaccb', neon: '#53ffa2', titan: '#ff606a', grove: '#ffd471' } as const;
 
 /** Геометрия веб-капсулы: высота содержимого, зазор и подрезка зоны. */
 export const WEB_BAR = {
@@ -189,7 +189,8 @@ let lastTint = '';
 /** Цвет выбранной вкладки под тему приложения. */
 export function tintNativeTabBar(theme: Theme): void {
   if (mode !== 'native') return;
-  const hex = theme === 'pixels' || theme === 'tokyo' ? BRAND_HEX[theme]
+  const hex = theme === 'pixels' || theme === 'tokyo' || theme === 'neon' || theme === 'titan' || theme === 'grove'
+    ? BRAND_HEX[theme]
     : themeMode(theme) === 'light' ? BRAND_HEX.light : BRAND_HEX.dark;
   if (hex === lastTint) return;
   lastTint = hex;

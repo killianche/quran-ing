@@ -621,10 +621,10 @@
   outline-offset: -2px;
 }
 
-:is([data-theme="pixels"], [data-theme="tokyo"]) .pod-library {
+:is([data-theme="pixels"], [data-theme="tokyo"], [data-theme="neon"], [data-theme="titan"], [data-theme="grove"]) .pod-library {
   background: linear-gradient(var(--brand-soft), transparent 185px), var(--canvas);
 }
-:is([data-theme="pixels"], [data-theme="tokyo"]) :is(.pod-seal) {
+:is([data-theme="pixels"], [data-theme="tokyo"], [data-theme="neon"], [data-theme="titan"], [data-theme="grove"]) :is(.pod-seal) {
   color: var(--brand);
 }
 [data-theme="pixels"] :is(.pod-author, .pod-chips button::before, .pod-preview, .pod-stack-back, .pod-find label) {
@@ -632,3 +632,7 @@
 }
 [data-theme="pixels"] .pod-duration { font-family: ui-monospace, monospace; }
 [data-theme="tokyo"] .pod-chips button::before { border-radius: 22px; }
+[data-theme="neon"] .pod-chips button::before { border-radius: 18px; box-shadow: inset 0 0 0 1px #53ffa23b; }
+[data-theme="titan"] :is(.pod-author, .pod-chips button::before, .pod-preview, .pod-stack-back, .pod-find label) { border-radius: 6px; }
+[data-theme="titan"] .pod-chips button::before { border-top: 1px solid #dfe8ff47; }
+[data-theme="grove"] .pod-chips button::before { border-radius: 3px 12px; }

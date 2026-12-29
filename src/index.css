@@ -825,6 +825,9 @@ body {
    чёрного неба. Правило неочевидное, потому что ломается не код, а вид. */
 [data-theme="pixels"] .liquid-glass,
 [data-theme="tokyo"] .liquid-glass,
+[data-theme="neon"] .liquid-glass,
+[data-theme="titan"] .liquid-glass,
+[data-theme="grove"] .liquid-glass,
 [data-theme="dark"] .liquid-glass,
 [data-theme="aurora2"] .liquid-glass,
 [data-theme="cosmos"] .liquid-glass {
@@ -1505,7 +1508,7 @@ body {
   --dusk-moon-b: #5560d2;
   --dusk-star: #6f79e0;
 }
-[data-theme="pixels"], [data-theme="tokyo"],
+[data-theme="pixels"], [data-theme="tokyo"], [data-theme="neon"], [data-theme="titan"], [data-theme="grove"],
 [data-theme="dark"], [data-theme="aurora2"], [data-theme="cosmos"] {
   --dusk-halo: #9aa5ff;
   --dusk-moon-a: #fbf6ff;
@@ -1593,7 +1596,7 @@ body {
 [data-highlight-style="color"][data-theme="aurora"] [data-active-word] {
   color: var(--ayah-word-color-light, #2563eb) !important;
 }
-[data-highlight-style="color"]:is([data-theme="pixels"],[data-theme="tokyo"]) [data-active-word],
+[data-highlight-style="color"]:is([data-theme="pixels"], [data-theme="tokyo"], [data-theme="neon"], [data-theme="titan"], [data-theme="grove"]) [data-active-word],
 [data-highlight-style="color"][data-theme="dark"] [data-active-word],
 [data-highlight-style="color"][data-theme="aurora2"] [data-active-word],
 [data-highlight-style="color"][data-theme="cosmos"] [data-active-word] {
@@ -1921,7 +1924,77 @@ body {
 /* Локальные панорамы нужны и в превью, когда активна другая тема. */
 :root {
   --pixels-scene: url('./assets/pixels.png');
+  --neon-scene: url('./assets/neon.webp');
+  --titan-scene: url('./assets/titan.webp');
+  --grove-scene: url('./assets/grove.webp');
   --tokyo-scene: url('./assets/tokyo.webp');
+}
+[data-theme="neon"] {
+  --brand: #53ffa2;
+  --brand-rgb: 83 255 162;
+  --brand-soft: #104631;
+  --on-brand: #022316;
+  --canvas: #051813;
+  --canvas-soft: #071e18;
+  --surface: #0c2b21;
+  --surface-rgb: 12 43 33;
+  --surface-strong: #123d2e;
+  --ink: #eefff6;
+  --ink-rgb: 238 255 246;
+  --ink-soft: #d3f9e6;
+  --ink-soft-rgb: 211 249 230;
+  --body: #b5e7d1;
+  --muted: #9bc9b8;
+  --muted-soft: #82aa9c;
+  --hairline: #225341;
+  --hairline-soft: #174634;
+  --hairline-strong: #347961;
+  --panorama: var(--neon-scene);
+}
+[data-theme="titan"] {
+  --brand: #ff606a;
+  --brand-rgb: 255 96 106;
+  --brand-soft: #400f1a;
+  --on-brand: #210308;
+  --canvas: #090a0d;
+  --canvas-soft: #101115;
+  --surface: #17191e;
+  --surface-rgb: 23 25 30;
+  --surface-strong: #25272f;
+  --ink: #f4f6fc;
+  --ink-rgb: 244 246 252;
+  --ink-soft: #e0e5f1;
+  --ink-soft-rgb: 224 229 241;
+  --body: #cbd1dc;
+  --muted: #aab2c3;
+  --muted-soft: #929aad;
+  --hairline: #393d48;
+  --hairline-soft: #292d34;
+  --hairline-strong: #606571;
+  --panorama: var(--titan-scene);
+  --scene-radius: 8px;
+}
+[data-theme="grove"] {
+  --brand: #ffd471;
+  --brand-rgb: 255 212 113;
+  --brand-soft: #374a28;
+  --on-brand: #201c09;
+  --canvas: #061f20;
+  --canvas-soft: #082524;
+  --surface: #0d3331;
+  --surface-rgb: 13 51 49;
+  --surface-strong: #174744;
+  --ink: #fff8e2;
+  --ink-rgb: 255 248 226;
+  --ink-soft: #fbf2cc;
+  --ink-soft-rgb: 251 242 204;
+  --body: #e2e6ca;
+  --muted: #bbcdb5;
+  --muted-soft: #91b0a2;
+  --hairline: #31554a;
+  --hairline-soft: #1f443c;
+  --hairline-strong: #658059;
+  --panorama: var(--grove-scene);
 }
 [data-theme="pixels"] {
   --brand: #86efcf;
@@ -1969,7 +2042,7 @@ body {
   --hairline-strong: #765473;
   --panorama: var(--tokyo-scene);
 }
-:is([data-theme="pixels"], [data-theme="tokyo"]) {
+:is([data-theme="pixels"], [data-theme="tokyo"], [data-theme="neon"], [data-theme="titan"], [data-theme="grove"]) {
   color-scheme: dark;
   --danger: #ff9d9d;
   --danger-soft: rgb(255 105 105 / .16);
@@ -1978,9 +2051,9 @@ body {
   --ayah-audio-fill: rgb(var(--brand-rgb) / .14);
   --ayah-audio-halo: rgb(var(--brand-rgb) / .08);
 }
-:is([data-theme="pixels"], [data-theme="tokyo"]) .home-scene {
+:is([data-theme="pixels"], [data-theme="tokyo"], [data-theme="neon"], [data-theme="titan"], [data-theme="grove"]) .home-scene {
   background: var(--panorama) center 58% / cover;
   image-rendering: var(--pixel-render, auto);
 }
-:is([data-theme="pixels"], [data-theme="tokyo"]) .home-scene svg { display: none; }
+:is([data-theme="pixels"], [data-theme="tokyo"], [data-theme="neon"], [data-theme="titan"], [data-theme="grove"]) .home-scene svg { display: none; }
 .home-scene > svg { display: block; }
