@@ -20,10 +20,7 @@
  */
 
 import { useState } from 'react';
-import {
-  SettingsSheet, Switch, ScalePicker, FontChips,
-  settingCard, cardTitle,
-} from './ReadingSettings';
+import { SettingsSheet, Languages, LangBody } from './ReadingSettings';
 import { AZKAR_FONTS, type AzkarFontId } from '../lib/azkarFonts';
 import { LATIN_FONTS, type LatinFontId } from '../lib/typography';
 
@@ -82,173 +79,24 @@ export function AzkarTypographySettings(p: AzkarTypographyProps) {
 
   return (
     <SettingsSheet onClose={p.onClose} title={p.title ?? 'Текст азкара'} placement="top-popover" anchorEl={p.anchorEl}>
-      <section style={settingCard}>
-        <p style={cardTitle}>Текст и шрифты</p>
-
-        {/* Inner language tabs — three columns on the Azkar screen.
-            Раньше их было четыре (с ингушским) и подписи приходилось
-            резать до «Араб.» / «Инг.»; теперь на 375 px каждая вкладка
-            получает ~113 px и полные слова помещаются свободно. */}
-        <div style={{
-          display: 'grid', gridTemplateColumns: '1fr 1fr 1fr',
-          gap: 'var(--space-tight)',
-          background: 'var(--bg)', border: '1px solid var(--hairline)',
-          borderRadius: 'var(--radius-control)', padding: 'var(--space-tight)',
-          marginBottom: 'var(--space-margin)',
-        }}>
-          {([
-            { id: 'arabic',   label: 'Арабский'      },
-            { id: 'russian',  label: 'Русский'       },
-            { id: 'translit', label: 'Транскрипция'  },
-          ] as const).map(t => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              title={
-                t.id === 'arabic'   ? 'Арабский' :
-                t.id === 'russian'  ? 'Русский перевод' :
-                                      'Транскрипция арабского кириллицей'
-              }
-              style={{
-                minHeight: '36px',
-                padding: 'var(--space-snug) 0', borderRadius: 'var(--radius-chip)',
-                border: 'none',
-                background: tab === t.id
-                  ? 'linear-gradient(rgb(var(--ink-rgb) / 0.08), rgb(var(--ink-rgb) / 0.08)), var(--surface)'
-                  : 'transparent',
-                color: tab === t.id ? 'var(--text-primary)' : 'var(--text-secondary)',
-                cursor: 'pointer',
-                fontFamily: 'inherit',
-                fontSize: 'var(--font-caption1)',
-                fontWeight: tab === t.id
-                  ? 'var(--weight-semibold)'
-                  : 'var(--weight-regular)',
-                boxShadow: tab === t.id
-                  ? 'inset 0 0 0 1.5px var(--text-primary), 0 0 0 3px rgb(var(--ink-rgb) / 0.1)'
-                  : 'none',
-                transition: 'box-shadow 140ms ease, background 140ms ease',
-              }}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        {tab === 'arabic' && (
-          <LangPane
-            visible={p.showArabic}
-            onToggleVisible={() => p.setShowArabic(!p.showArabic)}
-            scale={p.arabicScale}
-            onScale={p.setArabicScale}
-            fontPicker={
-              <FontChips<AzkarFontId>
-                value={p.arabicFont}
-                options={AZKAR_FONTS.map(f => ({ id: f.id, label: f.label, stack: f.stack }))}
-                onChange={p.setArabicFont}
-                preview="بسم الله"
-                dir="rtl"
-              />
-            }
-          />
-        )}
-        {tab === 'russian' && (
-          <LangPane
-            visible={p.showRussian}
-            onToggleVisible={() => p.setShowRussian(!p.showRussian)}
-            scale={p.russianScale}
-            onScale={p.setRussianScale}
-            fontPicker={
-              <FontChips<LatinFontId>
-                value={p.russianFont}
-                options={LATIN_FONTS}
-                onChange={p.setRussianFont}
-                preview="Благословен"
-              />
-            }
-          />
-        )}
-        {tab === 'translit' && (
-          <LangPane
-            visible={p.showTranslit}
-            onToggleVisible={() => p.setShowTranslit(!p.showTranslit)}
-            scale={p.translitScale}
-            onScale={p.setTranslitScale}
-            fontPicker={
-              <FontChips<LatinFontId>
-                value={p.translitFont}
-                options={LATIN_FONTS}
-                onChange={p.setTranslitFont}
-                preview="Аллахумма"
-              />
-            }
-          />
+      <section className="ink-typography">
+        <Languages value={tab} onChange={setTab} options={[
+          ['arabic', 'Арабский'], ['russian', 'Русский'], ['translit', 'Транскрипция'],
+        ]} />
+        {tab === 'arabic' ? (
+          <LangBody visible={p.showArabic} onToggleVisible={() => p.setShowArabic(!p.showArabic)}
+            font={p.arabicFont} onFont={p.setArabicFont} options={AZKAR_FONTS}
+            scale={p.arabicScale} onScale={p.setArabicScale} preview="بسم الله" dir="rtl" />
+        ) : tab === 'russian' ? (
+          <LangBody visible={p.showRussian} onToggleVisible={() => p.setShowRussian(!p.showRussian)}
+            font={p.russianFont} onFont={p.setRussianFont} options={LATIN_FONTS}
+            scale={p.russianScale} onScale={p.setRussianScale} preview="Благословен" />
+        ) : (
+          <LangBody visible={p.showTranslit} onToggleVisible={() => p.setShowTranslit(!p.showTranslit)}
+            font={p.translitFont} onFont={p.setTranslitFont} options={LATIN_FONTS}
+            scale={p.translitScale} onScale={p.setTranslitScale} preview="Аллахумма" />
         )}
       </section>
     </SettingsSheet>
   );
 }
-
-/** Per-tab body: Visibility toggle → (optional) Font picker → Size.
- *  Same vertical rhythm as the Quran's LangBody but with Azkar-specific
- *  font catalog passed in as a ReactNode so the picker can be omitted
- *  cleanly for the three non-Arabic tabs (they all share the same
- *  system fonts and have no per-language family choice). */
-function LangPane({
-  visible, onToggleVisible, scale, onScale, fontPicker,
-}: {
-  visible: boolean;
-  onToggleVisible: () => void;
-  scale: number;
-  onScale: (v: number) => void;
-  fontPicker?: React.ReactNode;
-}) {
-  return (
-    <div>
-      <div
-        onClick={onToggleVisible}
-        role="button"
-        aria-label={visible ? 'Скрыть' : 'Показать'}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: 'var(--space-cozy)',
-          cursor: 'pointer',
-          userSelect: 'none',
-        }}
-      >
-        <span style={{
-          fontSize: 'var(--font-caption2)',
-          fontWeight: 'var(--weight-semibold)',
-          color: 'var(--text-tertiary)',
-          letterSpacing: '0.10em',
-          textTransform: 'uppercase',
-        }}>
-          {visible ? 'Видно' : 'Скрыто'}
-        </span>
-        <Switch on={visible} />
-      </div>
-
-      {fontPicker && (
-        <>
-          <p style={sectionLabel}>Шрифт</p>
-          {fontPicker}
-        </>
-      )}
-
-      <div style={{ marginTop: fontPicker ? 'var(--space-cozy)' : 0 }}>
-        <p style={sectionLabel}>Размер</p>
-        <ScalePicker value={scale} onChange={onScale} />
-      </div>
-    </div>
-  );
-}
-
-const sectionLabel: React.CSSProperties = {
-  margin: '0 0 var(--space-snug)',
-  fontSize: 'var(--font-caption2)',
-  fontWeight: 'var(--weight-semibold)',
-  color: 'var(--text-tertiary)',
-  textTransform: 'uppercase',
-  letterSpacing: '0.10em',
-};

@@ -86,6 +86,7 @@ export type HeaderAction = {
   onClick: () => void;
   /** Кнопка в «нажатом» состоянии — открыт её попап. */
   active?: boolean;
+  popup?: 'dialog';
   /** Ref нужен попаповам: они якорятся под своей кнопкой. */
   ref?: React.Ref<HTMLButtonElement>;
   /** Подсказка при наведении, если длиннее подписи. */
@@ -123,6 +124,7 @@ export function ScreenHeader({
     return () => clearTimeout(id);
   }, [visible]);
 
+  const wrapTitle = !subtitle && actions.length >= 3;
   return (
     <header
       role="banner"
@@ -172,12 +174,16 @@ export function ScreenHeader({
             style={{
               // Title 3 — ближайшая ступень iOS к прежним 19px.  Nav-bar
               // Headline (17) в строке панели читался бы потерянно.
-              fontSize: 'var(--font-title3)',
-              lineHeight: 'var(--leading-title3)',
+              fontSize: wrapTitle ? 'clamp(16px, 5vw, var(--font-title3))' : 'var(--font-title3)',
+              lineHeight: wrapTitle ? 1.08 : 'var(--leading-title3)',
               fontWeight: 'var(--weight-semibold)',
               color: 'var(--text-primary)',
               letterSpacing: 'var(--tracking-tight)',
-              whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+              overflow: 'hidden', textOverflow: 'ellipsis',
+              ...(wrapTitle ? {
+                display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
+                whiteSpace: 'normal', overflowWrap: 'anywhere',
+              } : { whiteSpace: 'nowrap' }),
             }}
           >
             {title}
@@ -297,6 +303,8 @@ function HeaderActionGroup({ actions, interactive = true }: {
           aria-label={a.label}
           title={a.title ?? a.label}
           className="icon-btn ios-header-button"
+          aria-haspopup={a.popup}
+          aria-expanded={a.popup ? a.active : undefined}
           data-active={a.active}
           style={{
             width: 'var(--hit-min)', height: 'var(--hit-min)', flexShrink: 0,

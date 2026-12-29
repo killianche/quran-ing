@@ -116,7 +116,7 @@ export function SurahPickerSheet({
           владелец видел то же при прежних 86 %). */}
       <div data-sheet-head="" style={{
         position: 'sticky', top: '-8px', zIndex: 1,
-        margin: '0 -16px', padding: '4px 16px 10px',
+        margin: '0 -16px', padding: '4px 16px 10px', gridTemplateColumns: 'minmax(0, 1fr)',
         background: 'var(--surface)',
         boxShadow: '0 1px 0 var(--hairline)',
         display: 'grid', gap: '10px',
@@ -124,7 +124,7 @@ export function SurahPickerSheet({
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minHeight: '44px' }}>
           <span style={{
             flex: 1, minWidth: 0,
-            fontSize: '17px',
+            fontSize: '22px',
             fontWeight: 'var(--weight-semibold)',
             letterSpacing: '-0.01em',
             color: 'var(--text-primary)',
@@ -162,7 +162,7 @@ export function SurahPickerSheet({
               onClick={() => { setQuery(''); inputRef.current?.focus(); }}
               aria-label="Очистить"
               className="icon-btn"
-              style={{ width: '32px', height: '32px', marginRight: '-8px', flexShrink: 0, color: 'var(--text-tertiary)' }}
+              style={{ width: '44px', height: '44px', marginRight: '-8px', flexShrink: 0, color: 'var(--text-tertiary)' }}
             >
               <Close size={ICON_SIZE.sm} />
             </button>

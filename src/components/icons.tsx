@@ -329,6 +329,15 @@ export const Microphone = ({ size = ICON_SIZE.md, className, style }: Props) => 
   </svg>
 );
 
+/** Чтец суры. Микрофоном уже обозначены лекции. */
+export const Headphones = ({ size = ICON_SIZE.md, className, style }: Props) => (
+  <svg {...stroke(size, className, style)}>
+    <path d="M3 15v-3a9 9 0 0 1 18 0v3" />
+    <rect x="3" y="12" width="5.25" height="8.5" rx="2.25" />
+    <rect x="15.75" y="12" width="5.25" height="8.5" rx="2.25" />
+  </svg>
+);
+
 export const TabCalendar = ({ size = ICON_SIZE.md, className, style }: Props) => (
   <svg {...stroke(size, className, style)}>
     <rect x="3" y="5" width="18" height="16" rx="4" />

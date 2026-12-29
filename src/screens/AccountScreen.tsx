@@ -59,22 +59,6 @@ import type { DocumentId } from './DocumentScreen';
 /** Версия из package.json, подставляется при сборке (см. vite.config.ts). */
 declare const __APP_VERSION__: string;
 
-/**
- * Единственная форма капс-подзаголовка на экране.
- *
- * В шкале нет трекинга для прописных: `--tracking-loose` (0.01em)
- * рассчитан на мелкий СТРОЧНЫЙ текст — им набрана подпись в
- * ScreenHeader.  На капсе 11px такой разряд слипается, поэтому значение
- * задано явно и ровно одно на весь файл.
- */
-const CAP_LABEL: React.CSSProperties = {
-  fontSize: 'var(--font-caption2)',
-  lineHeight: 'var(--leading-caption2)',
-  fontWeight: 'var(--weight-semibold)',
-  letterSpacing: '0.1em',
-  textTransform: 'uppercase',
-};
-
 type Props = {
   theme: Theme;
   setTheme: (t: Theme) => void;
@@ -99,7 +83,7 @@ export function AccountScreen({ theme, setTheme, onBack, onOpenDocument }: Props
   };
 
   return (
-    <div style={{
+    <div className="ink-account" style={{
       minHeight: '100dvh',
       maxWidth: 'min(100%, 720px)',
       margin: '0 auto',
@@ -128,55 +112,21 @@ export function AccountScreen({ theme, setTheme, onBack, onOpenDocument }: Props
       />
 
       {/* ── Имя ──────────────────────────────────────────────────────── */}
-      <Card>
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 'var(--space-cozy)',
-          padding: 'var(--space-margin) var(--space-margin) var(--space-cozy)',
-        }}>
-          <span style={{
-            flexShrink: 0,
-            width: '52px', height: '52px', borderRadius: 'var(--radius-pill)',
-            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-            border: '1px solid var(--hairline)',
-            background: 'rgb(var(--ink-rgb) / 0.05)',
-            color: 'var(--text-secondary)',
-          }}>
-            <Person size={ICON_SIZE.lg} />
-          </span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <label style={{
-              ...CAP_LABEL,
-              display: 'block', marginBottom: 'var(--space-tight)',
-              color: 'var(--text-tertiary)',
-            }}>
-              Имя
-            </label>
-            <input
-              value={name}
-              onChange={e => commitName(e.target.value)}
-              maxLength={MAX_NAME_LENGTH}
-              placeholder="Как к вам обращаться"
-              aria-label="Имя"
-              style={{
-                width: '100%', minHeight: '30px',
-                border: 'none', background: 'transparent',
-                color: 'var(--text-primary)',
-                fontFamily: 'inherit',
-                fontSize: 'var(--font-body)',
-                lineHeight: 'var(--leading-body)',
-                fontWeight: 'var(--weight-regular)',
-                letterSpacing: 'var(--tracking-tight)', padding: 0,
-                outline: 'none',
-              }}
-            />
-          </div>
-        </div>
-        <Hint>
-          Имя хранится только на этом устройстве. Входа и синхронизации в
-          приложении нет: ваши списки, закладки и настройки никуда не
-          отправляются.
-        </Hint>
-      </Card>
+      <section className="ink-card ink-identity">
+        <div className="ink-portrait" aria-hidden="true" />
+        <label>
+          <span aria-hidden="true"><Person size={ICON_SIZE.lg} /></span>
+          <span>Имя</span>
+          <input
+            value={name}
+            onChange={e => commitName(e.target.value)}
+            maxLength={MAX_NAME_LENGTH}
+            placeholder="Как к вам обращаться?"
+            aria-label="Имя"
+          />
+        </label>
+        <Hint>Имя, закладки и настройки хранятся только на этом устройстве.</Hint>
+      </section>
 
       {/* ── Оформление ───────────────────────────────────────────────── */}
       <SectionTitle>Настройки</SectionTitle>
@@ -187,8 +137,7 @@ export function AccountScreen({ theme, setTheme, onBack, onOpenDocument }: Props
           onClick={() => setThemeOpen(true)}
         />
         <Hint>
-          Размер текста и шрифты настраиваются там, где читают: в Коране и
-          азкарах — своей кнопкой в шапке.
+          Шрифт и размер текста можно изменить в Коране и азкарах кнопкой «Аа».
         </Hint>
       </Card>
 
@@ -350,33 +299,11 @@ export function AccountScreen({ theme, setTheme, onBack, onOpenDocument }: Props
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <p style={{
-      ...CAP_LABEL,
-      margin: 'var(--space-section) var(--space-hair) var(--space-snug)',
-      color: 'var(--text-tertiary)',
-    }}>
-      {children}
-    </p>
-  );
+  return <h2 className="ink-caption">{children}</h2>;
 }
 
 function Card({ children }: { children: React.ReactNode }) {
-  return (
-    <section style={{
-      borderRadius: 'var(--radius-card)',
-      border: '1px solid var(--hairline)',
-      background: `
-        radial-gradient(120% 130% at 100% 0%,
-          rgb(var(--ink-rgb) / 0.04) 0%,
-          transparent 58%),
-        var(--surface)
-      `,
-      overflow: 'hidden',
-    }}>
-      {children}
-    </section>
-  );
+  return <section className="ink-card">{children}</section>;
 }
 
 function Divider() {
@@ -534,14 +461,5 @@ function AzkarOrderPicker() {
 }
 
 function Hint({ children }: { children: React.ReactNode }) {
-  return (
-    <p style={{
-      margin: 0, padding: '0 var(--space-margin) var(--space-cozy)',
-      fontSize: 'var(--font-caption1)',
-      lineHeight: 'var(--leading-caption1)',
-      color: 'var(--text-tertiary)',
-    }}>
-      {children}
-    </p>
-  );
+  return <p className="ink-hint">{children}</p>;
 }

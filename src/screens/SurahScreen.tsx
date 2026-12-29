@@ -63,10 +63,10 @@ import { useChunkedRender } from '../hooks/useChunkedRender';
 import { ArabicAyahRouter } from '../components/ArabicAyahRouter';
 import { FontErrorBanner } from '../components/FontErrorBanner';
 import { loadArabicEditions } from '../lib/arabicEditions';
-import { ThemeSettings, TypographySettings } from '../components/ReadingSettings';
+import { ReciterSettings, ThemeSettings, TypographySettings } from '../components/ReadingSettings';
 import { AudioSpinner } from '../components/BottomDock';
 import {
-  Typography, Appearance,
+  Typography, Headphones, Appearance,
   Bookmark as BookmarkIcon, BookOpen, Play, Pause, ICON_SIZE } from '../components/icons';
 import { ScreenHeader, screenHeaderOffset } from '../components/ScreenHeader';
 import { type Theme } from '../hooks/useTheme';
@@ -197,8 +197,14 @@ export function SurahScreen({
 
   // ── Header popovers ────────────────────────────────────────────────────────
   const [jumpOpen,       setJumpOpen]       = useState(false);
-  const [themeOpen,      setThemeOpen]      = useState(false);
-  const [typographyOpen, setTypographyOpen] = useState(false);
+  type ReadingPanel = 'type' | 'reciter' | 'theme';
+  const [panel, setPanel] = useState<ReadingPanel | null>(null);
+  const togglePanel = (next: ReadingPanel) => {
+    setJumpOpen(false);
+    setPanel(current => current === next ? null : next);
+  };
+  const closePanel = useCallback(() => setPanel(null), []);
+  const reciterBtnRef = useRef<HTMLButtonElement>(null);
   const [headerVisible,  setHeaderVisible]  = useState(true);
   const themeBtnRef      = useRef<HTMLButtonElement>(null);
   const typographyBtnRef = useRef<HTMLButtonElement>(null);
@@ -211,7 +217,7 @@ export function SurahScreen({
     scrollY: number;
     moved: boolean;
   } | null>(null);
-  const closeAll = () => { setJumpOpen(false); setThemeOpen(false); setTypographyOpen(false); };
+  const closeAll = () => { setJumpOpen(false); setPanel(null); };
   /** Когда лента последний раз прокручивалась. */
   const lastScrollAtRef = useRef(0);
 
@@ -326,7 +332,7 @@ export function SurahScreen({
   // AyahRow в memo, и новый пропс на каждый рендер ломал бы оптимизацию.
   const [tafsirAyah, setTafsirAyah] = useState<number | null>(null);
   const handleAyahTafsir = useCallback((_surah: number, ayah: number) => {
-    setJumpOpen(false); setThemeOpen(false); setTypographyOpen(false);
+    setJumpOpen(false); setPanel(null);
     setTafsirAyah(ayah);
   }, []);
   useEffect(() => setTafsirAyah(null), [surahNumber]);
@@ -932,17 +938,28 @@ export function SurahScreen({
               key: 'type',
               label: 'Текст и шрифты',
               icon: <Typography size={ICON_SIZE.lg} />,
-              active: typographyOpen,
+              popup: 'dialog',
+              active: panel === 'type',
               ref: typographyBtnRef,
-              onClick: () => { setTypographyOpen(v => !v); setJumpOpen(false); setThemeOpen(false); },
+              onClick: () => togglePanel('type'),
+            },
+            {
+              key: 'reciter',
+              label: 'Чтец',
+              icon: <Headphones size={ICON_SIZE.lg} />,
+              popup: 'dialog',
+              active: panel === 'reciter',
+              ref: reciterBtnRef,
+              onClick: () => togglePanel('reciter'),
             },
             {
               key: 'theme',
               label: 'Оформление',
               icon: <Appearance size={ICON_SIZE.lg} />,
-              active: themeOpen,
+              popup: 'dialog',
+              active: panel === 'theme',
               ref: themeBtnRef,
-              onClick: () => { setThemeOpen(v => !v); setJumpOpen(false); setTypographyOpen(false); },
+              onClick: () => togglePanel('theme'),
             },
           ]}
       />
@@ -955,11 +972,11 @@ export function SurahScreen({
           onJump={jumpToAyahNumber}
         />
       )}
-      {themeOpen && (
+      {panel === 'theme' && (
         <ThemeSettings
           theme={theme} setTheme={setTheme}
           reciter={reciter}
-          onClose={() => setThemeOpen(false)}
+          onClose={closePanel}
           anchorEl={themeBtnRef.current}
         />
       )}
@@ -973,10 +990,16 @@ export function SurahScreen({
           onClose={closeTafsir}
         />
       )}
-      {typographyOpen && (
-        <TypographySettings
+      {panel === 'reciter' && (
+        <ReciterSettings
           reciter={reciter} setReciter={setReciter}
           surahNumber={surahNumber}
+          onClose={closePanel}
+          anchorEl={reciterBtnRef.current}
+        />
+      )}
+      {panel === 'type' && (
+        <TypographySettings
           showArabic={showArabic} setShowArabic={setShowArabic}
           showRu={showRu}         setShowRu={setShowRu}
           arabicScale={arabicScale} setArabicScale={setArabicScale}
@@ -987,7 +1010,7 @@ export function SurahScreen({
           inhFont={inhFont}       setInhFont={setInhFont}
           arabicFont={arabicFont} setArabicFont={setArabicFont}
           tajweedStatus={tajweedUiStatus}
-          onClose={() => setTypographyOpen(false)}
+          onClose={closePanel}
           anchorEl={typographyBtnRef.current}
         />
       )}

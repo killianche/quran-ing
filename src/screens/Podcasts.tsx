@@ -1,3 +1,4 @@
+import { GLASS_BLUR } from '../lib/glass';
 import { PlayerPanel, SettingsSheet } from '../components/ReadingSettings';
 import { useState, useRef, useEffect, useId, useMemo, type ReactNode } from 'react';
 import { SectionTabs, useSectionSwipe } from '../components/SectionTabs';
@@ -93,6 +94,7 @@ function Sheet({ title, close, children }: { title: string; close: () => void; c
       ref={ref}
       aria-label={title}
       className="pod-sheet"
+      style={GLASS_BLUR}
       onCancel={close}
       onClick={(e) => {
         if (e.target === ref.current) close();

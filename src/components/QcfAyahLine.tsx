@@ -39,6 +39,7 @@
 
 import { Fragment, useLayoutEffect, useRef } from 'react';
 import { useQcfFont } from '../hooks/useQcfFont';
+import { useFitAyah } from '../hooks/useFitAyah';
 import { useNearViewport } from '../hooks/useNearViewport';
 import { ArabicSkeleton } from './ArabicSkeleton';
 import { qcfPageFamily, type QcfWord, type QcfFontRef } from '../lib/qcf4';
@@ -174,6 +175,7 @@ export function QcfAyahLine({
   // PUA-глифов запасного шрифта не существует.
   const near = useNearViewport(containerRef, !eager);
   const fontsReady = useQcfFont(fonts, eager || near);
+  useFitAyah(containerRef, fontSize, fontsReady);
 
   // Калибровка: измеряем ровно один раз на пару (кегль, ширина) и только
   // по аяту, у которого текст уже нарисован. Дальше замер не повторяется —

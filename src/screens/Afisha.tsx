@@ -1,3 +1,4 @@
+import { GLASS_BLUR } from '../lib/glass';
 import { SectionTabs, useSectionSwipe } from '../components/SectionTabs';
 import { LargeTitleHeader } from '../components/ScreenHeader';
 import type { TabFrame } from '../components/TabPager';
@@ -60,6 +61,7 @@ function Details({ event: e, day, close }: { event: Listing; day: string; close:
     <dialog
       ref={ref}
       className="af-details"
+      style={GLASS_BLUR}
       aria-label={e.title}
       onCancel={close}
       onClick={(ev) => {
