@@ -11,7 +11,7 @@ import {
   LATIN_FONTS, ARABIC_FONTS, SCALE_OPTIONS, SCALE_FONT_PX,
   type LatinFontId, type ArabicFontId,
 } from '../lib/typography';
-import { RECITERS, type ReciterId } from '../lib/reciters';
+import { reciterById, type ReciterId } from '../lib/reciters';
 import {
   getAutoScroll, setAutoScrollPref,
   getHighlightEnabled, setHighlightEnabled,
@@ -24,28 +24,12 @@ import {
 // проверки `!!QURAN_SEGMENTS[reciter]`.  Заменено на сет-константу
 // в reciters.ts — тот же sync-чек, ноль bundle-overhead.
 import { RECITERS_WITH_SEGMENTS, usesWholeAyahHighlight } from '../lib/reciters';
-import { Microphone, Close, ICON_SIZE } from './icons';
+import { reciterInitials, ReciterList } from './ReciterList';
+import { ChevronDown, Close, ICON_SIZE, CheckCircle } from './icons';
 import { OfflineAudioCard } from './OfflineAudioCard';
 import { AudioSpinner } from './BottomDock';
 import { INH_FONT_OPTIONS, INH_SOURCE_APP, INH_SOURCE_TITLE } from '../lib/inhTranslation';
 import { suppressNativeTabBar } from '../lib/nativeTabBar';
-
-const sectionTitle: CSSProperties = {
-  margin: '0 0 8px',
-  fontSize: 'var(--font-caption2)',
-  fontWeight: 'var(--weight-semibold)',
-  color: 'var(--text-tertiary)',
-  textTransform: 'uppercase',
-  letterSpacing: '0.10em',
-};
-
-// ─── Shared bottom-sheet shell ────────────────────────────────────────────
-//
-// Both ThemeSettings and TypographySettings render inside the same
-// bottom-anchored translucent sheet. Extracted here so the two
-// menus stay visually identical and we only adjust the chrome in one
-// place (border-radius, blur, drag-handle, close button, slide-in
-// animation, edge-to-edge width on mobile).
 
 type SheetPlacement = 'bottom-sheet' | 'top-popover';
 
@@ -98,7 +82,7 @@ export function PlayerPanel({ show, children }: { show: boolean; children: React
 }
 
 export function SettingsSheet({
-  onClose,
+  onClose: closeNow,
   children,
   title,
   placement = 'bottom-sheet',
@@ -126,7 +110,21 @@ export function SettingsSheet({
 }) {
   // Both placements share the same React-state-driven entrance animation;
   // bottom-sheet additionally supports swipe-down dismissal.
-  const exit = useContext(FinishSheetExit);
+  const player = useContext(InPlayer);
+  const finish = useContext(FinishSheetExit);
+  const [leaving, setLeaving] = useState(false);
+  const exit = finish ?? (leaving ? closeNow : null);
+  const onClose = () => {
+    if (player || reducedMotion()) closeNow();
+    else setLeaving(true);
+  };
+  const latestClose = useRef(closeNow);
+  latestClose.current = closeNow;
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = window.setTimeout(() => latestClose.current(), 255);
+    return () => clearTimeout(timer);
+  }, [leaving]);
   const [entered, setOpen] = useState(false);
   const open = entered && !exit;
   const [dragging, setDragging] = useState(false);
@@ -169,7 +167,7 @@ export function SettingsSheet({
       history.pushState({ sheet: true }, '');
       pushed = true;
     });
-    const onPop = () => { closedByPop.current = true; onClose(); };
+    const onPop = () => { closedByPop.current = true; latestClose.current(); };
     window.addEventListener('popstate', onPop);
     return () => {
       window.removeEventListener('popstate', onPop);
@@ -199,16 +197,14 @@ export function SettingsSheet({
 
   const sheetRef = useRef<HTMLDivElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
-  const player = useContext(InPlayer);
   useLayoutEffect(() => {
-    if (!player) return;
     const sheet = sheetRef.current!;
     const root = document.getElementById('root')!;
     const previous = document.activeElement as HTMLElement | null;
     const inert = root.inert;
     root.inert = true;
     root.setAttribute('inert', '');
-    const selected = sheet.querySelector<HTMLElement>('[aria-current=true],[aria-checked=true]');
+    const selected = player ? sheet.querySelector<HTMLElement>('[aria-current=true],[aria-checked=true]') : null;
     (selected ?? sheet).focus({ preventScroll: true });
     if (selected) sheet.scrollTop = Math.max(0, selected.offsetTop - sheet.clientHeight / 2);
     return () => {
@@ -229,7 +225,7 @@ export function SettingsSheet({
     setDragY(0);
   };
   const onTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (!isBottom || exit) return;
+    if (!isBottom || exit || (e.target as Element).closest('input,select,textarea')) return;
     if (e.touches.length !== 1) return releaseDrag(true, e.timeStamp);
     if (e.currentTarget.scrollTop > 0) return;
     const y = e.touches[0].clientY;
@@ -471,7 +467,7 @@ export function SettingsSheet({
           смена шрифта видна, но панель теперь явно «поверх». */}
       <div
         ref={backdrop}
-        className={player ? 'dusk-backdrop' : undefined}
+        className={player ? 'ink-shade dusk-backdrop' : 'ink-shade'}
         onClick={exit ? undefined : onClose}
         aria-hidden
         style={{
@@ -487,11 +483,13 @@ export function SettingsSheet({
       <div
         ref={sheetRef}
         data-reading-sheet=""
-        role={player ? 'dialog' : undefined}
-        aria-modal={player || undefined}
-        tabIndex={player ? -1 : undefined}
-        aria-label={player ? title ?? 'Выбор суры' : undefined}
-        className={player ? 'dusk-sheet' : 'liquid-glass'}
+        role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
+        aria-label={title ?? 'Выбор суры'}
+        data-layout={isBottom ? 'sheet' : 'popover'}
+        data-moving={dragging || undefined}
+        className={player ? 'dusk-sheet ink-sheet' : 'ink-sheet'}
         onClick={e => e.stopPropagation()}
         onTouchStart={onTouchStart}
         data-leaving={exit ? '' : undefined}
@@ -504,7 +502,7 @@ export function SettingsSheet({
         style={{
           position: 'fixed',
           zIndex: player ? 81 : 40,
-          // Материал, грань, блик и тени приходят классом `.liquid-glass`;
+          // Материал, грань, блик и тени приходят классом `.ink-sheet`;
           // размытие — инлайном оттуда же, где и у остальных панелей: из CSS
           // его съедает минификатор (см. `src/lib/glass.ts`).
           ...GLASS_BLUR,
@@ -522,7 +520,7 @@ export function SettingsSheet({
             подсказка, поэтому она рисуется только там, где жест
             работает. */}
         {isBottom && (
-          <div
+          <div className="ink-grip"
             aria-hidden
             style={{
               display: 'flex', justifyContent: 'center',
@@ -539,22 +537,10 @@ export function SettingsSheet({
         )}
 
         {title && (
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: '8px',
-            marginBottom: '12px',
-          }}>
-            <span style={{
-              flex: 1, minWidth: 0,
-              fontSize: isBottom ? '17px' : '13px',
-              fontWeight: 'var(--weight-semibold)',
-              color: 'var(--text-primary)',
-              letterSpacing: isBottom ? '-0.01em' : '0.005em',
-              whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-            }}>
-              {title}
-            </span>
+          <header className="ink-head">
+            <h2>{title}</h2>
             <SheetCloseButton onClose={onClose} />
-          </div>
+          </header>
         )}
         {children}
       </div>
@@ -582,6 +568,7 @@ export function SheetCloseButton({ onClose }: { onClose: () => void }) {
   return (
     <button
       onClick={onClose}
+      className="ink-close"
       onPointerDown={() => setPressed(true)}
       onPointerUp={() => setPressed(false)}
       onPointerLeave={() => setPressed(false)}
@@ -661,78 +648,29 @@ export function ThemeSettings(p: ThemeProps) {
   );
 }
 
-/**
- * ReciterCard — выбор чтеца.
- *
- * Отдельный компонент, потому что тот же выбор нужен и листу «Чтение»
- * экрана суры, и полному плееру (PlayerScreen): держать две копии одной
- * сетки — верный способ однажды добавить чтеца в одном месте и забыть про
- * другое.
- */
-export function ReciterCard({ reciter, onPick }: {
+function ReciterCard({ reciter, onPick }: {
   reciter: ReciterId;
   onPick: (id: ReciterId) => void;
 }) {
+  const [expanded, expand] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const { label } = reciterById(reciter);
+  useLayoutEffect(() => {
+    if (expanded) trigger.current?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'instant' : 'smooth' });
+  }, [expanded]);
   return (
-    <section style={settingCard}>
-      <p style={{ ...cardTitle, display: 'flex', alignItems: 'center', gap: '6px' }}>
-        <Microphone size={ICON_SIZE.sm} />
-        Чтец
-      </p>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-        {RECITERS.map(r => {
-          const active = reciter === r.id;
-          return (
-            <button
-              key={r.id}
-              onClick={() => onPick(r.id)}
-              aria-pressed={active}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'flex-start',
-                minHeight: '38px',
-                padding: '8px 10px',
-                borderRadius: '10px',
-                border: `1px solid ${active ? 'var(--text-primary)' : 'var(--hairline)'}`,
-                background: active
-                  ? 'rgb(var(--ink-rgb) / 0.08)'
-                  : 'rgb(var(--ink-rgb) / 0.03)',
-                boxShadow: active ? 'inset 0 0 0 1px var(--text-primary)' : 'none',
-                cursor: 'pointer',
-                fontFamily: 'inherit',
-                textAlign: 'left',
-                overflow: 'hidden',
-                fontSize: 'var(--font-caption1)',
-                fontWeight: 'var(--weight-regular)',
-                letterSpacing: '0.005em',
-                color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
-                transition: 'box-shadow 140ms ease, background 140ms ease',
-              }}
-            >
-              {/* 🔴 Имя переносится на вторую строку, а не обрезается.
-                  «Мухаммад Аль-Люхайдан» (снят 15.11.2026) требовал 180 px,
-                  «Махмуд Халиль Аль-Хусари» ещё длиннее, а плитка в две
-                  колонки даёт 158: при `nowrap` хвост имени просто срезало
-                  краем, причём без многоточия — `text-overflow` не работает
-                  на прямом потомке flex-контейнера. Имя чтеца обрезать
-                  нельзя: по нему его и выбирают.
-
-                  Обе плитки в ряду тянутся до одной высоты сами: у грид-строк
-                  выравнивание stretch по умолчанию. */}
-              <span style={{
-                display: '-webkit-box',
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: 'vertical',
-                overflow: 'hidden',
-                lineHeight: 1.2,
-              }}>
-                {r.label}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+    <section className="ink-reader">
+      <button className="ink-reader-toggle" aria-expanded={expanded} ref={trigger}
+        onClick={() => expand(!expanded)}>
+        {!expanded && <span aria-hidden className="reciter-mono">{reciterInitials(label)}</span>}
+        <span className="ink-current">{expanded ? 'Выберите чтеца' : <><small>Чтец</small>{label}</>}</span>
+        <ChevronDown size={19} />
+      </button>
+      {expanded && <ReciterList current={reciter} onPick={id => {
+        onPick(id);
+        expand(false);
+        trigger.current?.focus({ preventScroll: true });
+      }} />}
     </section>
   );
 }
@@ -773,7 +711,7 @@ function AuroraColourCard({ variant }: { variant: AuroraVariant }) {
               aria-pressed={on}
               title={spec.label}
               style={{
-                width: '40px', height: '40px', borderRadius: '9999px',
+                width: '44px', height: '44px', borderRadius: '9999px',
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                 border: `2px solid ${on ? 'var(--text-primary)' : 'transparent'}`,
                 background: 'transparent',
@@ -799,18 +737,8 @@ function AuroraColourCard({ variant }: { variant: AuroraVariant }) {
   );
 }
 
-/**
- * Превью темы на карточке.
- *
- * Карточка не подписана цветом, а показывает уменьшённую сцену: канва
- * темы, строка «текста» её цветом чернил и характерный фон.
- * Пользователь выбирает глазами,
- * а не читает ярлык.
- *
- * В прежнем QuranIng тут был грид из одиннадцати пресетов на четыре ряда с
- * отдельной функцией-диорамой на каждый; теперь тем три, и превью
- * описывается одной таблицей.
- */
+/** Все семь тем. Однотонные карточки показывают контраст текста,
+ *  пейзажные используют те же изображения, что и фон приложения. */
 const THEME_PREVIEW: Record<Theme,
   { canvas: string; ink: string; glow?: string; glowSize?: string }> = {
   light:  { canvas: '#ffffff', ink: '#111111' },
@@ -849,107 +777,30 @@ const THEME_PREVIEW: Record<Theme,
   },
 };
 
-function ThemePicker({ theme, setTheme }: {
-  theme: Theme;
-  setTheme: (t: Theme) => void;
-}) {
+function ThemePicker({ theme, setTheme }: Pick<ThemeProps, 'theme' | 'setTheme'>) {
+  const plain: Theme[] = ['aurora', 'light', 'dark'];
   return (
-    <section>
-      <p style={sectionTitle}>Оформление</p>
-      {/* Две колонки, а не пять в ряд: на 380-px попапе колонка
-          шириной 70 px превращает превью в марку, и отличить белую
-          бумагу от белой с фактурой становится невозможно.  Последняя
-          тема просто уходит на третий ряд в одиночку — это честнее,
-          чем ужимать все ради симметрии. */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: '1fr 1fr',
-        gap: '10px',
-      }}>
-        {ALL_THEMES.map(id => {
-          const preview = THEME_PREVIEW[id];
-          const active = theme === id;
-          return (
-            <button
-              key={id}
-              onClick={() => setTheme(id)}
-              aria-pressed={active}
-              aria-label={THEME_LABELS[id]}
-              style={{
-                display: 'grid',
-                gap: '6px',
-                padding: 0,
-                border: 'none',
-                background: 'transparent',
-                cursor: 'pointer',
-                fontFamily: 'inherit',
-              }}
-            >
-              {/* Сцена-превью */}
-              <span
-                aria-hidden
-                style={{
-                  position: 'relative',
-                  display: 'block',
-                  height: '64px',
-                  borderRadius: '10px',
-                  overflow: 'hidden',
-                  background: preview.canvas,
-                  // Активная карточка обводится чернилами темы попапа, а
-                  // не темы превью — иначе на белой карточке в тёмном
-                  // интерфейсе обводка исчезает.
-                  boxShadow: active
-                    ? 'inset 0 0 0 2px var(--text-primary), 0 0 0 3px rgb(var(--ink-rgb) / 0.12)'
-                    : 'inset 0 0 0 1px var(--hairline-strong)',
-                  transition: 'box-shadow 140ms ease',
-                }}
-              >
-                {preview.glow && (
-                  <span style={{
-                    position: 'absolute', inset: 0,
-                    background: preview.glow,
-                    imageRendering: id === 'pixels' ? 'pixelated' : 'auto',
-                    backgroundSize: preview.glowSize,
-                    backgroundPosition: 'center',
-                  }} />
-                )}
-                {/* Три «строки текста» — дают почувствовать контраст
-                    чернил на канве ещё до применения темы. */}
-                <span style={{
-                  position: 'absolute',
-                  left: '10px', right: '10px', bottom: '12px',
-                  display: 'grid', gap: '4px',
-                }}>
-                  {[100, 84, 62].map(w => (
-                    <span key={w} style={{
-                      display: 'block',
-                      height: '3px',
-                      width: `${w}%`,
-                      borderRadius: '2px',
-                      background: preview.ink,
-                      opacity: w === 100 ? 0.85 : 0.45,
-                    }} />
-                  ))}
-                </span>
-              </span>
-
-              <span style={{
-                fontSize: 'var(--font-caption2)',
-                fontWeight: active ? 600 : 500,
-                color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
-                letterSpacing: '0.005em',
-                lineHeight: 1,
-              }}>
-                {THEME_LABELS[id]}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </section>
+    <div className="ink-themes" role="group" aria-label="Выбор темы">
+      {[...plain, ...ALL_THEMES.filter(t => !plain.includes(t))].map(id => {
+        const preview = THEME_PREVIEW[id];
+        const active = theme === id;
+        return (
+          <button key={id} className={plain.includes(id) ? 'ink-paper' : 'ink-land'}
+            aria-pressed={active} aria-label={THEME_LABELS[id]} onClick={() => setTheme(id)}>
+            <span className="ink-tile" aria-hidden style={{
+              backgroundColor: preview.canvas, color: preview.ink,
+              backgroundImage: preview.glow, backgroundSize: preview.glowSize,
+            }}>
+              {plain.includes(id) && <b className="display-serif">Аа</b>}
+              {active && <i><CheckCircle size={21} /></i>}
+            </span>
+            {THEME_LABELS[id]}
+          </button>
+        );
+      })}
+    </div>
   );
 }
-
 
 // ─── TypographySettings — `[A]` button ────────────────────────────────────
 //
@@ -1021,55 +872,10 @@ export function TypographySettings(p: TypographyProps) {
     // одну строку, и весь попап снова читается одним куском без
     // переключения вкладок.
     <SettingsSheet onClose={p.onClose} title="Чтение" placement="top-popover" anchorEl={p.anchorEl}>
-      <ReciterCard reciter={p.reciter} onPick={p.setReciter} />
-
-      {/* ── Офлайн-загрузка ────────────────────────────────────────── */}
-      <OfflineAudioCard reciter={p.reciter} surahNumber={p.surahNumber} />
-
-      {/* ── Текст и шрифты ─────────────────────────────────────────── */}
-      <section style={{ ...settingCard, marginTop: '10px' }}>
-        <p style={cardTitle}>Текст и шрифты</p>
-
-        {/* Вкладки языка */}
-        <div style={{
-          display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '4px',
-          background: 'var(--bg)', border: '1px solid var(--hairline)',
-          borderRadius: '10px', padding: '3px',
-          marginBottom: '14px',
-        }}>
-          {([
-            { id: 'arabic',  label: 'Арабский' },
-            { id: 'ingush',  label: 'Ингушский' },
-            { id: 'russian', label: 'Русский'  },
-
-          ] as const).map(t => (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              style={{
-                minHeight: '36px',
-                padding: '9px 0', borderRadius: '7px',
-                border: 'none',
-                background: tab === t.id
-                  ? 'linear-gradient(rgb(var(--ink-rgb) / 0.08), rgb(var(--ink-rgb) / 0.08)), var(--surface)'
-                  : 'transparent',
-                color: tab === t.id ? 'var(--text-primary)' : 'var(--text-secondary)',
-                cursor: 'pointer',
-                fontFamily: 'inherit',
-                fontSize: 'var(--font-footnote)',
-                fontWeight: tab === t.id ? 600 : 500,
-                boxShadow: tab === t.id
-                  ? 'inset 0 0 0 1.5px var(--text-primary), 0 0 0 3px rgb(var(--ink-rgb) / 0.1)'
-                  : 'none',
-                transition: 'box-shadow 140ms ease, background 140ms ease',
-              }}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Тело активного языка */}
+      <section className="ink-typography">
+        <Languages value={tab} onChange={setTab} options={[
+          ['arabic', 'Арабский'], ['ingush', 'Ингушский'], ['russian', 'Русский'],
+        ]} />
         {tab === 'arabic' && (
           <LangBody
             visible={p.showArabic}
@@ -1124,13 +930,9 @@ export function TypographySettings(p: TypographyProps) {
         )}
       </section>
 
-      {/* Автопрокрутка — глобальная настройка воспроизведения: лента
-          сама доезжает до звучащего аята.  Стоит последней строкой,
-          отдельно от карточек. */}
-      <div style={{ marginTop: '10px' }}>
-        <AutoScrollToggleRow />
-      </div>
-
+      <ReciterCard reciter={p.reciter} onPick={p.setReciter} />
+      <AutoScrollToggleRow />
+      <OfflineAudioCard reciter={p.reciter} surahNumber={p.surahNumber} />
     </SettingsSheet>
   );
 }
@@ -1389,35 +1191,12 @@ function AutoScrollToggleRow() {
     setAutoScrollPref(next);
   };
   return (
-    <div
-      onClick={onToggle}
-      role="button"
-      aria-label="Автопрокрутка при чтении"
-      style={{
-        ...settingCard,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        cursor: 'pointer',
-        userSelect: 'none',
-      }}
-    >
-      <span style={{
-        fontSize: 'var(--font-footnote)',
-        fontWeight: 'var(--weight-regular)',
-        color: 'var(--text-primary)',
-        letterSpacing: '0.005em',
-      }}>
-        Автопрокрутка при чтении
-      </span>
-      <Switch on={on} />
-    </div>
+    <button className="ink-toggle ink-auto" role="switch" aria-checked={on} onClick={onToggle}>
+      Автопрокрутка при чтении <Switch on={on} />
+    </button>
   );
 }
 
-// Card chrome shared by all settings sections — frame each visually
-// distinct group so the dense menu reads as a stack of related panels
-// rather than one wall of controls.
 export const settingCard: CSSProperties = {
   border: '1px solid var(--hairline)',
   borderRadius: '14px',
@@ -1437,276 +1216,81 @@ export const cardTitle: CSSProperties = {
 // ─── Internal helper components ───────────────────────────────────────────
 
 export function Switch({ on }: { on: boolean }) {
-  return (
-    <span style={{
-      position: 'relative', display: 'inline-block',
-      width: '30px', height: '17px', borderRadius: '999px',
-      background: on ? 'var(--brand)' : 'var(--hairline-strong)',
-      transition: 'background 0.18s ease',
-      flexShrink: 0,
-    }}>
-      <span style={{
-        position: 'absolute', top: '2px',
-        left: on ? '15px' : '2px',
-        width: '13px', height: '13px', borderRadius: '50%',
-        background: 'var(--surface)', transition: 'left 0.18s ease',
-      }} />
-    </span>
-  );
+  return <span className="ink-switch" aria-hidden data-on={on} />;
 }
 
-/**
- * ScalePicker — размер текста плюсом и минусом.
- *
- * Было четыре кнопки «А» разного кегля в ряд. Владелец 07.09.2026 попросил
- * десять ступеней — а десять кнопок в ряд не помещаются даже на широком
- * телефоне, и разложить их в две строки значит превратить выбор в таблицу.
- *
- * Поэтому шаговый переключатель: минус, образец с номером ступени, плюс.
- * Образец показывает букву тем кеглем, который сейчас выбран, — то есть
- * результат виден до того, как закроешь настройки.
- */
-export function ScalePicker({ value, onChange }: { value: number; onChange: (v: number) => void }) {
-  const шаги = SCALE_OPTIONS.map(o => o.value);
-  // Ближайшая ступень, а не строгое равенство: в localStorage может лежать
-  // значение из старой сборки, и тогда индекс был бы -1.
-  const индекс = шаги.reduce(
-    (лучший, v, i) => Math.abs(v - value) < Math.abs(шаги[лучший] - value) ? i : лучший,
-    0,
-  );
-  const шаг = (куда: -1 | 1) => {
-    const следующий = Math.min(шаги.length - 1, Math.max(0, индекс + куда));
-    if (следующий !== индекс) onChange(шаги[следующий]);
-  };
-
-  const кнопка: React.CSSProperties = {
-    flexShrink: 0,
-    width: '52px', height: '48px',
-    borderRadius: '12px',
-    border: '1px solid var(--hairline)',
-    background: 'rgb(var(--ink-rgb) / 0.03)',
-    color: 'var(--text-primary)',
-    cursor: 'pointer',
-    fontFamily: 'inherit',
-    fontSize: '22px',
-    lineHeight: 1,
-    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-    WebkitTapHighlightColor: 'transparent',
-  };
-
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-      <button
-        onClick={() => шаг(-1)}
-        disabled={индекс === 0}
-        aria-label="Меньше"
-        style={{ ...кнопка, opacity: индекс === 0 ? 0.35 : 1 }}
-      >
-        −
-      </button>
-
-      {/* Образец: буква тем кеглем, что выбран, и номер ступени под ней. */}
-      <span style={{
-        flex: 1, minWidth: 0,
-        height: '48px',
-        borderRadius: '12px',
-        border: '1px solid var(--hairline)',
-        background: 'rgb(var(--ink-rgb) / 0.05)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        gap: '10px',
-        overflow: 'hidden',
-      }}>
-        <span aria-hidden style={{
-          fontSize: `${SCALE_FONT_PX[индекс]}px`,
-          lineHeight: 1,
-          color: 'var(--text-primary)',
-        }}>
-          A
-        </span>
-        <span style={{
-          fontSize: 'var(--font-caption2)',
-          color: 'var(--text-tertiary)',
-          fontVariantNumeric: 'tabular-nums',
-        }}>
-          {индекс + 1} / {шаги.length}
-        </span>
-      </span>
-
-      <button
-        onClick={() => шаг(1)}
-        disabled={индекс === шаги.length - 1}
-        aria-label="Больше"
-        style={{ ...кнопка, opacity: индекс === шаги.length - 1 ? 0.35 : 1 }}
-      >
-        +
-      </button>
-    </div>
-  );
-}
-
-export function FontChips<T extends string>({
-  value, options, onChange, preview, dir = 'ltr', activeStatus,
-}: {
+export function Languages<T extends string>({ value, onChange, options }: {
   value: T;
-  options: { id: T; label: string; stack: string; weight?: number }[];
-  onChange: (v: T) => void;
-  preview: string;
-  dir?: 'ltr' | 'rtl';
-  activeStatus?: 'idle' | 'loading' | 'ready' | 'failed';
+  onChange: (next: T) => void;
+  options: [T, string][];
 }) {
-  // Equal-width grid so every font gets the same airtime — horizontal
-  // scroll hid Plex behind the edge fade and made it feel like a
-  // second-class option. 2 cols for Arabic (qpc + nastaleeq), 3 cols
-  // for Latin (inter-semibold + inter-regular + plex). The preview
-  // glyphs are now the dominant visual; the label sits below as a
-  // muted caption, mirroring how the theme-preset cards put the
-  // colour first and the label second.
-  const cols = options.length >= 3 ? 3 : 2;
+  const index = options.findIndex(([id]) => id === value);
   return (
-    <div style={{
-      display: 'grid',
-      gridTemplateColumns: `repeat(${cols}, 1fr)`,
-      gap: '6px',
-    }}>
-      {options.map(opt => {
-        const active = opt.id === value;
-        return (
-          <button
-            key={opt.id}
-            onClick={() => onChange(opt.id)}
-            style={{
-              minHeight: '64px',
-              padding: '10px 8px',
-              borderRadius: '12px',
-              border: `1px solid ${active ? 'var(--text-primary)' : 'var(--hairline)'}`,
-              background: active
-                ? 'rgb(var(--ink-rgb) / 0.08)'
-                : 'rgb(var(--ink-rgb) / 0.03)',
-              boxShadow: active ? 'inset 0 0 0 1px var(--text-primary)' : 'none',
-              cursor: 'pointer',
-              fontFamily: 'inherit',
-              textAlign: 'center',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '4px',
-              overflow: 'hidden',
-            }}
-          >
-            <span
-              dir={dir}
-              style={{
-                fontFamily: opt.stack,
-                fontSize: 'var(--font-body)',
-                fontWeight: opt.weight ?? 400,
-                color: 'var(--text-primary)',
-                lineHeight: 1.1,
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                maxWidth: '100%',
-              }}
-            >
-              {preview}
-            </span>
-            <span style={{
-              fontSize: 'var(--font-caption2)',
-              color: active ? 'var(--text-primary)' : 'var(--text-tertiary)',
-              fontWeight: 'var(--weight-regular)',
-              letterSpacing: '0.02em',
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              maxWidth: '100%',
-              textTransform: 'uppercase',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '4px',
-            }}>
-              {active && activeStatus === 'loading' && <AudioSpinner size={10} />}
-              {active && activeStatus === 'loading'
-                ? 'Загрузка…'
-                : active && activeStatus === 'failed'
-                  ? 'Ошибка загрузки'
-                  : opt.label}
-            </span>
-          </button>
-        );
-      })}
+    <div className="ink-tabs" role="group" aria-label="Язык текста">
+      <i aria-hidden style={{ transform: 'translateX(' + index * 100 + '%)' }} />
+      {options.map(([id, label]) => (
+        <button key={id} onClick={() => onChange(id)} aria-pressed={id === value}>{label}</button>
+      ))}
     </div>
   );
 }
 
+type Face<T extends string> = { id: T; label: string; stack: string; weight?: number };
 
-/** Per-language settings body.  `font/onFont/options` are optional so
- *  the Arabic tab can omit the font-picker (Arabic is rendered through
- *  QCF V4 PUA glyphs and has no user-pickable family any more — the
- *  three legacy web-fonts were removed). */
 export function LangBody<T extends string>({
-  visible, onToggleVisible, scale, onScale, font, onFont, options, preview,
-  dir = 'ltr', fontStatus,
+  visible, onToggleVisible, scale, onScale, font, onFont, options, preview, dir = 'ltr', fontStatus,
 }: {
   visible: boolean;
   onToggleVisible: () => void;
   scale: number;
   onScale: (v: number) => void;
-  font?: T;
-  onFont?: (v: T) => void;
-  options?: { id: T; label: string; stack: string; weight?: number }[];
-  preview?: string;
+  font: T;
+  onFont: (v: T) => void;
+  options: Face<T>[];
+  preview: string;
   dir?: 'ltr' | 'rtl';
   fontStatus?: 'idle' | 'loading' | 'ready' | 'failed';
 }) {
-  const hasFontPicker = !!font && !!onFont && !!options && !!preview;
+  const face = options.find(o => o.id === font) ?? options[0];
+  const index = SCALE_OPTIONS.reduce((best, step, i) =>
+    Math.abs(step.value - scale) < Math.abs(SCALE_OPTIONS[best].value - scale) ? i : best, 0);
+  const last = SCALE_OPTIONS.length - 1;
+  const go = (i: number) => onScale(SCALE_OPTIONS[i].value);
+  const percent = Math.round(SCALE_OPTIONS[index].value * 100) + '%';
   return (
-    <div>
-      <div
-        onClick={onToggleVisible}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '10px',
-          cursor: 'pointer',
-          userSelect: 'none',
-        }}
-      >
-        <span style={{
-          fontSize: 'var(--font-caption2)',
-          fontWeight: 'var(--weight-semibold)',
-          color: 'var(--text-tertiary)',
-          letterSpacing: '0.10em',
-          textTransform: 'uppercase',
-        }}>
-          {visible ? 'Видно' : 'Скрыто'}
-        </span>
-        <Switch on={visible} />
+    <div className="ink-lang" key={preview}>
+      <button role="switch" aria-checked={visible} className="ink-toggle" onClick={onToggleVisible}>
+        Показывать текст <Switch on={visible} />
+      </button>
+      <div className="ink-preview">
+        <bdi key={font} dir={dir} style={{
+          fontFamily: face.stack, fontWeight: face.weight ?? 400,
+          fontSize: SCALE_FONT_PX[index] * (dir === 'rtl' ? 1.34 : 1),
+        }}>{preview}</bdi>
       </div>
-
-      {/* Font picker above Size — the choice of font reshapes the
-          page more dramatically than the size step, so it reads as
-          the primary control and Size sits beneath it as a quick
-          adjustment of the chosen face. */}
-      {hasFontPicker && (
-        <>
-          <p style={sectionTitle}>Шрифт</p>
-          <FontChips
-            value={font!}
-            options={options!}
-            onChange={onFont!}
-            preview={preview!}
-            dir={dir}
-            activeStatus={fontStatus}
-          />
-        </>
-      )}
-
-      <div style={{ marginTop: hasFontPicker ? '12px' : 0 }}>
-        <p style={sectionTitle}>Размер</p>
-        <ScalePicker value={scale} onChange={onScale} />
+      <div className="ink-scale">
+        <div className="ink-scale-title">Размер текста <output>{percent}</output></div>
+        <div className="ink-range">
+          <button aria-label="Уменьшить размер" disabled={index === 0} onClick={() => go(index - 1)}>−</button>
+          <div className="ink-track" style={{ '--fill': (index / last * 100) + '%' } as CSSProperties}>
+            <input type="range" min={0} max={last} step={1} value={index} aria-label="Размер текста"
+              aria-valuetext={percent} onChange={e => go(e.currentTarget.valueAsNumber)} />
+          </div>
+          <button aria-label="Увеличить размер" disabled={index === last} onClick={() => go(index + 1)}>+</button>
+        </div>
       </div>
+      <div className="ink-fonts" role="group" aria-label="Шрифт">
+        {options.map(opt => (
+          <button key={opt.id} onClick={() => onFont(opt.id)} aria-pressed={opt.id === font}>
+            <span style={dir === 'ltr' ? { fontFamily: opt.stack, fontWeight: opt.weight } : undefined}>
+              {opt.label}
+            </span>
+            {opt.id === font && <CheckCircle size={17} />}
+          </button>
+        ))}
+      </div>
+      {fontStatus === 'loading' && <span role="status"><AudioSpinner size={14} /> Загрузка шрифта…</span>}
+      {fontStatus === 'failed' && <span role="alert">Ошибка загрузки шрифта</span>}
     </div>
   );
 }

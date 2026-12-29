@@ -24,6 +24,7 @@
 
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useAyahGlow } from '../hooks/useAyahGlow';
+import { useFitAyah } from '../hooks/useFitAyah';
 import { AyahGlowLayer } from './AyahGlowLayer';
 // Sync-импорты только тонкой meta — fontFamilyForPage + TajweedWord
 // type (~5 строк констант).  Сами 6240-аятные глифы получаем prop'ом
@@ -102,6 +103,7 @@ export function TajweedAyah({
   // end-marker has no `position` in the timeline and shares the
   // previous word's slot from a measurement standpoint.
   const containerRef = useRef<HTMLDivElement | null>(null);
+  useFitAyah(containerRef, fontSize, true);
   const wordRefs = useRef<Array<HTMLSpanElement | null>>([]);
   if (wordRefs.current.length !== data.words.length) {
     wordRefs.current = new Array(data.words.length).fill(null);

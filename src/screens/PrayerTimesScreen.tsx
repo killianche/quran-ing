@@ -26,11 +26,10 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import {
-  Appearance, Bell, ChevronRight, Clock, Close, Compass, ICON_SIZE, Plus, Trash,
+  Appearance, Bell, ChevronRight, Clock, Compass, ICON_SIZE, Plus, Trash,
 } from '../components/icons';
-import { ThemeSettings } from '../components/ReadingSettings';
+import { SettingsSheet, ThemeSettings } from '../components/ReadingSettings';
 import { LargeTitleHeader } from '../components/ScreenHeader';
 import type { Theme } from '../hooks/useTheme';
 import {
@@ -738,215 +737,149 @@ function CitiesSheet({ cities, activeId, now, onPick, onClose }: {
 
   const title = adding ? 'Выберите город' : 'Город для расчёта';
 
-  /*
-   * Портал в body, а не рендер на месте.
-   *
-   * Экран задаёт `position: relative; z-index: 1` и тем самым создаёт
-   * контекст наложения: внутри него `z-index: 45` листа ничего не
-   * значит против таб-бара, который лежит снаружи с z-index 40.  Лист
-   * уезжал под панель вкладок — поймано на симуляторе.
-   */
-  return createPortal(
-    <>
-      <div
-        onClick={onClose}
-        style={{
-          position: 'fixed', inset: 0, zIndex: 60,
-          background: 'rgba(0,0,0,0.45)',
-          animation: 'fade-in var(--dur-base) var(--ease-standard)',
-        }}
-      />
-      <div
-        role="dialog"
-        aria-label="Город для расчёта"
-        style={{
-          position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 61,
-          maxHeight: '82vh',
-          display: 'flex', flexDirection: 'column',
-          background: 'var(--surface)',
-          borderTopLeftRadius: 'var(--radius-shell)',
-          borderTopRightRadius: 'var(--radius-shell)',
-          borderTop: '1px solid var(--hairline)',
-          boxShadow: '0 -10px 40px rgba(0,0,0,0.32)',
-          animation: 'sheet-up var(--dur-slow) var(--ease-panel)',
-        }}
-      >
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 'var(--space-snug)',
-          padding: 'var(--space-margin) var(--space-margin) var(--space-cozy)',
-          borderBottom: '1px solid var(--hairline)',
-        }}>
-          <h2 className="display-serif" style={{
-            margin: 0, flex: 1, minWidth: 0,
-            fontSize: 'var(--font-title2)', lineHeight: 'var(--leading-title2)',
-            fontWeight: 'var(--weight-regular)', letterSpacing: '-0.015em',
-            color: 'var(--text-primary)',
-          }}>
-            {title}
-          </h2>
+  return (
+    <SettingsSheet title={title} onClose={onClose}>
+      <div className="ink-city-list" key={adding ? 'add' : 'cities'}>
+        {adding && <button className="ink-back" onClick={() => setAdding(false)}>К списку городов</button>}
+        {!adding && (
+          <>
+            {cities.map((c, i) => (
+              <CityRow
+                key={c.id}
+                city={c}
+                now={now}
+                active={c.id === activeId}
+                editing={editing}
+                first={i === 0}
+                last={i === cities.length - 1}
+                onlyOne={cities.length <= 1}
+                tuning={false}
+                onPick={() => onPick(c.id)}
+                onTune={() => {}}
+                onMove={d => moveCity(c.id, d)}
+                onRemove={() => removeCity(c.id)}
+              />
+            ))}
 
-          <button
-            onClick={() => (adding ? setAdding(false) : onClose())}
-            aria-label="Закрыть"
-            className="icon-btn"
-            style={{
-              position: 'relative',
-              width: '34px', height: '34px', flexShrink: 0,
-              borderRadius: 'var(--radius-pill)',
-              border: '1px solid var(--hairline)', background: 'transparent',
-              color: 'var(--text-secondary)',
-            }}
-          >
-            <Close size={ICON_SIZE.sm} />
-            <HitArea />
-          </button>
-        </div>
+            <button
+              onClick={() => { setAdding(true); setError(null); }}
+              disabled={cities.length >= MAX_CITIES}
+              style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                gap: 'var(--space-snug)',
+                width: '100%', minHeight: '54px',
+                border: 'none', borderTop: '1px solid var(--hairline)',
+                background: 'transparent',
+                color: cities.length >= MAX_CITIES
+                  ? 'var(--text-tertiary)' : 'var(--text-primary)',
+                fontFamily: 'inherit', fontSize: 'var(--font-subhead)',
+                fontWeight: 'var(--weight-regular)',
+                cursor: cities.length >= MAX_CITIES ? 'default' : 'pointer',
+              }}
+            >
+              <Plus size={ICON_SIZE.sm} />
+              {cities.length >= MAX_CITIES
+                ? `Максимум ${MAX_CITIES} городов`
+                : 'Добавить город'}
+            </button>
 
-        <div style={{ overflowY: 'auto', minHeight: 0, WebkitOverflowScrolling: 'touch' }}>
-          {!adding && (
-            <>
-              {cities.map((c, i) => (
-                <CityRow
-                  key={c.id}
-                  city={c}
-                  now={now}
-                  active={c.id === activeId}
-                  editing={editing}
-                  first={i === 0}
-                  last={i === cities.length - 1}
-                  onlyOne={cities.length <= 1}
-                  tuning={false}
-                  onPick={() => onPick(c.id)}
-                  onTune={() => {}}
-                  onMove={d => moveCity(c.id, d)}
-                  onRemove={() => removeCity(c.id)}
-                />
-              ))}
-
-              <button
-                onClick={() => { setAdding(true); setError(null); }}
-                disabled={cities.length >= MAX_CITIES}
-                style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  gap: 'var(--space-snug)',
-                  width: '100%', minHeight: '54px',
-                  border: 'none', borderTop: '1px solid var(--hairline)',
-                  background: 'transparent',
-                  color: cities.length >= MAX_CITIES
-                    ? 'var(--text-tertiary)' : 'var(--text-primary)',
-                  fontFamily: 'inherit', fontSize: 'var(--font-subhead)',
-                  fontWeight: 'var(--weight-regular)',
-                  cursor: cities.length >= MAX_CITIES ? 'default' : 'pointer',
-                }}
-              >
-                <Plus size={ICON_SIZE.sm} />
-                {cities.length >= MAX_CITIES
-                  ? `Максимум ${MAX_CITIES} городов`
-                  : 'Добавить город'}
-              </button>
-
-              {activeCity && (
-                <div style={{ borderTop: '1px solid var(--hairline)' }}>
-                  <p style={{
-                    margin: 'var(--space-margin) var(--space-margin) 0',
-                    fontSize: 'var(--font-caption2)', fontWeight: 'var(--weight-semibold)',
-                    letterSpacing: '0.1em', textTransform: 'uppercase',
-                    color: 'var(--text-tertiary)',
-                  }}>
-                    Настройки расчёта · {activeCity.name}
-                  </p>
-                  <CitySettings city={activeCity} />
-                </div>
-              )}
-            </>
-          )}
-
-          {adding && (
-            <div style={{
-              padding: 'var(--space-cozy) var(--space-margin) var(--space-margin)',
-            }}>
-              <button
-                onClick={onLocate}
-                disabled={locating}
-                style={{
-                  width: '100%', minHeight: '48px',
-                  borderRadius: 'var(--radius-control)',
-                  border: '1px solid var(--hairline)',
-                  background: 'rgb(var(--ink-rgb) / 0.05)',
-                  color: 'var(--text-primary)', cursor: locating ? 'default' : 'pointer',
-                  fontFamily: 'inherit', fontSize: 'var(--font-subhead)',
-                  fontWeight: 'var(--weight-regular)',
-                  marginBottom: 'var(--space-cozy)',
-                }}
-              >
-                {locating ? 'Определяю…' : 'Определить моё место'}
-              </button>
-
-              {error && (
+            {activeCity && (
+              <div style={{ borderTop: '1px solid var(--hairline)' }}>
                 <p style={{
-                  margin: '0 0 var(--space-cozy)',
-                  fontSize: 'var(--font-caption1)', lineHeight: 'var(--leading-caption1)',
-                  color: 'var(--text-secondary)',
+                  margin: 'var(--space-margin) var(--space-margin) 0',
+                  fontSize: 'var(--font-caption2)', fontWeight: 'var(--weight-semibold)',
+                  letterSpacing: '0.1em', textTransform: 'uppercase',
+                  color: 'var(--text-tertiary)',
                 }}>
-                  {error}
+                  Настройки расчёта · {activeCity.name}
                 </p>
-              )}
-
-              <p style={{
-                margin: '0 0 var(--space-snug) var(--space-hair)',
-                fontSize: 'var(--font-caption2)', fontWeight: 'var(--weight-semibold)',
-                letterSpacing: '0.1em', textTransform: 'uppercase',
-                color: 'var(--text-tertiary)',
-              }}>
-                Из списка
-              </p>
-              <div style={{
-                border: '1px solid var(--hairline)', borderRadius: 'var(--radius-card)',
-                overflow: 'hidden',
-              }}>
-                {CITIES.map((c, i) => {
-                  const already = cities.some(x => x.name === c.name);
-                  return (
-                    <button
-                      key={c.name}
-                      disabled={already}
-                      onClick={() => {
-                        const id = addCity({ ...c, source: 'manual' });
-                        const picked = readCities().find(city => city.id === id);
-                        if (picked) updateCitySettings(id, { ...picked.settings, source: 'calculated' });
-                        setAdding(false);
-                        onClose();
-                      }}
-                      style={{
-                        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                        width: '100%', minHeight: '46px',
-                        padding: 'var(--space-snug) var(--space-cozy)',
-                        border: 'none',
-                        borderTop: i === 0 ? 'none' : '1px solid var(--hairline)',
-                        background: 'transparent',
-                        color: already ? 'var(--text-tertiary)' : 'var(--text-primary)',
-                        textAlign: 'left', fontFamily: 'inherit',
-                        fontSize: 'var(--font-subhead)',
-                        cursor: already ? 'default' : 'pointer',
-                      }}
-                    >
-                      <span>{c.name}</span>
-                      {already && (
-                        <span style={{ fontSize: 'var(--font-caption1)' }}>добавлен</span>
-                      )}
-                    </button>
-                  );
-                })}
+                <CitySettings city={activeCity} />
               </div>
+            )}
+          </>
+        )}
+
+        {adding && (
+          <div style={{
+            padding: 'var(--space-cozy) var(--space-margin) var(--space-margin)',
+          }}>
+            <button
+              onClick={onLocate}
+              disabled={locating}
+              style={{
+                width: '100%', minHeight: '48px',
+                borderRadius: 'var(--radius-control)',
+                border: '1px solid var(--hairline)',
+                background: 'rgb(var(--ink-rgb) / 0.05)',
+                color: 'var(--text-primary)', cursor: locating ? 'default' : 'pointer',
+                fontFamily: 'inherit', fontSize: 'var(--font-subhead)',
+                fontWeight: 'var(--weight-regular)',
+                marginBottom: 'var(--space-cozy)',
+              }}
+            >
+              {locating ? 'Определяю…' : 'Определить моё место'}
+            </button>
+
+            {error && (
+              <p style={{
+                margin: '0 0 var(--space-cozy)',
+                fontSize: 'var(--font-caption1)', lineHeight: 'var(--leading-caption1)',
+                color: 'var(--text-secondary)',
+              }}>
+                {error}
+              </p>
+            )}
+
+            <p style={{
+              margin: '0 0 var(--space-snug) var(--space-hair)',
+              fontSize: 'var(--font-caption2)', fontWeight: 'var(--weight-semibold)',
+              letterSpacing: '0.1em', textTransform: 'uppercase',
+              color: 'var(--text-tertiary)',
+            }}>
+              Из списка
+            </p>
+            <div style={{
+              border: '1px solid var(--hairline)', borderRadius: 'var(--radius-card)',
+              overflow: 'hidden',
+            }}>
+              {CITIES.map((c, i) => {
+                const already = cities.some(x => x.name === c.name);
+                return (
+                  <button
+                    key={c.name}
+                    disabled={already}
+                    onClick={() => {
+                      const id = addCity({ ...c, source: 'manual' });
+                      const picked = readCities().find(city => city.id === id);
+                      if (picked) updateCitySettings(id, { ...picked.settings, source: 'calculated' });
+                      setAdding(false);
+                      onClose();
+                    }}
+                    style={{
+                      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                      width: '100%', minHeight: '46px',
+                      padding: 'var(--space-snug) var(--space-cozy)',
+                      border: 'none',
+                      borderTop: i === 0 ? 'none' : '1px solid var(--hairline)',
+                      background: 'transparent',
+                      color: already ? 'var(--text-tertiary)' : 'var(--text-primary)',
+                      textAlign: 'left', fontFamily: 'inherit',
+                      fontSize: 'var(--font-subhead)',
+                      cursor: already ? 'default' : 'pointer',
+                    }}
+                  >
+                    <span>{c.name}</span>
+                    {already && (
+                      <span style={{ fontSize: 'var(--font-caption1)' }}>добавлен</span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
-          )}
-        </div>
-        {/* Домашний индикатор: без запаса последняя строка списка
-            оказывается прямо под ним и её не нажать. */}
-        <div style={{ height: 'env(safe-area-inset-bottom)', flexShrink: 0 }} />
+          </div>
+        )}
       </div>
-    </>,
-    document.body,
+    </SettingsSheet>
   );
 }
 
