@@ -3,7 +3,7 @@ import { SectionTabs, useSectionSwipe } from '../components/SectionTabs';
 import { LargeTitleHeader } from '../components/ScreenHeader';
 import type { TabFrame } from '../components/TabPager';
 import { lazy, Suspense, useCallback, useEffect, useRef, useId, useState } from 'react';
-import { ChevronRight, Close, Clock, Repeat } from '../components/icons';
+import { Close, Clock, Repeat } from '../components/icons';
 import { agenda, dateLabel, dayInIngushetia, isListing, scheduleLabel, type Listing } from '../lib/afisha';
 import '../styles/afisha.css';
 
@@ -137,6 +137,88 @@ function Details({ event: e, day, close }: { event: Listing; day: string; close:
     </dialog>
   );
 }
+function MeetingCard({ event, open }: { event: Listing; open: () => void }) {
+  const location = venue(event);
+  return (
+    <article>
+      <button className="af-card" aria-haspopup="dialog" onClick={open}>
+        <span className="af-info">
+          <span className="af-time">
+            {event.time === 'isha' ? 'После Иша-намаза' : event.time || 'Время уточняется'}
+          </span>
+          <strong>{event.title}</strong>
+          {event.speaker && <span className="af-speaker">{event.speaker}</span>}
+          {event.topic && <span className="af-topic">{event.topic}</span>}
+        </span>
+        {event.photo && (
+          <span className="af-thumb">
+            <Poster event={event} key={event.photo} />
+          </span>
+        )}
+        {(location || event.days.length > 0) && (
+          <span className="af-facts">
+            {location && (
+              <span className="af-venue">
+                <Glyph name="pin" />
+                <span>
+                  {location}
+                  {event.address && (event.city || event.place) && <span>{event.address}</span>}
+                </span>
+              </span>
+            )}
+            {event.days.length > 0 && (
+              <span className="af-week">
+                <Repeat size={15} />
+                <span>{scheduleLabel(event)}</span>
+              </span>
+            )}
+          </span>
+        )}
+        {event.description && <span className="af-description">{event.description}</span>}
+      </button>
+    </article>
+  );
+}
+
+function Calendar({ groups, today, select }: {
+  groups: Map<string, Listing[]>;
+  today: string;
+  select: (id: string) => void;
+}) {
+  return [...groups].map(([slot, events], i, days) => {
+    const date = slot ? new Date(slot + 'T00:00:00Z') : null;
+    const firstOfMonth = !i || slot.slice(0, 7) !== days[i - 1][0].slice(0, 7);
+    return (
+      <section key={slot} className="af-group">
+        {firstOfMonth && (
+          <h2 className="af-month">
+            {date ? (
+              <>
+                <span>{date.toLocaleDateString('ru-RU', { month: 'long', timeZone: 'UTC' })}</span>
+                <span>{date.getUTCFullYear()}</span>
+              </>
+            ) : 'Дата уточняется'}
+            <small>МСК</small>
+          </h2>
+        )}
+        <div className="af-day">
+          {date && (
+            <h3 aria-label={dateLabel(slot, true)}>
+              <time dateTime={slot} aria-current={slot === today ? 'date' : undefined}>
+                <span>{date.toLocaleDateString('ru-RU', { weekday: 'short', timeZone: 'UTC' })}</span>
+                {date.getUTCDate()}
+              </time>
+            </h3>
+          )}
+          <div className="af-cards">
+            {events.map(event => <MeetingCard key={event.id} event={event} open={() => select(event.id)} />)}
+          </div>
+        </div>
+      </section>
+    );
+  });
+}
+
 const periods = [{ id: 'all', label: 'Все лекции' }, { id: 'today', label: 'Сегодня' }] as const;
 export default function Afisha({ active, frame }: { active: boolean; frame: TabFrame | null }) {
   const [selected, select] = useState<string>();
@@ -238,66 +320,7 @@ export default function Afisha({ active, frame }: { active: boolean; frame: TabF
           </p>
         )}
 
-        {[...groups].map(([slot, events]) => (
-          <section key={slot} className="af-group">
-            <h2 className="af-day">
-              {slot ? (
-                <time dateTime={slot}>
-                  <span>{new Date(slot + 'T00:00:00Z').toLocaleDateString('ru-RU', { weekday: 'long', timeZone: 'UTC' })}</span>
-                  {dateLabel(slot)}
-                </time>
-              ) : 'Дата уточняется'}
-            </h2>
-            <div className="af-cards">
-              {events.map((event) => (
-                <article key={event.id}>
-                  <button
-                    className="af-card"
-                    aria-haspopup="dialog"
-                    onClick={() => select(event.id)}
-                  >
-                    <span className="af-summary">
-                      {event.photo && (
-                        <span className="af-thumb">
-                          <Poster event={event} key={event.photo} />
-                        </span>
-                      )}
-                      <span className="af-info">
-                        <span className="af-time">
-                          {event.time === 'isha' ? 'После Иша-намаза' : event.time ? event.time + ' МСК' : 'Время уточняется'}
-                        </span>
-                        <strong>{event.title}</strong>
-                        {event.speaker && <span className="af-speaker">{event.speaker}</span>}
-                        {event.topic && <span className="af-topic">{event.topic}</span>}
-                      </span>
-                      <ChevronRight size={18} />
-                    </span>
-                    {(venue(event) || event.days.length > 0) && (
-                      <span className="af-facts">
-                        {venue(event) && (
-                          <span className="af-venue">
-                            <Glyph name="pin" />
-                            <span>
-                              {venue(event)}
-                              {event.address && (event.city || event.place) && <span>{event.address}</span>}
-                            </span>
-                          </span>
-                        )}
-                        {event.days.length > 0 && (
-                          <span className="af-week">
-                            <Repeat size={18} />
-                            <span>{scheduleLabel(event)}</span>
-                          </span>
-                        )}
-                      </span>
-                    )}
-                    {event.description && <span className="af-description">{event.description}</span>}
-                  </button>
-                </article>
-              ))}
-            </div>
-          </section>
-        ))}
+        <Calendar groups={groups} today={day} select={select} />
         </div>
       </div>
       {active && detail && <Details {...detail} close={() => select(undefined)} />}

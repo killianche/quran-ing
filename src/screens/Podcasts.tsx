@@ -261,35 +261,35 @@ function CurrentLecture({ item, openPlayer, explore, onVisible }: {
     };
   }, [onVisible]);
   const total = duration || l.seconds;
-  const position = Math.min(time, total);
+  const position = Math.max(0, Math.min(time, total));
+  const percent = total > 0 ? 100 * position / total : 0;
   const active = playing || loading;
+  const status = loading ? 'Загрузка…' : playing ? 'Играет · ' + timeLabel(position)
+    : position > 0 ? 'Продолжить с ' + timeLabel(position) : 'В плеере';
   return (
     <section className="pod-current" aria-label="В плеере">
-      <button className="pod-return" onClick={openPlayer}>
+      <button className="pod-options" aria-label={'Действия · ' + l.title}
+        aria-haspopup="dialog" onClick={() => setOptions(true)}>
         <img src={l.cover} alt="" />
-        <span>
-          <strong>{l.title}</strong>
-          <small>{l.author}</small>
-          <ListenTotal lessons={[l]} />
-        </span>
       </button>
-      <div className="pod-current-actions">
-        <Button label={'Действия · ' + l.title} kind="pod-options" action={() => setOptions(true)}>
-          <More size={20} />
-        </Button>
-        <button ref={playButton} className="pod-resume" aria-label={active ? 'Пауза' : 'Продолжить'} onClick={togglePodcast}>
-          {active ? <Pause size={22} /> : <Play size={22} />}
-        </button>
-      </div>
-      <div className="pod-position">
-        <span className="mini-eq" data-state={loading ? 'loading' : playing ? 'playing' : 'paused'} aria-hidden>
-          <i /><i /><i />
-        </span>
-        <span className="pod-now">{loading ? 'Загрузка…' : playing ? 'Играет' : 'В плеере'}</span>
-        <span>{timeLabel(position)} <span>/ {timeLabel(total)}</span></span>
-        <progress value={position} max={total || 1} aria-label="Позиция воспроизведения" />
-        <b>{total ? Math.floor(100 * position / total) : 0}%</b>
-      </div>
+      <button className="pod-return" onClick={openPlayer}>
+        <strong>{l.title}</strong>
+        <small>{status}</small>
+      </button>
+      <button
+        ref={playButton}
+        className="pod-resume"
+        aria-label={active ? 'Пауза' : 'Продолжить'}
+        aria-description={l.author + ' · ' + timeLabel(position) + ' из ' + timeLabel(total)}
+        onClick={togglePodcast}
+      >
+        <svg className="pod-ring" viewBox="0 0 24 24" width="40" height="40" fill="none" strokeWidth="1.35" aria-hidden="true">
+          <circle cx="12" cy="12" r="10.7" stroke="currentColor" opacity=".19" />
+          <circle cx="12" cy="12" r="10.7" stroke="var(--pc)" strokeLinecap="round"
+            transform="rotate(-90 12 12)" pathLength="100" strokeDasharray={percent + ' 100'} opacity={percent ? 1 : 0} />
+        </svg>
+        {active ? <Pause size={21} /> : <Play size={21} />}
+      </button>
       {options && (
         <Sheet title={l.title} close={() => setOptions(false)}>
           <ListenDetails ids={[l.id]} />

@@ -109,6 +109,11 @@ try {
   for (const tab of await page.locator('.af [role=tab]').all()) {
     await tab.tap();
     await meetingCard.waitFor();
+    const date = page.locator('.af-day time');
+    assert.equal(await date.getAttribute('datetime'), today);
+    assert.ok((await page.locator('.af-month').textContent()).includes(today.slice(0, 4)));
+    assert.ok(await meetingCard.evaluate(el =>
+      el.closest('.af-group').querySelector('time').getBoundingClientRect().right <= el.getBoundingClientRect().left));
     assert.equal(await meetingCard.locator('.af-week').textContent(),
       days.map(day => ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][day - 1]).join(', '));
     const text = await meetingCard.innerText();
@@ -256,11 +261,21 @@ try {
   await page.waitForFunction(() => document.querySelector('.mini-player')?.getAttribute('aria-hidden') === 'true');
   const menu = await pinned.locator('.pod-options').boundingBox();
   const playButton = await pinned.locator('.pod-resume').boundingBox();
-  assert.ok(menu.y + menu.height <= playButton.y, 'Lecture actions and play targets must not overlap');
+  const label = await pinned.locator('.pod-return').boundingBox();
+  assert.ok(menu.x + menu.width <= label.x && label.x + label.width <= playButton.x,
+    'Cover actions, title and playback must not overlap');
+  assert.ok([menu, label, playButton].every(box => box.width >= 44 && box.height >= 44));
   assert.equal(await pinned.locator('strong').textContent(), title);
-  assert.ok((await pinned.boundingBox()).height <= 134, 'Current lecture should fit in a compact row');
-  assert.ok(await pinned.locator('progress').evaluate(el =>
-    Math.abs(el.value - window.time) < 0.2 && Math.abs(el.max - current.duration) < 1));
+  assert.ok((await pinned.boundingBox()).height <= 86, 'Current lecture should fit in a compact row');
+  assert.match(await pinned.locator('small').textContent(), /Продолжить с/);
+  assert.ok(await pinned.locator('.pod-ring').evaluate(el => {
+    const arc = el.querySelector('circle:last-child');
+    const percent = parseFloat(arc.getAttribute('stroke-dasharray'));
+    return arc.getAttribute('pathLength') === '100' &&
+      Math.abs(percent * current.duration / 100 - window.time) < 0.2;
+  }));
+  await pinned.locator('.pod-options').tap();
+  await page.locator('.pod-sheet[open] button[aria-label="Закрыть"]').tap();
   assert.ok(!(await page.locator('.pod-result strong').allTextContents()).includes(title));
   await page.locator('.pod-library [role=tab]').nth(1).tap();
   assert.equal(await pinned.count(), 0);
