@@ -14,6 +14,7 @@ import {
   keyFor,
   lessonCount,
   catalogFeed,
+  remainingTopics,
   podcastDirectory,
   foldSearch,
   quickAuthor,
@@ -229,7 +230,7 @@ function SeriesCard({ course: p, show, openPlayer }: {
   return (
     <PlaylistRow
       title={p.title}
-      subtitle={p.author}
+      subtitle={<>{p.author}<br />{totalDuration(p.lessons)}</>}
       lessons={p.lessons}
       completed={count}
       open={() => show(p)}
@@ -356,7 +357,7 @@ function Recording({
           </small>
           {!p.single && (
             <small>
-              {p.title} · Урок {index + 1}
+              {p.title} · Урок&nbsp;{index + 1}
             </small>
           )}
           <ListenTotal lessons={[l]} period={period} />
@@ -430,8 +431,8 @@ function AuthorSeal({ title }: { title: string }) {
   );
 }
 
-function totalDuration(items: Recordings) {
-  const minutes = Math.round(items.reduce((sum, { l }) => sum + l.seconds, 0) / 60);
+function totalDuration(items: Lesson[]) {
+  const minutes = Math.round(items.reduce((sum, l) => sum + l.seconds, 0) / 60);
   const h = Math.floor(minutes / 60);
   return [h && h + ' ч', minutes % 60 && (minutes % 60) + ' мин'].filter(Boolean).join(' ') || 'меньше минуты';
 }
@@ -460,9 +461,16 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
   const [topic, setTopic] = useState('');
   const [files, setFiles] = useState(false);
   useFiles();
+  const allCourses = podcasts.filter(p => !p.single && p.lessons.length > 0);
   function show(p?: Podcast) {
     select(p?.id);
     scrollTabToTop('podcasts');
+    requestAnimationFrame(() => {
+      const target = p
+        ? document.querySelector<HTMLElement>('.pod-course header button')
+        : panel.current?.querySelectorAll<HTMLElement>('.pod-playlist .pod-row')[allCourses.findIndex(course => course.id === selectedId)];
+      target?.focus({ preventScroll: !!p });
+    });
   }
   useJournalRevision();
   const currentId = useCurrentLessonId();
@@ -492,6 +500,8 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
   const isDirectory = section === 'topic' || section === 'author';
   const directory = isDirectory ? podcastDirectory(matches, section) : [];
   const browsing = isDirectory && !openTopic;
+  const courses = browsing && section === 'topic' && !searching ? allCourses : [];
+  const groups = remainingTopics(directory, courses);
   const selectedRows = openTopic ? directory.find((group) => group.title === openTopic)?.items ?? [] : matches;
   const feed = period ? rankLessons(selectedRows, counts ?? {}, period) : catalogFeed(selectedRows, searching);
   function chooseTopic(title?: string) {
@@ -679,14 +689,17 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
         {pinned && <CurrentLecture onVisible={onInlinePlayer} key={pinned.l.id} item={pinned} openPlayer={openPlayer} explore={explore} />}
         {browsing && directory.length > 0 && (
           <div className={section === 'author' ? 'pod-directory pod-authors' : 'pod-directory'}>
-            {directory.map(({ title, items }) => {
+            {courses.map(course => (
+              <SeriesCard key={'course:' + course.id} course={course} show={show} openPlayer={openPlayer} />
+            ))}
+            {groups.map(({ title, items }) => {
               if (section === 'author') {
                 return (
                   <button key={title} type="button" className="pod-author"
                     data-tone={authorTones.get(quickAuthor(title))} onClick={() => explore('author', title)}>
                     <AuthorSeal title={title} />
                     <strong>{title}</strong>
-                    <small>{lessonCount(items.length)} · {totalDuration(items)}</small>
+                    <small>{lessonCount(items.length)} · {totalDuration(items.map(({ l }) => l))}</small>
                   </button>
                 );
               }
@@ -698,7 +711,7 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
                   subtitle={
                     <>
                       {sameAuthor ? items[0].l.author : 'Разные авторы'}
-                      <br />{totalDuration(items)}
+                      <br />{totalDuration(items.map(({ l }) => l))}
                     </>
                   }
                   lessons={items.map(({ l }) => l)}
@@ -740,9 +753,7 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
             role={period ? 'region' : undefined}
             aria-label={period ? 'Топ-10 лекций · ' + periods[period] : undefined}>
             {feed.map((item, position) =>
-              'lessons' in item ? (
-                <SeriesCard key={item.id} course={item} show={show} openPlayer={openPlayer} />
-              ) : item.l.id === pinned?.l.id ? null : (
+              item.l.id === pinned?.l.id ? null : (
                 <Recording
                   key={item.p.id + '/' + item.l.id}
                   rank={period ? position + 1 : undefined}

@@ -91,30 +91,29 @@ export function searchWords(query: string) {
   return foldSearch(query).split(' ').filter(Boolean);
 }
 
-// Filters show individual recordings. The catalogue spaces series evenly between standalone talks.
+// A recording may have a standalone entry and multiple course entries.
+// Keep one row with its original lesson number and playback queue.
 export function catalogFeed<T extends { p: Podcast; l: Lesson }>(matches: readonly T[], searching: boolean) {
-  const series = new Set<Podcast>();
-  const seen = new Set<string>();
-  const results = matches.filter(({ l, p }) => {
-    if (!searching && !p.single) {
-      series.add(p);
-      return false;
-    }
-    if (seen.has(l.id)) return false;
-    seen.add(l.id);
-    return true;
-  });
-  if (!series.size) return results;
-  const feed: (Podcast | T)[] = [];
-  let next = 0;
-  let index = 0;
-  for (const course of series) {
-    // Divide the gaps before, between and after recordings without shuffling either source.
-    const gap = Math.floor((++index * (results.length + 1)) / (series.size + 1));
-    while (next < gap) feed.push(results[next++]);
-    feed.push(course);
+  const rows = new Map<string, T>();
+  const standalone = new Set<string>();
+  for (const row of matches) {
+    if (row.p.single) standalone.add(row.l.id);
+    if (!rows.has(row.l.id)) rows.set(row.l.id, row);
   }
-  return feed.concat(results.slice(next));
+  const unique = [...rows.values()];
+  if (searching) return unique;
+  // Keep standalone talks near the top without losing the order within courses.
+  return unique.filter(row => standalone.has(row.l.id))
+    .concat(unique.filter(row => !standalone.has(row.l.id)));
+}
+
+// A curated course supersedes a generated topic with exactly the same recordings.
+// Keep the original directory for filtered browsing and deep links into topics.
+export function remainingTopics<T extends { items: { l: Lesson }[] }>(groups: T[], courses: Podcast[]) {
+  if (!courses.length) return groups;
+  const key = (lessons: Lesson[]) => JSON.stringify(lessons.map(l => l.id).sort());
+  const coursesByContent = new Set(courses.map(p => key(p.lessons)));
+  return groups.filter(group => !coursesByContent.has(key(group.items.map(row => row.l))));
 }
 
 const ru = new Intl.PluralRules('ru');

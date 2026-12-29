@@ -74,17 +74,16 @@ const seriesB = { p: { id: 'other' }, l: lessons[1] };
 const talk = { p: { single: true }, l: lessons[2] };
 const talk2 = { p: { single: true }, l: { id: 'd' } };
 const catalogue = [talk, seriesA, talk2, seriesB, { p: course, l: lessons[1] }, talk];
-assert.deepEqual(catalogFeed(catalogue, false), [talk, course, talk2, seriesB.p]);
+assert.deepEqual(catalogFeed(catalogue, false), [talk, talk2, seriesA, seriesB]);
 assert.deepEqual(catalogFeed(catalogue, true), [talk, seriesA, talk2, seriesB]);
-assert.deepEqual(catalogFeed([seriesA], false), [course]);
+assert.deepEqual(catalogFeed([seriesA], false), [seriesA]);
 assert.deepEqual(catalogFeed([talk], false), [talk]);
 assert.deepEqual(catalogFeed([], false), []);
-assert.deepEqual(catalogFeed([seriesA, seriesB, talk], false), [course, talk, seriesB.p]);
+assert.deepEqual(catalogFeed([seriesA, seriesB, talk], false), [talk, seriesA, seriesB]);
 const singles = Array.from({ length: 7 }, (_, i) => ({ p: talk.p, l: { id: 'single-' + i } }));
 const mixed = [...singles, seriesA, seriesB];
-const expected = [...singles.slice(0, 2), course, ...singles.slice(2, 5), seriesB.p, ...singles.slice(5)];
-assert.deepEqual(catalogFeed(mixed, false), expected);
-assert.deepEqual(catalogFeed(mixed, false), expected);
+assert.deepEqual(catalogFeed(mixed, false), mixed);
+assert.deepEqual(catalogFeed(mixed, false), mixed);
 assert.deepEqual([1, 2, 8, 11, 21, 112].map(lessonCount), [
   '1 урок',
   '2 урока',
@@ -93,7 +92,7 @@ assert.deepEqual([1, 2, 8, 11, 21, 112].map(lessonCount), [
   '21 урок',
   '112 уроков',
 ]);
-console.log('Mixed catalogue and Russian lesson counts passed');
+console.log('Flat catalogue and Russian lesson counts passed');
 
 const { quickTopics, quickAuthor } = await import('../src/lib/podcastModel.ts');
 assert.equal(quickTopics('Сира пророка ﷺ'), 'Сира');
@@ -176,7 +175,13 @@ const otherTalk = { ...example, id: 'other' };
 const both = buildCatalog([family, related], [otherTalk]);
 const rows = both.flatMap(p => p.lessons.map((l, index) => ({ p, l, index })));
 const allEntries = catalogFeed(rows, false);
-assert.deepEqual(allEntries.filter(x => 'lessons' in x), [family, related]);
+assert.deepEqual(allEntries.filter(x => 'lessons' in x), []);
+assert.equal(allEntries[0].p, family);
+const { remainingTopics } = await import('../src/lib/podcastModel.ts');
+const groupsByTopic = podcastDirectory(rows, 'topic');
+assert.deepEqual(remainingTopics(groupsByTopic,[family, related]).map(g => g.title), [otherTalk.topic]);
+assert.deepEqual(remainingTopics(groupsByTopic,[related]), groupsByTopic);
+assert.deepEqual(remainingTopics(groupsByTopic,[]), groupsByTopic);
 assert.deepEqual(allEntries.filter(x => 'l' in x).map(x => x.l.id), ['a', 'b', 'c', 'other']);
 assert.deepEqual(catalogFeed(rows, true).map(x => x.l.id), ['a', 'b', 'c', 'other']);
 for (const field of ['topic', 'author']) {
