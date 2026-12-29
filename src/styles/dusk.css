@@ -8,7 +8,7 @@
   color: var(--ink);
 }
 .dusk {
-  --bar: var(--tabbar-top, 80px);
+  --bar: var(--tab-inset-held, var(--tabbar-top, 80px));
   --controls-space: 512px;
   --room: calc(100dvh - var(--top) - var(--bar));
   --side: clamp(14px, 6.6vw, 28px);

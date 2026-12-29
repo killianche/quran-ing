@@ -121,6 +121,7 @@ applyGeometry();
 
 function setMode(next: TabBarMode): void {
   if (mode === next) return;
+  releaseInset();
   mode = next;
   applyGeometry();
   listeners.forEach(fn => fn());
@@ -215,6 +216,46 @@ function schedulePump(): void {
   }, 0);
 }
 
+// The plugin removes additionalSafeAreaInsets while a sheet or detail
+// covers the tabs. Keep the background layout still, including during
+// interactive back. The foreground must continue using the real safe area.
+let heldInset = 0;
+let stopWaiting: (() => void) | undefined;
+function releaseInset() {
+  if (!heldInset) return;
+  stopWaiting?.();
+  heldInset = 0;
+  document.documentElement.style.removeProperty('--tab-inset-held');
+  window.removeEventListener('orientationchange', releaseInset);
+}
+
+function holdInset() {
+  stopWaiting?.();
+  if (heldInset || !document.body) return;
+  heldInset = tabBarTopPx();
+  if (!heldInset) return;
+  document.documentElement.style.setProperty('--tab-inset-held', heldInset + 'px');
+  window.addEventListener('orientationchange', releaseInset);
+}
+
+function waitForInset() {
+  if (!heldInset) return;
+  // show() may resolve several frames before WebKit updates env(), without
+  // a resize event. Bound the wait in case UIKit changed the bar height.
+  const probe = createBarProbe();
+  const observer = new ResizeObserver(([entry]) => {
+    if (entry?.contentRect.height >= heldInset - 0.5) releaseInset();
+  });
+  const timeout = window.setTimeout(releaseInset, 600);
+  stopWaiting = () => {
+    observer.disconnect();
+    probe.remove();
+    window.clearTimeout(timeout);
+    stopWaiting = undefined;
+  };
+  observer.observe(probe);
+}
+
 async function pump(): Promise<void> {
   if (running) return;
   running = true;
@@ -224,8 +265,10 @@ async function pump(): Promise<void> {
       // Над заставкой системная панель легла бы поверх неё — ждём начала
       // растворения (markLaunchFaded).
       if (target && !launchDone) break;
+      if (!target) holdInset();
       await (target ? NativeBar.show() : NativeBar.hide());
       shown = target;
+      if (target) waitForInset();
       invalidateTop();
       // Сдвиг ставится на каждый показ: панель — тот же объект, но так не
       // зависит от того, сохранил ли плагин его между показами. Старая
@@ -292,11 +335,16 @@ export function tabBarTopPx(): number {
   // значении без панели. Замер один на касание — дёшево.
   if (cachedTop !== null && mode !== 'native') return cachedTop;
   if (typeof document === 'undefined') return WEB_BAR.height + WEB_BAR.inset;
+  const probe = createBarProbe();
+  cachedTop = probe.getBoundingClientRect().height;
+  probe.remove();
+  return cachedTop;
+}
+
+function createBarProbe() {
   const probe = document.createElement('div');
   probe.style.cssText = 'position:fixed;left:0;bottom:0;width:0;visibility:hidden;pointer-events:none;'
     + 'height:var(--tabbar-top)';
   document.body.appendChild(probe);
-  cachedTop = probe.getBoundingClientRect().height;
-  probe.remove();
-  return cachedTop;
+  return probe;
 }

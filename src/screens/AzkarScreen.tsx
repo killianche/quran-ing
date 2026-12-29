@@ -56,7 +56,7 @@ export function AzkarScreen({ theme, setTheme, onOpenCategory, onOpenTasbih, act
 
   return (
     <div className="az-home" style={{
-      paddingBottom: `calc(${TAB_BAR_SPACE} + var(--space-cozy) + var(--mini-player-space, 0px) + env(safe-area-inset-bottom))`,
+      paddingBottom: `calc(${TAB_BAR_SPACE} + var(--space-cozy) + var(--mini-player-space, 0px) + var(--tab-inset-held, env(safe-area-inset-bottom)))`,
     }}>
       {themeOpen && (
         <ThemeSettings
