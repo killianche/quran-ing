@@ -8,7 +8,9 @@
   color: var(--ink);
 }
 .dusk {
-  --bar: calc(var(--tabbar-space, 74px) + env(safe-area-inset-bottom));
+  --bar: var(--tabbar-top, 80px);
+  --controls-space: 512px;
+  --room: calc(100dvh - var(--top) - var(--bar));
   --side: clamp(14px, 6.6vw, 28px);
   --top: max(24px, calc(env(safe-area-inset-top) + 4px));
   --gap: clamp(12px, 2.5dvh, 24px);
@@ -20,7 +22,7 @@
   flex-direction: column;
   align-items: center;
   background: var(--night);
-  padding: 0 var(--side) calc(var(--bar) + 22px);
+  padding: var(--top) var(--side) var(--bar);
   overflow-wrap: anywhere;
 }
 .dusk::before {
@@ -49,8 +51,8 @@
 }
 [data-theme="cosmos"] .dusk::before { filter: hue-rotate(32deg); }
 :is([data-theme="pixels"], [data-theme="tokyo"], [data-theme="neon"], [data-theme="titan"], [data-theme="grove"]) .dusk::before {
-  top: calc(var(--top) + clamp(78px, 29vw, 119px));
-  height: clamp(161px, 51vw, 216px);
+  top: calc(var(--top) + 54px);
+  height: clamp(115px, calc(var(--room) - 490px), 222px);
   width: min(100%, 500px);
   background-image: var(--panorama);
   image-rendering: var(--pixel-render, auto);
@@ -105,15 +107,12 @@
 @media (prefers-reduced-motion: no-preference) {
   .dusk-thumb { transition: transform var(--dur-slow) var(--ease-panel); }
 }
-.dusk-switch[data-preview] button { color: var(--ink); transition: none; }
-.dusk-switch[data-preview=lectures] button:last-child,
-.dusk-switch[data-preview=quran] button:first-of-type { color: var(--on-brand); }
 .dusk-switch button { position: relative; font-size: .94rem; gap: 8px; border-radius: 28px; }
 .dusk-switch [aria-pressed=true] { color: var(--on-brand); font-weight: 600; }
 .dusk-hero {
   display: flex;
   flex-direction: column;
-  min-height: clamp(300px, 95vw, 385px);
+  flex-grow: 1;
   padding-top: var(--gap);
   justify-content: space-between;
 }
@@ -184,9 +183,17 @@
 .dusk-empty, .dusk [role=alert] { text-align: center; color: var(--pale); margin-top: 20px; }
 .dusk [role=alert] button { color: var(--gold); margin: auto; }
 @media (max-height: 740px) {
-  .dusk { --gap: 14px; --top: max(12px, env(safe-area-inset-top)); }
-  .dusk-hero { min-height: clamp(295px, 90vw, 344px); }
+  .dusk { --controls-space: 468px; --gap: 14px; --top: max(12px, env(safe-area-inset-top)); }
+  .dusk-names button { min-height: 46px; }
   .dusk-tools { margin-top: 28px; }
+}
+@media (max-height: 650px) {
+  .dusk { --gap: 10px; }
+  .dusk-arabic { font-size: 40px; margin-top: -8px; }
+  .dusk-controls .dusk-play { width: 60px; height: 60px; }
+  .dusk-tools { margin-top: 20px; }
+  .dusk-details { padding-top: 4px; font-size: .93rem; }
+  .dusk-details h1 { font-size: 1.45rem; }
 }
 @media (max-width: 359px) {
   .dusk { --side: 14px; }
@@ -256,13 +263,19 @@ nav[data-player-nav] [aria-current=page]::before {
 .dusk-page {
   flex: 0 0 100%;
   min-width: 0;
-  padding: 0 var(--side) 12px;
+  /* Subtract the mode switch. Keep the rest flexible for larger text. */
+  min-height: min(776px, calc(var(--room) - 52px));
+  padding: 0 var(--side) clamp(14px, 5dvh - 13px, 34px);
   display: flex;
   flex-direction: column;
   align-items: center;
 }
-.dusk-page[aria-hidden=true] { height: 0; padding-bottom: 0; pointer-events: none; }
+.dusk-page[aria-hidden=true] { min-height: 0; height: min(776px, calc(var(--room) - 52px)); pointer-events: none; }
 .dusk-page > * { width: 100%; flex-shrink: 0; }
+.dusk-hero > .dusk-art {
+  align-self: center;
+  width: min(100%, calc(clamp(64px, var(--room) - var(--controls-space), 252px) * 16 / 9));
+}
 .dusk-page .dusk-controls { width: calc(100% + 16px); }
 .dusk-page .dusk-tools[data-single=true] { width: min(100%, 208px); }
 @media (prefers-reduced-motion: no-preference) {

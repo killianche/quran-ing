@@ -378,7 +378,7 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
   const period = section === 'trends' ? trendPeriod : undefined;
   const [openTopic, setOpenTopic] = useState<string>();
   const tabs = { items: sections, selected: section, change: switchSection };
-  const swipe = useSectionSwipe(tabs);
+  const swipe = useSectionSwipe(tabs, active);
   const tabsId = useId();
   const panel = useRef<HTMLDivElement>(null);
   const [query, search] = useState('');
@@ -478,7 +478,7 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
             setShowSearch(!showSearch);
           } },
       ]} />
-      <SectionTabs {...tabs} compact label="Разделы лекций" panelId={tabsId} />
+      <SectionTabs {...tabs} label="Разделы лекций" panelId={tabsId} />
       <div key={section} ref={panel} role="tabpanel" id={tabsId} aria-labelledby={tabsId + '-' + section} tabIndex={-1}>
         {section === 'all' && (
           <div className="pod-chips" role="group" aria-label="Быстрые фильтры">

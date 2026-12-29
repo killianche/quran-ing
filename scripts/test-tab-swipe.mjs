@@ -35,20 +35,20 @@ for (const [dx, dy, expected] of [
 }
 console.log('test-tab-swipe: основной экран фиксирован, жест каталога проверен');
 
-const { startPlayerSwipe, changePlayer, keepPlayerSwipe } = await import('../src/lib/playerSwipe.ts');
+const { startSwipe, swipeStep, keepSwipe } = await import('../src/lib/horizontalSwipe.ts');
 const point = (clientX, clientY = 0, identifier = 1) => ({ clientX, clientY, identifier });
 for (const x of [23, 24, 376, 377]) {
-  assert.equal(!!startPlayerSwipe(point(x), 400), x === 24 || x === 376);
+  assert.equal(!!startSwipe(point(x), 400), x === 24 || x === 376);
 }
-const start = startPlayerSwipe(point(200), 400);
-assert.equal(keepPlayerSwipe(start, point(201, 13)), false);
-assert.equal(keepPlayerSwipe(start, point(201, 12)), true);
-assert.equal(changePlayer(start, point(150, 0, 2), false), false);
+const start = startSwipe(point(200), 400);
+assert.equal(keepSwipe(start, point(201, 13)), false);
+assert.equal(keepSwipe(start, point(201, 12)), true);
+assert.equal(swipeStep(start, point(150, 0, 2)), 0);
 for (const [x, y, left, right] of [
   [150, 0, true, false], [250, 0, false, true], [151, 0, false, false],
   [290, 75, false, false], [120, 50, true, false], [280, 51, false, false],
 ]) {
-  assert.equal(changePlayer(start, point(x, y), false), left);
-  assert.equal(changePlayer(start, point(x, y), true), right);
+  assert.equal(swipeStep(start, point(x, y)) === 1, left);
+  assert.equal(swipeStep(start, point(x, y)) === -1, right);
 }
 console.log('Player mode swipe: thresholds, vertical lock, edges and direction OK');

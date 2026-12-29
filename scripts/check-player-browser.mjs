@@ -35,17 +35,12 @@ try {
       return play.apply(this, args);
     };
   });
-  await page.goto(process.env.BASE_URL ?? 'http://localhost:5292/');
+  await page.route('**/v1/listens**', route => route.fulfill({ json: { counts: {}, day: '2026-12-29' } }));
+  await page.goto(process.env.BASE_URL ?? 'http://localhost:5292/', { timeout: 45000 });
   await page.waitForSelector('#launch', { state: 'detached' });
   const tab = (name) => page.locator('button.ios-tab-item[aria-label="' + name + '"]:visible').tap();
-  await tab('Плеер');
-  const screen = page.locator('.dusk:visible');
-  await screen.locator('.dusk-play').waitFor();
-  const mode = async (i) => {
-    await screen.locator('.dusk-switch button').nth(i).tap();
-    await page.waitForTimeout(380);
-  };
   const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34 } });
   const touch = (type, pts) =>
     cdp.send('Input.dispatchTouchEvent', {
       type,
@@ -60,9 +55,65 @@ try {
     await touch(cancel ? 'touchCancel' : 'touchEnd', []);
     await page.waitForTimeout(360);
   }
+  const section = async (root, labels) => {
+    const tabs = page.locator(root + ' [role=tab]');
+    await tabs.first().waitFor();
+    assert.deepEqual(await tabs.allTextContents(), labels);
+    const first = await tabs.first().boundingBox();
+    assert.ok(first.x < 29 && first.width < 130);
+    await tabs.first().tap();
+    await page.waitForTimeout(350);
+    for (const direction of [1, -1]) {
+      for (let i = 1; i < labels.length; i++) {
+        const x = direction === 1 ? 300 : 90;
+        await touch('touchStart', [[x, 302]]);
+        for (let n = 1; n <= 6; n++) {
+          await touch('touchMove', [[x - direction * n * 21, 307]]);
+          await page.waitForTimeout(20);
+        }
+        await touch('touchEnd', []);
+        const label = labels[direction === 1 ? i : labels.length - 1 - i];
+        const current = page.locator(root + ' [role=tab][aria-selected=true]');
+        await current.filter({ hasText: label }).waitFor();
+        assert.equal(await current.textContent(), label);
+        const panel = page.locator(root + ' [role=tabpanel]');
+        assert.ok(await panel.evaluate((el, d) => el.getAnimations().some(a => {
+          const start = a.effect.getKeyframes()[0].transform;
+          return start && new DOMMatrix(start).m41 * d > 10;
+        }), direction), 'panel should slide in from the selected side');
+        await page.waitForTimeout(360);
+        const line = await page.locator(root + ' .section-tabs > span').boundingBox();
+        assert.ok(Math.abs(line.x - (await current.boundingBox()).x) < 1);
+      }
+    }
+  };
+  await tab('Лекции');
+  await section('.pod-library', ['Все', 'Тренды', 'Темы', 'Авторы']);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('.pod-library [role=tab]').first().press('ArrowRight');
+  assert.equal(await page.locator('.pod-library [aria-selected=true]').textContent(), 'Тренды');
+  assert.equal(await page.locator('.pod-library [role=tabpanel]').evaluate(e => e.getAnimations().length), 0);
+  await page.locator('.pod-library [role=tab]').first().tap();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await tab('Афиша');
+  await section('.af', ['Все лекции', 'Сегодня']);
+  console.log('Section order, alignment and directional transitions OK');
+  await tab('Плеер');
+  const screen = page.locator('.dusk:visible');
+  await screen.locator('.dusk-play').waitFor();
+  const mode = async (i) => {
+    await screen.locator('.dusk-switch button').nth(i).tap();
+    await page.waitForTimeout(380);
+  };
   const check = async (i) => {
     assert.equal(await screen.getAttribute('data-lectures'), String(!!i));
     assert.equal(await page.locator('.ios-tab-item[aria-current=page]').getAttribute('aria-label'), 'Плеер');
+  };
+  const fits = async () => {
+    const nav = await page.locator('nav:has(.ios-tab-item)').boundingBox();
+    const row = await screen.locator('.dusk-page[aria-hidden=false] .dusk-tools').boundingBox();
+    assert.ok(row.y + row.height <= nav.y - 8);
+    assert.equal(await screen.locator('header').count(), 0);
   };
   const live = async () =>
     page.waitForFunction(
@@ -92,21 +143,32 @@ try {
         );
       }, paused),
     );
+  await page.waitForTimeout(450);
+  await fits();
   // Test the position while the finger is still down, not only the final mode.
   const hero = screen.locator('.dusk-page[aria-hidden=false] .dusk-hero');
   const left = (await hero.boundingBox()).x;
   await touch('touchStart', [[320, 205]]);
   await touch('touchMove', [[224, 206]]);
-  await page.waitForFunction(
-    (x) => Math.abs(document.querySelector('.dusk-page[aria-hidden=false] .dusk-hero').getBoundingClientRect().x - x) < 2,
-    left - 96,
-  );
+  await page.waitForTimeout(120);
+  assert.ok(Math.abs((await hero.boundingBox()).x - left) < 1, 'player must stay still while touching');
   await touch('touchCancel', []);
   await screen.locator('.dusk-page[aria-hidden=true] .dusk-hero').waitFor({ state: 'detached' });
   await check(0);
   assert.ok(Math.abs((await hero.boundingBox()).x - left) < 1);
   const picker = screen.locator('.dusk-names button').first();
   const sheet = page.locator('.dusk-sheet');
+  for (const button of await screen.locator('.dusk-names button').all()) {
+    const box = await button.boundingBox();
+    await swipe(235, box.y + box.height / 2, 84);
+    await check(1);
+    await fits();
+    assert.equal(await sheet.count(), 0);
+    const play = await screen.locator('.dusk-play').boundingBox();
+    await swipe(193, play.y + play.height / 2, 333);
+    await check(0);
+    assert.equal(await page.evaluate(() => media.size), 0);
+  }
   await picker.tap();
   await sheet.waitFor();
   await page.waitForTimeout(350);
@@ -119,7 +181,7 @@ try {
   assert.equal(await screen.evaluate((el) => el.getAnimations({ subtree: true }).length), 0);
   await mode(0);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  console.log('Drag tracking, cancellation, focus return and reduced motion OK');
+  console.log('Swipes over buttons, cancellation, focus return and reduced motion OK');
   await swipe(320, 222, 271);
   await check(0);
   await swipe(373, 214, 43);

@@ -681,7 +681,7 @@ export default function App() {
         renderTab={(id, isActive, frame) => (id === 'player'
           ? (
             <ErrorBoundary name="PlayerScreen">
-              <PlayerMode frame={frame} podcast={podcastPage} active={isActive && !parked} onSwitch={switchPlayer}
+              <PlayerMode podcast={podcastPage} active={isActive && !parked} onSwitch={switchPlayer}
                 quran={<PlayerScreen placement="tab" active={!podcastPage && isActive && !parked} />}
                 lectures={<LessonPlayer active={podcastPage && isActive && !parked} />}
               />

@@ -137,7 +137,7 @@ function Details({ event: e, day, close }: { event: Listing; day: string; close:
     </dialog>
   );
 }
-const periods = [{ id: 'today', label: 'Сегодня' }, { id: 'all', label: 'Все лекции' }] as const;
+const periods = [{ id: 'all', label: 'Все лекции' }, { id: 'today', label: 'Сегодня' }] as const;
 export default function Afisha({ active, frame }: { active: boolean; frame: TabFrame | null }) {
   const [selected, select] = useState<string>();
   const [admin, manage] = useState(false);
@@ -214,7 +214,7 @@ export default function Afisha({ active, frame }: { active: boolean; frame: TabF
     if (frame) frame.scroller.scrollTop = 0;
   }
   const tabs = { items: periods, selected: selectedPeriod, change };
-  const swipe = useSectionSwipe(tabs);
+  const swipe = useSectionSwipe(tabs, active);
   return (
     <main className="af" {...swipe}>
       <div className="af-wrap">
@@ -234,7 +234,7 @@ export default function Afisha({ active, frame }: { active: boolean; frame: TabF
         {items && !rows.length && (
           <p role="status" className="af-note">
             {today ? 'На сегодня лекций нет.' : 'Пока нет ближайших лекций.'}
-            {today && <button onClick={() => choose('all')}>Смотреть все лекции</button>}
+            {today && <button onClick={() => change('all')}>Смотреть все лекции</button>}
           </p>
         )}
 
