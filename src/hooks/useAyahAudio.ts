@@ -1,3 +1,4 @@
+import { makeTrack, nativePlayback, type PlaybackTrack } from '../lib/iosPlayback';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { ayahAudioUrl } from '../lib/quranUtils';
 import { ayahAudioRange } from '../lib/ayahAudioRange';
@@ -102,9 +103,9 @@ const EARLY_ADVANCE_SECONDS = 0.05;
  */
 const PREWARM_NEXT_SURAH_SECONDS = 30;
 
-const audioCache = new Map<string, HTMLAudioElement>();
-const logicalKeyForAudio = new WeakMap<HTMLAudioElement, string>();
-const completedRange = new WeakSet<HTMLAudioElement>();
+const audioCache = new Map<string, PlaybackTrack>();
+const logicalKeyForAudio = new WeakMap<PlaybackTrack, string>();
+const completedRange = new WeakSet<PlaybackTrack>();
 /**
  * Элементы, которым РАЗРЕШЕНО доиграть хвост.
  *
@@ -114,7 +115,7 @@ const completedRange = new WeakSet<HTMLAudioElement>();
  * поймало это в диффе; замер поймать не мог: разрыв он показывал коротким
  * именно потому, что хвост обрубался.
  */
-const finishingTail = new WeakSet<HTMLAudioElement>();
+const finishingTail = new WeakSet<PlaybackTrack>();
 
 /**
  * События «аят закончился», для которых решение о повторе уже принято.
@@ -138,7 +139,7 @@ const REPEAT_BOUNDARY_TIMER_SECONDS = 0.4;
  * Wi-Fi), а бесконечно долбиться в мёртвую сеть нельзя — поэтому шанс ровно
  * один на элемент.
  */
-const retriedOnce = new WeakSet<HTMLAudioElement>();
+const retriedOnce = new WeakSet<PlaybackTrack>();
 
 /** Пауза перед повторной попыткой. */
 const RETRY_DELAY_MS = 900;
@@ -165,7 +166,7 @@ const STALL_TIMEOUT_MS = 5000;
  */
 const MIDSTREAM_STALL_MS = 8000;
 
-function touchCache(key: string, audio: HTMLAudioElement) {
+function touchCache(key: string, audio: PlaybackTrack) {
   // LRU touch: удалить старую запись чтобы переместить в end (Map
   // сохраняет insertion order), потом вставить заново.
   if (audioCache.has(key)) audioCache.delete(key);
@@ -180,7 +181,7 @@ function touchCache(key: string, audio: HTMLAudioElement) {
   // оказываются сразу текущая и следующая — выселение звучащей оборвало бы
   // чтение посреди аята. Если лишним оказывается только звучащее, кэш
   // временно больше предела на один элемент — это дешевле тишины.
-  const звучит = (el: HTMLAudioElement | undefined) =>
+  const звучит = (el: PlaybackTrack | undefined) =>
     !!el && (!el.paused || finishingTail.has(el));
   const continuous = [...audioCache.keys()].filter(k => k.endsWith(':surah'));
   let лишнихСплошных = continuous.length - CONTINUOUS_CACHE_MAX;
@@ -260,7 +261,7 @@ function сураНачнётсяЗаново(
 }
 
 /** Прогретые элементы — чтобы не звать `load()` на каждом кадре. */
-const прогретые = new WeakSet<HTMLAudioElement>();
+const прогретые = new WeakSet<PlaybackTrack>();
 
 /** Заранее начать грузить файл следующей суры, чтобы переход был мгновенным. */
 function прогретьСуру(surah: number, reciter: ReciterId) {
@@ -357,12 +358,12 @@ function mediaCacheKey(reciter: ReciterId, surah: number, ayah: number) {
     : cacheKey(reciter, surah, ayah);
 }
 
-function seekAudio(audio: HTMLAudioElement, seconds: number) {
+function seekAudio(audio: PlaybackTrack, seconds: number) {
   const apply = () => {
     try { audio.currentTime = seconds; } catch { /* metadata is still unavailable */ }
   };
   apply();
-  if (audio.readyState === HTMLMediaElement.HAVE_NOTHING) {
+  if (!nativePlayback && audio.readyState === HTMLMediaElement.HAVE_NOTHING) {
     audio.addEventListener('loadedmetadata', apply, { once: true });
   }
 }
@@ -408,7 +409,7 @@ function getOrCreateAudio(
     touchCache(key, cached);
     return cached;
   }
-  const a = new Audio();
+  const a = makeTrack(usesTimelineSeek(reciter));
   const continuous = usesContinuousAudio(reciter);
   // Полная сура может быть большой. `metadata` разрешает браузеру начать
   // поток с нужного byte-range, а последовательное чтение затем идёт тем же
@@ -439,7 +440,7 @@ function getOrCreateAudio(
  * и без этого чтение просто останавливалось бы при живом интернете. Снимаем
  * отметку и один раз пересаживаемся на сетевой адрес.
  */
-function подстраховатьМестныйФайл(a: HTMLAudioElement, surah: number, reciter: ReciterId) {
+function подстраховатьМестныйФайл(a: PlaybackTrack, surah: number, reciter: ReciterId) {
   a.addEventListener('error', () => {
     const сетевой = surahAudioUrl(reciter, surah);
     if (!сетевой || a.src === сетевой) return;
@@ -499,7 +500,7 @@ type АварийныйРежим = {
   surah: number;
   таймер: number;
   /** Элемент, на котором сплошная запись открылась, — ждёт границы аята. */
-  готовый: HTMLAudioElement | null;
+  готовый: PlaybackTrack | null;
 };
 
 let аварийный: АварийныйРежим | null = null;
@@ -610,7 +611,7 @@ function проверитьСплошную(режим: АварийныйРеж
 function вернутьсяНаСплошную(
   reciter: ReciterId,
   surah: number,
-  уходящий: HTMLAudioElement | null,
+  уходящий: PlaybackTrack | null,
 ): boolean {
   const режим = аварийный;
   if (!режим) return false;
@@ -634,7 +635,9 @@ function вернутьсяНаСплошную(
   const звучит = !!уходящий && (!уходящий.paused || finishingTail.has(уходящий));
   if (!звучит || document.hidden) return false;
   аварийный = null;
-  touchCache(`${reciter}:${surah}:surah`, a);
+  // The recovery probe checks metadata only. On iOS let the next play
+  // create a native track instead of promoting the browser probe.
+  if (!nativePlayback) touchCache(`${reciter}:${surah}:surah`, a);
   return true;
 }
 
@@ -680,7 +683,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
   reciterRef.current = reciter;
   const playbackRateRef = useRef(playbackRate);
   playbackRateRef.current = playbackRate;
-  const activeAudioRef = useRef<HTMLAudioElement | null>(null);
+  const activeAudioRef = useRef<PlaybackTrack | null>(null);
 
   // Каждый режим Корана владеет своим экземпляром useAyahAudio, тогда как
   // сами <audio> лежат в общем кэше модуля. При размонтировании экрана явно
@@ -734,7 +737,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
    *
    * Возвращает `true`, если аят пошёл заново; тогда переход дальше не нужен.
    */
-  const repeatAyahIfNeeded = useCallback((audio: HTMLAudioElement, key: string): boolean => {
+  const repeatAyahIfNeeded = useCallback((audio: PlaybackTrack, key: string): boolean => {
     const [reciterId, surahPart, ayahPart] = key.split(':');
     // У чтеца без границ аятов «аят» — вся сура: повтор аята не определён.
     if (usesTimelineSeek(reciterId as ReciterId)) return false;
@@ -1034,6 +1037,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     };
 
     const остановить = () => {
+      if (nativePlayback) clearMediaSessionMetadata();
       setAudioState('idle');
       setActiveKey(null);
       queueRef.current = null;
@@ -1193,7 +1197,14 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     // продолжает показывать «играет». Сторож переводит это в честный отказ:
     // повтор, потом поаятные файлы, потом остановка.
     audio.onwaiting = () => { if (!failed) startStallWatch(MIDSTREAM_STALL_MS); };
-    audio.onplaying = () => { stopStallWatch(); };
+    audio.onplaying = () => {
+      stopStallWatch();
+      if (nativePlayback && activeAudioRef.current === audio) setAudioState('playing');
+    };
+    if (nativePlayback) audio.onpause = () => {
+      stopStallWatch();
+      if (activeAudioRef.current === audio && audio.paused) setAudioState('paused');
+    };
 
     // Apply the user-selected playback rate before kicking off play() —
     // setting rate AFTER play() has known iOS Safari quirks (silent until

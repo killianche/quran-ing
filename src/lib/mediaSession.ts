@@ -1,7 +1,8 @@
+import { nativeControls, nativeMetadata, nativePlayback } from './iosPlayback';
 /**
  * MediaSession — Lock Screen / Control Center / system media controls.
  *
- * Pure Web API (navigator.mediaSession) — работает:
+ * Для iOS с LockAudio системные команды исполняются в Swift. Веб-резерв:
  *  • в Safari iOS из коробки в браузере (если страница играет audio)
  *  • в Capacitor iOS WebView (после Info.plist:UIBackgroundModes=audio)
  *  • в Capacitor Android (после foreground service + WAKE_LOCK)
@@ -42,6 +43,7 @@ let handlersBound = false;
 
 /** Установить metadata Now Playing card. */
 export function setMediaSessionMetadata(meta: MediaSessionMetadata) {
+  if (nativePlayback) return nativeMetadata(meta);
   if (typeof navigator === 'undefined' || !navigator.mediaSession) return;
   navigator.mediaSession.metadata = new MediaMetadata({
     title: meta.title,
@@ -58,6 +60,7 @@ export function setMediaSessionMetadata(meta: MediaSessionMetadata) {
 
 /** Очистить metadata (когда аудио не играет, чтобы card исчез). */
 export function clearMediaSessionMetadata() {
+  if (nativePlayback) return nativeMetadata();
   if (typeof navigator === 'undefined' || !navigator.mediaSession) return;
   navigator.mediaSession.metadata = null;
   navigator.mediaSession.playbackState = 'none';
@@ -67,7 +70,7 @@ export function clearMediaSessionMetadata() {
 export function setMediaSessionPlaybackState(
   state: 'playing' | 'paused' | 'none',
 ) {
-  if (typeof navigator === 'undefined' || !navigator.mediaSession) return;
+  if (nativePlayback || typeof navigator === 'undefined' || !navigator.mediaSession) return;
   navigator.mediaSession.playbackState = state;
 }
 
@@ -77,6 +80,7 @@ export function setMediaSessionPlaybackState(
  * лету.  Без этого Lock Screen кнопки не работают.
  */
 export function bindMediaSessionHandlers(h: MediaSessionHandlers) {
+  if (nativePlayback) { handlersBound = true; return nativeControls(h); }
   if (typeof navigator === 'undefined' || !navigator.mediaSession) return;
   const ms = navigator.mediaSession;
 
@@ -117,6 +121,7 @@ export function setMediaSessionPosition(
   durationSec: number,
   playbackRate = 1.0,
 ) {
+  if (nativePlayback) return;
   if (typeof navigator === 'undefined' || !navigator.mediaSession) return;
   if (!('setPositionState' in navigator.mediaSession)) return;
   try {

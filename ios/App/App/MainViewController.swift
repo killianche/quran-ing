@@ -108,6 +108,7 @@ class MainViewController: CAPBridgeViewController {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(ThemeBackgroundPlugin())
         bridge?.registerPluginInstance(TabBarOffsetPlugin())
+        bridge?.registerPluginInstance(LockAudioPlugin())
     }
 
     private func disableKeyboardShortcutBar() {
