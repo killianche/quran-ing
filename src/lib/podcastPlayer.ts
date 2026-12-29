@@ -1,3 +1,4 @@
+import { makeTrack, nativePlayback, stageRecording, type PlaybackTrack } from './iosPlayback';
 import { breakListen, tickListen } from './lectureListens';
 import { offline, readRecording, restoreFiles } from './podcastFiles';
 import { useSyncExternalStore } from 'react';
@@ -117,7 +118,9 @@ export function lecturePreview() {
 }
 export const journal = saved.log;
 export const recent = saved.recent;
-let element: HTMLAudioElement | undefined;
+let element: PlaybackTrack | undefined;
+let discardRecording: (() => void) | undefined;
+let generation = 0;
 
 let lastSaved = 0;
 function save(done = false) {
@@ -151,6 +154,8 @@ function release() {
   if (old.src.startsWith('blob:')) URL.revokeObjectURL(old.src);
   old.removeAttribute('src');
   old.load();
+  discardRecording?.();
+  discardRecording = undefined;
 }
 export function stopPodcast() {
   if (!state.course) return;
@@ -179,7 +184,7 @@ export function pausePodcast() {
   setMediaSessionPlaybackState('paused');
   save();
 }
-function fail(a: HTMLAudioElement) {
+function fail(a: PlaybackTrack) {
   if (a !== element) return;
   pausePodcast();
   release();
@@ -191,7 +196,7 @@ export function playLesson(course: Podcast, index: number, start?: number) {
 
 // Keep the same media element for automatic playback on iOS. Advancing a
 // series in the background must not switch the visible player or stop Quran.
-function loadLesson(course: Podcast, index: number, start?: number, continuing?: HTMLAudioElement) {
+function loadLesson(course: Podcast, index: number, start?: number, continuing?: PlaybackTrack) {
   const lesson = course.lessons[index];
   if (!lesson) return;
   if (state.course) save();
@@ -214,13 +219,16 @@ function loadLesson(course: Podcast, index: number, start?: number, continuing?:
     error: '',
   });
   save();
-  const a = continuing ?? new Audio();
+  const a = continuing ?? makeTrack(true);
   element = a;
-  const current = () => a === element;
+  discardRecording?.();
+  discardRecording = undefined;
+  const ticket = ++generation;
+  const current = () => a === element && ticket === generation;
   a.onloadedmetadata = () => {
     if (!current()) return;
     if (Number.isFinite(a.duration) && a.duration > 0) update({ duration: a.duration });
-    if (state.time > 0) a.currentTime = Math.min(state.time, state.duration);
+    if (!nativePlayback && state.time > 0) a.currentTime = Math.min(state.time, state.duration);
     a.playbackRate = state.speed;
   };
   const sample = () => {
@@ -294,9 +302,16 @@ function loadLesson(course: Podcast, index: number, start?: number, continuing?:
     album: course.title,
     artworkUrl: new URL(lesson.cover, location.href).href,
   });
-  function startAudio(blob?: Blob) {
+  async function startAudio(blob?: Blob) {
     if (!current()) return;
-    a.src = blob ? URL.createObjectURL(blob) : lesson.src;
+    const staged = blob && nativePlayback ? await stageRecording(blob, current).catch(() => undefined) : undefined;
+    if (!current()) {
+      staged?.dispose();
+      return;
+    }
+    discardRecording = staged?.dispose;
+    a.src = staged?.uri ?? (blob && !nativePlayback ? URL.createObjectURL(blob) : lesson.src);
+    if (nativePlayback) a.currentTime = state.time;
     a.defaultPlaybackRate = a.playbackRate = state.speed;
     if (!state.loading) return;
     void a.play().catch((err) => {
@@ -304,7 +319,7 @@ function loadLesson(course: Podcast, index: number, start?: number, continuing?:
     });
   }
   if (offline(lesson)) void readRecording(lesson).then(startAudio, () => startAudio());
-  else startAudio();
+  else void startAudio();
 }
 export function resumePodcast() {
   const a = element;

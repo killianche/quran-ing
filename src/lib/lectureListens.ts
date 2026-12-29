@@ -1,3 +1,4 @@
+import type { PlaybackTrack } from './iosPlayback';
 import { useEffect, useSyncExternalStore } from 'react';
 import { mediaRoot } from './podcastManifest';
 import { credit, ListenMeter, moscowDay, type Counts, type ListenEvent, type Session } from './listenModel';
@@ -51,7 +52,7 @@ export function breakListen() {
   if (enabled && Object.keys(data.sessions).length) save();
 }
 
-export function tickListen(lesson: string, audio: HTMLAudioElement) {
+export function tickListen(lesson: string, audio: PlaybackTrack) {
   if (!enabled) return;
   const seconds = meter.sample(performance.now(), audio.currentTime, audio.playbackRate,
     !audio.seeking && !audio.paused && !audio.muted && audio.volume > 0 && audio.readyState >= 2);

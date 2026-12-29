@@ -18,6 +18,7 @@
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
 		A1B2C3D400000000000000B1 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D400000000000000A1 /* PrivacyInfo.xcprivacy */; };
 		A1B2C3D400000000000000D1 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D400000000000000C1 /* MainViewController.swift */; };
+		A1B2C3D400000000000000D2 /* LockAudioPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D400000000000000C2 /* LockAudioPlugin.swift */; };
 		A1B2C3D400000000000000E1 /* prayer_reminder.wav in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D400000000000000F1 /* prayer_reminder.wav */; };
 /* End PBXBuildFile section */
 
@@ -35,6 +36,7 @@
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		A1B2C3D400000000000000A1 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A1B2C3D400000000000000C1 /* MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
+		A1B2C3D400000000000000C2 /* LockAudioPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockAudioPlugin.swift; sourceTree = "<group>"; };
 		A1B2C3D400000000000000F1 /* prayer_reminder.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = prayer_reminder.wav; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -77,6 +79,7 @@
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				A1B2C3D400000000000000C1 /* MainViewController.swift */,
+				A1B2C3D400000000000000C2 /* LockAudioPlugin.swift */,
 				504EC3131FED79650016851F /* Info.plist */,
 				A1B2C3D400000000000000A1 /* PrivacyInfo.xcprivacy */,
 				A1B2C3D400000000000000F1 /* prayer_reminder.wav */,
@@ -170,6 +173,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A1B2C3D400000000000000D1 /* MainViewController.swift in Sources */,
+				A1B2C3D400000000000000D2 /* LockAudioPlugin.swift in Sources */,
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 			);
@@ -312,7 +316,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 40;
+				CURRENT_PROJECT_VERSION = 41;
 				DEVELOPMENT_TEAM = ZNK264PD9Y;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
@@ -337,7 +341,7 @@
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
 				PROVISIONING_PROFILE_SPECIFIER = "Quran Ing App Store";
-				CURRENT_PROJECT_VERSION = 40;
+				CURRENT_PROJECT_VERSION = 41;
 				DEVELOPMENT_TEAM = ZNK264PD9Y;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
