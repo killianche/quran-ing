@@ -19,6 +19,8 @@
 name: Android release
 
 on:
+  push:
+    branches: ['release/trends-38-21']
   workflow_dispatch:
 
 concurrency:
