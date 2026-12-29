@@ -115,6 +115,7 @@ const PARKED_SHIFT = 'translateX(-200%)';
 
 export default function App() {
   const podcastActive = usePodcastActive();
+  const [inlinePlayerVisible, setInlinePlayerVisible] = useState(false);
   const podcastPage = usePodcastPage();
   function switchPlayer(podcast: boolean) {
     showPlayer(podcast);
@@ -641,6 +642,7 @@ export default function App() {
   // Постоянный ключ Shell сохраняет страницы при переключении кнопками.
   const baseTabEntry = [...stack].reverse().find(s => s.name === 'tabs');
   const tab: TabId = baseTabEntry && baseTabEntry.name === 'tabs' ? baseTabEntry.tab : 'quran';
+  const hideMiniPlayer = tab === 'player' || (tab === 'podcasts' && podcastActive && inlinePlayerVisible);
   const parked = overlay != null;
   const selectTab = (next: TabId) => {
     if (next === tab) {
@@ -689,7 +691,7 @@ export default function App() {
           )
           : id === 'podcasts' ? (
             <ErrorBoundary name="Podcasts">
-              <Podcasts frame={frame} active={isActive && !parked} openPlayer={() => { switchPlayer(true); selectTab('player'); }} />
+              <Podcasts onInlinePlayer={setInlinePlayerVisible} frame={frame} active={isActive && !parked} openPlayer={() => { switchPlayer(true); selectTab('player'); }} />
             </ErrorBoundary>
           )
           : id === 'afisha' ? (
@@ -734,10 +736,10 @@ export default function App() {
               экран. */}
           <div
             data-tab-chrome="quran podcasts afisha azkar"
-            data-chrome-off={tab === 'player' ? '' : undefined}
+            data-chrome-off={hideMiniPlayer ? '' : undefined}
             style={{ display: 'contents' }}
           >
-            <MiniPlayer onOpen={() => {switchPlayer(podcastActive);selectTab('player');}} hidden={tab === 'player'} />
+            <MiniPlayer onOpen={() => {switchPlayer(podcastActive);selectTab('player');}} hidden={hideMiniPlayer} />
           </div>
           {/* Отказ звука говорит словами: чтение идёт из сети, и молчаливая
               остановка читается как поломка приложения. */}

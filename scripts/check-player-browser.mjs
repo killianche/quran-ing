@@ -246,6 +246,14 @@ try {
   await tab('Лекции');
   const pinned = page.locator('.pod-current');
   await pinned.waitFor({ timeout: 2300 });
+  const mini = page.locator('.mini-player');
+  await page.waitForFunction(() => document.querySelector('.mini-player')?.getAttribute('aria-hidden') === 'true',
+    null, { timeout: 3000 });
+  const catalog = page.locator('[data-tab-scroller="podcasts"]');
+  await catalog.evaluate(el => { el.scrollTop = 520; });
+  await page.waitForFunction(() => document.querySelector('.mini-player')?.getAttribute('aria-hidden') === null);
+  await catalog.evaluate(el => { el.scrollTop = 0; });
+  await page.waitForFunction(() => document.querySelector('.mini-player')?.getAttribute('aria-hidden') === 'true');
   const menu = await pinned.locator('.pod-options').boundingBox();
   const playButton = await pinned.locator('.pod-resume').boundingBox();
   assert.ok(menu.y + menu.height <= playButton.y, 'Lecture actions and play targets must not overlap');
@@ -256,6 +264,7 @@ try {
   assert.ok(!(await page.locator('.pod-result strong').allTextContents()).includes(title));
   await page.locator('.pod-library [role=tab]').nth(1).tap();
   assert.equal(await pinned.count(), 0);
+  assert.equal(await mini.getAttribute('aria-hidden'), null);
   await page.locator('.pod-library [role=tab]').first().tap();
   await pinned.locator('strong').tap();
   await same(true);

@@ -3,7 +3,7 @@ import { SectionTabs, useSectionSwipe } from '../components/SectionTabs';
 import { LargeTitleHeader } from '../components/ScreenHeader';
 import type { TabFrame } from '../components/TabPager';
 import { lazy, Suspense, useCallback, useEffect, useRef, useId, useState } from 'react';
-import { Close, Clock } from '../components/icons';
+import { ChevronRight, Close, Clock, Repeat } from '../components/icons';
 import { agenda, dateLabel, dayInIngushetia, isListing, scheduleLabel, type Listing } from '../lib/afisha';
 import '../styles/afisha.css';
 
@@ -239,52 +239,58 @@ export default function Afisha({ active, frame }: { active: boolean; frame: TabF
         )}
 
         {[...groups].map(([slot, events]) => (
-          <section key={slot}>
+          <section key={slot} className="af-group">
             <h2 className="af-day">
-              <Glyph name="date" />
-              {slot ? dateLabel(slot, true) : 'Дата уточняется'}
-              {events.some(e => e.time && e.time !== 'isha') && <span>МСК</span>}
+              {slot ? (
+                <time dateTime={slot}>
+                  <span>{new Date(slot + 'T00:00:00Z').toLocaleDateString('ru-RU', { weekday: 'long', timeZone: 'UTC' })}</span>
+                  {dateLabel(slot)}
+                </time>
+              ) : 'Дата уточняется'}
             </h2>
             <div className="af-cards">
               {events.map((event) => (
                 <article key={event.id}>
                   <button
-                    data-no-photo={!event.photo || undefined}
                     className="af-card"
                     aria-haspopup="dialog"
                     onClick={() => select(event.id)}
                   >
-                    {event.photo && (
-                      <span className="af-thumb">
-                        <Poster event={event} key={event.photo} />
+                    <span className="af-summary">
+                      {event.photo && (
+                        <span className="af-thumb">
+                          <Poster event={event} key={event.photo} />
+                        </span>
+                      )}
+                      <span className="af-info">
+                        <span className="af-time">
+                          {event.time === 'isha' ? 'После Иша-намаза' : event.time ? event.time + ' МСК' : 'Время уточняется'}
+                        </span>
+                        <strong>{event.title}</strong>
+                        {event.speaker && <span className="af-speaker">{event.speaker}</span>}
+                        {event.topic && <span className="af-topic">{event.topic}</span>}
+                      </span>
+                      <ChevronRight size={18} />
+                    </span>
+                    {(venue(event) || event.days.length > 0) && (
+                      <span className="af-facts">
+                        {venue(event) && (
+                          <span className="af-venue">
+                            <Glyph name="pin" />
+                            <span>
+                              {venue(event)}
+                              {event.address && (event.city || event.place) && <span>{event.address}</span>}
+                            </span>
+                          </span>
+                        )}
+                        {event.days.length > 0 && (
+                          <span className="af-week">
+                            <Repeat size={18} />
+                            <span>{scheduleLabel(event)}</span>
+                          </span>
+                        )}
                       </span>
                     )}
-                    <span className="af-info">
-                      <strong>{event.title}</strong>
-                      {event.speaker && <span>{event.speaker}</span>}
-                      {event.topic && <span className="af-topic">{event.topic}</span>}
-                    </span>
-                    <span className="af-facts">
-                      <span className="af-time">
-                        <Clock size={17} />
-                        {event.time === 'isha' ? 'После Иша-намаза' : event.time || 'Время уточняется'}
-                      </span>
-                      {event.days.length > 0 && (
-                        <span className="af-week">
-                          <Glyph name="date" />
-                          <span>{scheduleLabel(event)}</span>
-                        </span>
-                      )}
-                      {venue(event) && (
-                        <span className="af-venue">
-                          <Glyph name="pin" />
-                          <span>
-                            {venue(event)}
-                            {event.address && (event.city || event.place) && <span>{event.address}</span>}
-                          </span>
-                        </span>
-                      )}
-                    </span>
                     {event.description && <span className="af-description">{event.description}</span>}
                   </button>
                 </article>
