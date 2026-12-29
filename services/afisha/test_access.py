@@ -52,6 +52,38 @@ class Access(unittest.TestCase):
         os.environ['AFISHA_KEY']=secrets.token_hex(32)
         self.request('/manage',200,token=os.environ['AFISHA_KEY'])
 
+    def test_six_digit_code(self):
+        previous=self.login()
+        self.code='0'+str(secrets.randbelow(100000)).zfill(5)
+        os.environ['AFISHA_CODE_HASH']=code_hash(self.code)
+        self.request('/manage',401,token=previous)
+        for value in [self.code, '00'+self.code]:
+            token=self.request('/session',200,dict(code=value))['token']
+            self.request('/manage',200,token=token)
+            self.request('/logout',200,{},token)
+        for value in ['01'+self.code, '0'+self.code, self.code[:-1], int(self.code)]:
+            self.request('/session',401,dict(code=value))
+
+    def test_long_codes_are_not_shortened(self):
+        short=self.code[:6]
+        for long_code in ['00'+short, self.code+'1234']:
+            os.environ['AFISHA_CODE_HASH']=code_hash(long_code)
+            self.request('/session',401,dict(code=short))
+            self.request('/session',200,dict(code=long_code))
+        for bad in ['0'*5, '0'*7, '0'*13, '0'*5+'a', None, 123456]:
+            with self.assertRaises(ValueError):
+                code_hash(bad)
+
+    def test_short_code_shared_throttle(self):
+        from access import login
+        self.code=str(secrets.randbelow(1000000)).zfill(6)
+        os.environ['AFISHA_CODE_HASH']=code_hash(self.code)
+        path=os.environ['AFISHA_DB']
+        for i in range(10):
+            self.assertEqual(login(path,str(i),'')[1], '401 Unauthorized')
+        for value in [self.code, '00'+self.code]:
+            self.assertEqual(login(path,'next',value)[1], '429 Too Many Requests')
+
     def test_throttle(self):
         for i in range(5):
             self.request('/session',401,dict(code='00000000'))

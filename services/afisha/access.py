@@ -13,16 +13,16 @@ WINDOW = 300
 
 
 def code_hash(code, salt=None):
-    if not isinstance(code, str) or not re.fullmatch('[0-9]{8,12}', code):
-        raise ValueError('Нужен код из 8–12 цифр.')
+    if not isinstance(code, str) or not re.fullmatch('(?:[0-9]{6}|[0-9]{8,12})', code):
+        raise ValueError('Нужен код из 6 или 8–12 цифр.')
     salt = salt or secrets.token_hex(16)
     key = pbkdf2_hmac('sha256', code.encode(), bytes.fromhex(salt), 600000)
-    return salt + '.' + key.hex()
+    return salt + '.' + key.hex() + ('.6' if len(code) == 6 else '')
 
 
 def config():
     value = os.environ.get('AFISHA_CODE_HASH', '')
-    return value if re.fullmatch(r'[a-f0-9]{32}\.[a-f0-9]{64}', value) else ''
+    return value if re.fullmatch(r'[a-f0-9]{32}\.[a-f0-9]{64}(?:\.6)?', value) else ''
 
 
 def digest(token):
@@ -33,6 +33,11 @@ def login(path, peer, code):
     expected = config()
     if not expected:
         return {'error': 'Вход по коду пока не настроен.'}, '503 Service Unavailable'
+    short = expected.endswith('.6')
+    # Older app builds require at least eight digits in the embedded form.
+    # Never strip leading zeros from existing long codes.
+    if short and isinstance(code, str) and re.fullmatch('00[0-9]{6}', code):
+        code = code[2:]
     now = int(time.time())
     with closing(sqlite3.connect(path)) as db:
         # Reserve attempts across workers before doing the password check.
@@ -42,7 +47,7 @@ def login(path, peer, code):
             db.execute('DELETE FROM attempts WHERE ts <= ?', (now-WINDOW,))
             total, count = db.execute('SELECT count(*), count(*) FILTER(WHERE peer=?) FROM attempts',
                                       (peer,)).fetchone()
-            if count >= 5 or total >= 50:
+            if count >= 5 or total >= (10 if short else 50):
                 return {'error':'Слишком много попыток. Повторите через 5 минут.'}, '429 Too Many Requests'
             attempt = db.execute('INSERT INTO attempts VALUES (?,?)', (peer, now)).lastrowid
         try:
@@ -73,7 +78,7 @@ if __name__ == '__main__':
     from getpass import getpass
     if not os.isatty(0) or os.isatty(1):
         raise SystemExit('Запустите в терминале и перенаправьте вывод в закрытый файл.')
-    code = getpass('Новый код из 8–12 цифр: ')
+    code = getpass('Новый код из 6 или 8–12 цифр: ')
     if code != getpass('Повторите код: '):
         raise SystemExit('Коды не совпадают.')
     print('AFISHA_CODE_HASH=' + code_hash(code))

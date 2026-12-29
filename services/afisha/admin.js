@@ -26,8 +26,8 @@ export function mountAdmin(root, base, close) {
     key.inputMode = 'numeric';
     key.autocomplete = 'off';
     key.maxLength = 12;
-    key.pattern = '[0-9]{8,12}';
-    key.placeholder = '8–12 цифр';
+    key.pattern = '(?:[0-9]{6}|[0-9]{8,12})';
+    key.placeholder = '6 или 8–12 цифр';
   }
   function logout() {
     clearTimeout(expiry);
