@@ -325,7 +325,7 @@ export default function Afisha({ active, frame }: { active: boolean; frame: TabF
       </div>
       {active && detail && <Details {...detail} close={() => select(undefined)} />}
       {active && admin && (
-        <Suspense fallback={<span role="status">Загрузка…</span>}>
+        <Suspense fallback={<span role="status" style={{ position: 'fixed' }}>Загрузка…</span>}>
           <Editor base={base} close={closeEditor} />
         </Suspense>
       )}

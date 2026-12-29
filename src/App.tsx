@@ -727,25 +727,16 @@ export default function App() {
             </ErrorBoundary>
           ))}
       />
-      {!parked && (
-        <>
-          {/* Полоска звучащей суры. Только на вкладках: в ленте и мусхафе свой
-              плеер, и две панели разом были бы лишними. Тап по ней —
-              вкладка «Плеер», а не экран поверх: панель вкладок остаётся.
-              На самой вкладке «Плеер» полоска скрыта — она повторяла бы
-              экран. */}
-          <div
-            data-tab-chrome="quran podcasts afisha azkar"
-            data-chrome-off={hideMiniPlayer ? '' : undefined}
-            style={{ display: 'contents' }}
-          >
-            <MiniPlayer onOpen={() => {switchPlayer(podcastActive);selectTab('player');}} hidden={hideMiniPlayer} />
-          </div>
-          {/* Отказ звука говорит словами: чтение идёт из сети, и молчаливая
-              остановка читается как поломка приложения. */}
-          <AudioErrorPlate />
-        </>
-      )}
+      {/* При свайпе назад видна живая вкладка вместе с мини-плеером.
+          Оставляем его в inert-слое и сохраняем отступ списка под ним. */}
+      <div
+        data-tab-chrome="quran podcasts afisha azkar"
+        data-chrome-off={hideMiniPlayer ? '' : undefined}
+        style={{ display: 'contents' }}
+      >
+        <MiniPlayer onOpen={() => {switchPlayer(podcastActive);selectTab('player');}} hidden={hideMiniPlayer} />
+      </div>
+      {!parked && <AudioErrorPlate />}
       {/* Панель есть и у
           припаркованных вкладок: жест «назад» выводит их из-под экрана
           «поверх» вместе с веб-панелью. Системную панель iOS 26 при

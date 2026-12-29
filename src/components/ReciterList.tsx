@@ -1,4 +1,4 @@
-import { RECITERS, availableSurahCount, type ReciterId } from '../lib/reciters';
+import { RECITERS, soleSurah, reciterById, availableSurahCount, type ReciterId } from '../lib/reciters';
 import { TOTAL_SURAHS } from '../lib/ayahNumbering';
 import { CheckCircle, ICON_SIZE } from './icons';
 
@@ -27,6 +27,8 @@ function splitReciterNote(label: string): { name: string; note: string | null } 
 
 /** Сколько сур есть у чтеца — подпись в листе. */
 function reciterCoverage(id: ReciterId): string {
+  const only = soleSurah(id);
+  if (only && reciterById(id).bundled?.[only]?.excerpt) return '1 фрагмент';
   const n = availableSurahCount(id);
   return n < TOTAL_SURAHS ? `${n} ${surahWord(n)} из ${TOTAL_SURAHS}` : `все ${TOTAL_SURAHS} сур`;
 }

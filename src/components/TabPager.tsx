@@ -97,16 +97,32 @@ export function TabPager({
     if (changed) setFrames(next);
   });
 
-  // Возврат из-под экрана «поверх»: если прокрутку страниц что-то сбросило
-  // (см. savedTopRef), вернуть её.
+  // При первом чтении над списком появляется «Продолжить чтение».
+  // Если список уже прокручен, сохраняем положение видимых строк, даже
+  // когда над ними добавился новый блок. При нулевой прокрутке виден верх.
+  const parkedAnchor = useRef<{ id: TabId; top: number } | null>(null);
   useLayoutEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      const el = scrollerRefs.current[active];
+      const anchor = el?.querySelector<HTMLElement>('[data-tab-anchor]');
+      parkedAnchor.current = el && anchor && el.scrollTop > 0 && el.scrollTop >= anchor.offsetTop
+        ? { id: active, top: anchor.offsetTop } : null;
+      return;
+    }
+    const parked = parkedAnchor.current;
+    parkedAnchor.current = null;
     for (const id of order) {
       const el = scrollerRefs.current[id];
-      const saved = savedTopRef.current[id];
-      if (el && saved != null && Math.abs(el.scrollTop - saved) > 1) el.scrollTop = saved;
+      let saved = savedTopRef.current[id];
+      if (!el || saved == null) continue;
+      if (parked?.id === id) {
+        const anchor = el.querySelector<HTMLElement>('[data-tab-anchor]');
+        if (anchor) saved += anchor.offsetTop - parked.top;
+      }
+      if (Math.abs(el.scrollTop - saved) > 1) el.scrollTop = saved;
+      savedTopRef.current[id] = el.scrollTop;
     }
-  }, [enabled, order]);
+  }, [enabled, order, active]);
 
   return (
     <div

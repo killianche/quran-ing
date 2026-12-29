@@ -8,7 +8,7 @@
   color: var(--ink);
 }
 .dusk {
-  --bar: var(--tab-inset-held, var(--tabbar-top, 80px));
+  --bar: var(--tabbar-top, 80px);
   --controls-space: 512px;
   --room: calc(100dvh - var(--top) - var(--bar));
   --side: clamp(14px, 6.6vw, 28px);
@@ -127,6 +127,7 @@
 .dusk-names { display: grid; gap: 7px; text-align: center; }
 .dusk-names button { gap: 10px; min-height: 54px; color: var(--pale); font-size: 1.06rem; }
 .dusk-names button:first-child { color: inherit; font: 2.05rem/1.18 Alice, serif; }
+.dusk-excerpt { display: block; margin-top: 3px; font: 500 .88rem/1.3 Inter, sans-serif; color: var(--gold); }
 .dusk-names svg { color: var(--gold); flex-shrink: 0; }
 .dusk-art { aspect-ratio: 16/9; border-radius: 17px; overflow: hidden; background: var(--surface-strong); box-shadow: 0 8px 30px #0003, 0 0 0 1px #fff3; }
 .dusk-art img { width: 100%; height: 100%; object-fit: contain; }

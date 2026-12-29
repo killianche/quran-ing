@@ -243,7 +243,7 @@ export const podcasts: Podcast[] = [
     "id": "vazhnost-namaza",
     "title": "Важность намаза",
     "topic": "Важность намаза",
-    "author": "7 авторов",
+    "author": "6 авторов",
     "cover": "/podcasts/vazhnost-namaza.png",
     "lessons": [
       {
@@ -318,30 +318,6 @@ export const podcasts: Podcast[] = [
         "bytes": 1282478,
         "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/006.m4a",
         "wave": [3, 3, 5, 9, 6, 7, 8, 10, 9, 9, 9, 6, 3, 9, 7, 1, 7, 6, 6, 8, 5, 8, 5, 8, 7, 7, 8, 8, 7, 7, 1, 6, 5, 1, 7, 5, 8, 8, 6, 2]
-      },
-      {
-        "id": "t3vDjJZ9D2Q",
-        "title": "Важность намаза | Уроки шафиитского фикха [9 урок]",
-        "author": "Абу Умар Саситлинский",
-        "topic": "Важность намаза",
-        "source": "https://youtu.be/t3vDjJZ9D2Q",
-        "cover": "/podcasts/covers/t3vDjJZ9D2Q.jpg",
-        "seconds": 1398.858,
-        "bytes": 11671378,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/007.m4a",
-        "wave": [4, 6, 5, 6, 4, 8, 1, 6, 5, 10, 7, 8, 6, 5, 5, 7, 9, 9, 8, 6, 9, 3, 8, 8, 5, 10, 7, 4, 4, 3, 4, 3, 7, 6, 4, 7, 3, 7, 5, 10]
-      },
-      {
-        "id": "f_oLGcuVeSU",
-        "title": "Важность намаза и нет ничего важнее, чем намаз",
-        "author": "Абу Умар Саситлинский",
-        "topic": "Важность намаза",
-        "source": "https://youtu.be/f_oLGcuVeSU",
-        "cover": "/podcasts/covers/f_oLGcuVeSU.jpg",
-        "seconds": 184.594,
-        "bytes": 1534721,
-        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/vazhnost-namaza/008.m4a",
-        "wave": [6, 8, 6, 7, 6, 8, 7, 7, 6, 7, 8, 9, 8, 8, 8, 6, 7, 9, 9, 7, 8, 10, 7, 5, 5, 6, 5, 8, 7, 5, 7, 7, 6, 8, 6, 5, 6, 2, 1, 1]
       }
     ]
   },

@@ -53,6 +53,7 @@ export function ayahAudioUrl(surah: number, ayah: number, reciter: ReciterId = D
 /** Сетевой URL без проверки локального кэша — используется загрузчиком. */
 export function remoteAyahAudioUrl(surah: number, ayah: number, reciter: ReciterId = DEFAULT_RECITER): string {
   const r = reciterById(reciter);
+  if (r.bundled) return r.bundled[surah]?.src ?? '';
   if (r.ayahAudioBase) {
     return `${r.ayahAudioBase}/${pad3(surah)}/${pad3(ayah)}.mp3`;
   }

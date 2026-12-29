@@ -47,7 +47,8 @@ export type ReciterId =
   | 'ajmi'
   | 'husary'
   | 'husarymuallim'
-  | 'merzhoev';
+  | 'merzhoev'
+  | 'barakhoev';
 
 export type Reciter = {
   id: ReciterId;
@@ -73,6 +74,8 @@ export type Reciter = {
   /** Base URL непрерывной записи по одной полной суре. Используется как
    *  основной поток только у чтецов без отдельных файлов каждого аята. */
   surahAudioBase?: string;
+  /** Записи из комплекта приложения. Фрагмент подписываем во всех плеерах. */
+  bundled?: Readonly<Partial<Record<number, { src: string; excerpt: string }>>>;
   /** Имя файла суры: 001.mp3 вместо 1.mp3. */
   surahAudioPadded?: boolean;
   /**
@@ -264,6 +267,14 @@ export const RECITERS: Reciter[] = [
       110: 443580, 111: 472423, 112: 302732, 113: 420599, 114: 522991
     },
   },
+  {
+    id: 'barakhoev',
+    label: 'Иса Барахоев',
+    bitrateKbps: 64,
+    timelineOnly: true,
+    availableSurahs: [61],
+    bundled: { 61: { src: '/recitations/isa-37.m4a', excerpt: 'Аяты 10–13' } },
+  },
 ];
 
 /**
@@ -348,6 +359,11 @@ export function availableSurahCount(id: ReciterId): number {
   return reciterById(id).availableSurahs?.length ?? TOTAL_SURAHS;
 }
 
+export function soleSurah(id: ReciterId): number | undefined {
+  const list = reciterById(id).availableSurahs;
+  return list?.length === 1 ? list[0] : undefined;
+}
+
 /** Шаг перемотки кнопками и с экрана блокировки — как у музыкальных плееров. */
 export const TIMELINE_SEEK_STEP_SECONDS = 10;
 
@@ -373,7 +389,8 @@ export function supportsAyahOffline(id: ReciterId): boolean {
  * которых есть и поаятные записи.
  */
 export function hasSurahAudio(id: ReciterId): boolean {
-  return Boolean(reciterById(id).surahAudioBase);
+  const reciter = reciterById(id);
+  return Boolean(reciter.surahAudioBase || reciter.bundled);
 }
 
 export function requiresSurahAudioStream(id: ReciterId): boolean {
@@ -381,11 +398,13 @@ export function requiresSurahAudioStream(id: ReciterId): boolean {
   const hasPerAyahSource = Boolean(
     reciter.ayahAudioBase || reciter.slug || reciter.everyayahDir,
   );
-  return Boolean(reciter.surahAudioBase) && !hasPerAyahSource;
+  return hasSurahAudio(id) && !hasPerAyahSource;
 }
 
 export function surahAudioUrl(id: ReciterId, surah: number): string | null {
   const reciter = reciterById(id);
+  const local = reciter.bundled?.[surah];
+  if (local) return local.src;
   if (!reciter.surahAudioBase) return null;
   const filename = reciter.surahAudioPadded
     ? String(surah).padStart(3, '0')

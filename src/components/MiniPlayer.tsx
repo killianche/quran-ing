@@ -35,13 +35,13 @@ import { usePodcast, togglePodcast, stopPodcast, stepPodcast } from '../lib/podc
  * остальных прогресс — номер аята из общего состояния.
  */
 
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import {
   Pause, Play, SkipBack, SkipForward, SeekBack10, SeekForward10, Close, ICON_SIZE,
 } from './icons';
 import { useAudioActions, useAudioState, useAudioTick } from '../hooks/AudioProvider';
 import { SURAH_BY_NUMBER } from '../content/surahs';
-import { reciterShortLabel, usesTimelineSeek } from '../lib/reciters';
+import { reciterById, reciterShortLabel, usesTimelineSeek } from '../lib/reciters';
 import { GLASS_BLUR } from '../lib/glass';
 import { accessoryBottom, type AccessoryPlacement } from './TabBar';
 import { ayahRepeatBadge } from '../lib/ayahRepeat';
@@ -71,11 +71,14 @@ export function MiniPlayer({ onOpen, placement = 'tabs', hidden = false }: {
   // последняя строка списка не пряталась под ней, она объявляет занятое
   // место переменной, а экраны добавляют его к своему отступу.
   const visible = !!lesson || (Boolean(currentSurah) && audioState !== 'idle');
-  useEffect(() => {
-    const root = document.documentElement;
-    if (visible) root.style.setProperty('--mini-player-space', `${HEIGHT + GAP}px`);
-    else root.style.removeProperty('--mini-player-space');
-    return () => { root.style.removeProperty('--mini-player-space'); };
+  // Вкладки и экран поверх них могут одновременно показывать свой плеер
+  // во время свайпа. Каждый резервирует место только внутри своего экрана.
+  const capsule = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const screen = capsule.current?.closest<HTMLElement>('[data-app-screen]');
+    if (!visible || !screen) return;
+    screen.style.setProperty('--mini-player-space', `${HEIGHT + GAP}px`);
+    return () => { screen.style.removeProperty('--mini-player-space'); };
   }, [visible]);
 
   // Свайп вверх — открыть полный плеер. Только явно вертикальный жест:
@@ -97,6 +100,8 @@ export function MiniPlayer({ onOpen, placement = 'tabs', hidden = false }: {
 
   if (!visible) return null;
   const meta = currentSurah ? SURAH_BY_NUMBER[currentSurah] : undefined;
+  const excerpt = currentSurah && reciterById(reciter).bundled?.[currentSurah]?.excerpt;
+  const title = lesson?.title ?? (meta ? meta.transliteration + (excerpt ? ' · ' + excerpt : '') : `Сура ${currentSurah}`);
   const playing = lesson ? pod.playing : audioState === 'playing';
   const loading = lesson ? pod.loading : audioState === 'loading';
   // Чтец без границ аятов: номер аята неизвестен, а соседние кнопки —
@@ -106,6 +111,7 @@ export function MiniPlayer({ onOpen, placement = 'tabs', hidden = false }: {
 
   return (
     <div
+      ref={capsule}
       role="region"
       aria-label="Звучит сейчас"
       aria-hidden={hidden || undefined}
@@ -139,7 +145,7 @@ export function MiniPlayer({ onOpen, placement = 'tabs', hidden = false }: {
     >
       <button
         onClick={onOpen}
-        aria-label={`Открыть плеер: ${lesson?.title ?? meta?.transliteration ?? currentSurah}`}
+        aria-label={`Открыть плеер: ${title}`}
         style={{
           flex: 1, minWidth: 0,
           alignSelf: 'stretch',
@@ -181,7 +187,7 @@ export function MiniPlayer({ onOpen, placement = 'tabs', hidden = false }: {
             color: 'var(--text-primary)',
             whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
           }}>
-            {lesson?.title ?? meta?.transliteration ?? `Сура ${currentSurah}`}
+            {title}
           </span>
           {/* Аят впереди чтеца: он меняется всё время чтения, а чтец —
               раз в месяц. При нехватке ширины обрезается именно имя. */}

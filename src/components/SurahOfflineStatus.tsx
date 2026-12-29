@@ -30,7 +30,7 @@ import {
   subscribeDownloads,
 } from '../lib/audioDownloads';
 import { hasSurahFile, isOfflineSupported, isSurahComplete, subscribeAudioStore } from '../lib/audioStore';
-import { hasSurahAudio, reciterHasSurah, supportsAyahOffline, type ReciterId } from '../lib/reciters';
+import { reciterById, hasSurahAudio, reciterHasSurah, supportsAyahOffline, type ReciterId } from '../lib/reciters';
 
 export type SurahOffline =
   | { kind: 'hidden' }
@@ -56,6 +56,7 @@ export function useOfflineTick(): void {
 }
 
 export function surahOffline(reciter: ReciterId, surah: number): SurahOffline {
+  if (reciterById(reciter).bundled?.[surah]) return { kind: 'done' };
   if (!isOfflineSupported()) return { kind: 'hidden' };
   if (!(supportsAyahOffline(reciter) || hasSurahAudio(reciter))) return { kind: 'hidden' };
   if (!reciterHasSurah(reciter, surah)) return { kind: 'hidden' };
@@ -139,7 +140,7 @@ export function OfflinePill({ reciter, surah, compact }: { reciter: ReciterId; s
     return (
       <span
         role="status"
-        aria-label="Сура скачана — слушается без интернета"
+        aria-label={reciterById(reciter).bundled?.[surah] ? 'Запись доступна без интернета' : 'Сура скачана — слушается без интернета'}
         style={{ ...pillBase, background: 'transparent', color: 'var(--text-secondary)', fontWeight: 'var(--weight-regular)' }}
       >
         <span style={{ display: 'inline-flex', color: 'var(--brand)' }}><CheckCircle size={ICON_SIZE.md} /></span>

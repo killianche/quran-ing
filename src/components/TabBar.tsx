@@ -118,6 +118,8 @@ const BAR_SIDE = 21;
  * iOS 26 оно 0 (её высота уже в безопасной зоне), у веб-капсулы — 72.
  */
 export const TAB_BAR_SPACE = `var(--tabbar-space, ${WEB_BAR.height + WEB_BAR.inset}px)`;
+/** Полный отступ списка с учётом парковки вкладок и нижней безопасной зоны. */
+export const TAB_CONTENT_PADDING = `calc(${TAB_BAR_SPACE} + var(--tab-inset-held, env(safe-area-inset-bottom)))`;
 /** Расстояние от низа экрана до верхней кромки панели (CSS). */
 export const TAB_BAR_TOP = 'var(--tabbar-top, 80px)';
 

@@ -143,7 +143,7 @@ group('Чтец без границ аятов: перемотка по врем
   check('у каждого timelineOnly-чтеца есть запись суры и нет поаятного источника',
     RECITERS
       .filter(r => r.timelineOnly)
-      .filter(r => !r.surahAudioBase || r.ayahAudioBase || r.slug || r.everyayahDir)
+      .filter(r => !(r.surahAudioBase || r.availableSurahs?.every(n => r.bundled?.[n]?.src)) || r.ayahAudioBase || r.slug || r.everyayahDir)
       .map(r => r.id),
     []);
   check('признак перемотки по времени повторяет флаг каталога',
@@ -194,9 +194,20 @@ group('Хьусейн Мержоев: записи целых сур, 80 из 11
 });
 
 group('Каталог чтецов и источники аудио', () => {
-  check('в каталоге семь чтецов',
+  check('в каталоге восемь чтецов',
     RECITERS.map(reciter => reciter.id),
-    ['alafasy', 'shaatree', 'yasser', 'ajmi', 'husary', 'husarymuallim', 'merzhoev']);
+    ['alafasy', 'shaatree', 'yasser', 'ajmi', 'husary', 'husarymuallim', 'merzhoev', 'barakhoev']);
+  check('Иса Барахоев — один обычный чтец с доступным фрагментом',
+    [reciterById('barakhoev').label, availableSurahCount('barakhoev'), usesTimelineSeek('barakhoev'),
+      requiresSurahAudioStream('barakhoev'), supportsAyahOffline('barakhoev')],
+    ['Иса Барахоев', 1, true, true, false]);
+  check('У Исы доступна только Ас-Сафф, без перехода к отсутствующим сурам',
+    [nextAvailableSurah('barakhoev', 0), nextAvailableSurah('barakhoev', 61),
+      prevAvailableSurah('barakhoev', 61), reciterHasSurah('barakhoev', 71)],
+    [61, null, null, false]);
+  check('Для фрагмента не нужен внешний источник',
+    [surahAudioUrl('barakhoev', 61),surahAudioUrl('barakhoev', 71),ayahAudioUrl(61,10,'barakhoev')],
+    ['/recitations/isa-37.m4a', null, '/recitations/isa-37.m4a']);
   check('Люхайдан отключён (решение владельца 15.11.2026)',
     RECITERS.some(reciter => String(reciter.id) === 'luhaidan'), false);
   check('ни один чтец не грузит звук с сервера an-Nur (l.asrbook.ru)',

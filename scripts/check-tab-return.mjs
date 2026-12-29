@@ -7,10 +7,16 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH 
 try {
   const page = await browser.newPage({ viewport: { width: 393, height: 852 }, isMobile: true,
     hasTouch: true, locale: 'ru-RU', serviceWorkers: 'block' });
-  page.setDefaultTimeout(7000);
+  page.setDefaultTimeout(12000);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.route('**/*', r => new URL(r.request().url()).origin === base.origin ? r.continue() : r.abort());
+  const events = Array.from({length:12}, (_,i)=>({
+    id:i.toString(16).padStart(32,'a'),title:'Занятие '+i,topic:'Учёба',speaker:'Лектор',city:'Назрань',
+    address:'Адрес',place:'Зал',description:'',photo:'',time:'isha',days:[1,3,5],
+    date:'',start:'2026-01-01',until:'2099-12-31',
+  }));
+  await page.route('**/afisha/events', r=>r.fulfill({json:events}));
   const cdp = await page.context().newCDPSession(page);
   const inset = bottom => cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom } });
   await inset(34);
@@ -23,7 +29,9 @@ try {
     const plugin = (name, methods) => ({name, methods: [...methods,'removeListener'].map(name =>
       ({name, rtype: name === 'addListener' ? 'callback' : 'promise'}))});
     window.Capacitor = {
-      PluginHeaders: [plugin('App',['addListener','getState']),plugin('ScreenOrientation',['lock','addListener','unlock']),plugin('Device',['getInfo']),
+      PluginHeaders: [
+        plugin('Haptics',['impact','vibrate','notification','selectionStart','selectionChanged','selectionEnd']),
+        plugin('App',['addListener','getState']),plugin('ScreenOrientation',['lock','addListener','unlock']),plugin('Device',['getInfo']),
         plugin('TabBar',['show','hide','setTabs','setColors','selectTabById','addListener'])],
       nativeCallback(_, method, options, fn) {
         if (options.eventName === 'tabSelected') window.chooseTab = id => fn({id});
@@ -35,7 +43,7 @@ try {
           setTimeout(async () => {
             await window.simulateInset(visible ? 94 : 34);
             window.barVisible = visible;
-          }, visible ? 125 : 10);
+          }, visible ? (window.showDelay ?? 125) : 10);
         }
       },
     };
@@ -88,6 +96,106 @@ try {
     results[label] = [before, hidden, Math.min(...frames), Math.max(...frames), await top()];
     assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--tab-inset-held')), '');
   }
+  const settle = () => page.waitForTimeout(430);
+  const select = async id => { await page.evaluate(id => window.chooseTab(id), id); await settle(); };
+  const tap = selector => page.locator(selector).first().tap();
+  const action = label => page.getByRole('button',{name:label,exact:true}).first().tap();
+  const back = () => drag(3,355,309,0);
+  const close = () => tap('.ink-sheet button[aria-label="Закрыть"]');
+  const scroller = id => page.locator('[data-tab-scroller="'+id+'"]');
+  const bottom = async id => {
+    await scroller(id).evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await settle();
+  };
+  // Sample the live background during the gesture, including the frames
+  // between the plugin response and the change to WebKit's safe area.
+  async function check(label, id, enter, leave = back, nativeHide = true) {
+    console.log('Testing', label);
+    await scroller(id).evaluate(el => {
+      const marker = el.querySelector('.az-day,.dusk-names,[data-surah="114"]');
+      window.samples = [];
+      window.tracking = true;
+      function measure() {
+        const player = document.querySelector('[data-tab-chrome] .mini-player');
+        window.samples.push([el.scrollTop, el.scrollHeight, marker?.getBoundingClientRect().top ?? 0,
+          player ? parseFloat(getComputedStyle(player).bottom) : 0]);
+        if (window.tracking) requestAnimationFrame(measure);
+      }
+      measure();
+    });
+    await enter();
+    if (nativeHide) await bar(false);
+    await settle();
+    if (await page.locator('#global-error-overlay').count()) throw new Error(await page.locator('#global-error-overlay').innerText());
+    await leave();
+    await bar(true);
+    await settle();
+    const deltas = await page.evaluate(() => {
+      window.tracking = false;
+      return window.samples[0].map((_,i) => {
+        const values = window.samples.map(row => row[i]);
+        return Math.round((Math.max(...values) - Math.min(...values)) * 100)/100;
+      });
+    });
+    // First reading adds recents above the list. Test the selected row on screen
+    // instead of expecting the absolute scroll offset to remain unchanged.
+    if (label === 'Коран · первое чтение') {
+      assert.ok(deltas[1] > 0 && deltas[0] > 0);
+      results[label] = [0,...deltas.slice(2)];
+    } else results[label] = [0,...deltas];
+    assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--tab-inset-held')), '');
+    console.log(label, 'scrollTop/height/marker/mini', deltas);
+  }
+  await select('azkar');
+  await check('Вечерние','azkar',()=>tap('[data-period=evening]'));
+  await check('Тасбих','azkar',()=>tap('.az-counter'),()=>action('Назад'));
+  await select('quran');
+  for (const name of ['Закладки','Намаз','Аккаунт']) {
+    await check(name,'quran',()=>action(name),()=>action('Назад'));
+  }
+  for (const [parent, child] of [['Намаз','Кибла'],['Аккаунт','Политика конфиденциальности'],['Аккаунт','Условия использования']]) {
+    await check(child,'quran',async () => {
+      await action(parent);
+      await settle();
+      await page.getByText(child,{exact:true}).or(page.getByRole('button',{name:child,exact:true})).first().tap();
+    },async () => {
+      await action('Назад');
+      await settle();
+      await action('Назад');
+    });
+  }
+  await bottom('quran');
+  await check('Коран · первое чтение','quran',()=>tap('[aria-label^="114. "]'));
+  await bottom('quran');
+  await check('Коран · сура','quran',()=>tap('[aria-label^="114. "]'));
+  await check('Коран · оформление','quran',()=>action('Оформление'),close);
+  await select('podcasts');
+  await bottom('podcasts');
+  await check('Лекции · действия','podcasts',()=>page.locator('.pod-options').last().tap(),
+    ()=>tap('.pod-sheet[open] button[aria-label="Закрыть"]'),false);
+  await select('afisha');
+  await bottom('afisha');
+  await check('Афиша · карточка','afisha',()=>page.locator('.af-card').last().tap(),
+    ()=>tap('.af-close'),false);
+  await check('Афиша · редактор','afisha',()=>action('Управление афишей'),()=>tap('#logout'));
+  await select('player');
+  await tap('.dusk-page[aria-hidden=false] .dusk-names button:last-child');
+  await page.getByRole('radio',{name:/Иса Барахоев/}).tap();
+  await settle();
+  await tap('.dusk-play');
+  await page.waitForFunction(() => document.querySelector('[data-tab-chrome] .mini-player'));
+  await select('azkar');
+  await page.evaluate(() => { window.showDelay = 810; });
+  await check('Азкары · мини-плеер','azkar',()=>tap('[data-period=morning]'));
+  await select('quran');
+  await bottom('quran');
+  await check('Коран · мини-плеер','quran',()=>action('Закладки'),()=>action('Назад'));
+  await check('Намаз · мини-плеер','quran',()=>action('Намаз'),async () => {
+    assert.equal(await page.getByRole('region',{name:'Звучит сейчас'}).count(), 1);
+    await action('Назад');
+  });
+  await check('Чтение · мини-плеер','quran',()=>tap('[aria-label^="114. "]'));
+  assert.equal(await page.locator('#global-error-overlay').count(), 0);
   assert.deepEqual(errors, []);
   console.log(results);
   for (const [label, positions] of Object.entries(results))

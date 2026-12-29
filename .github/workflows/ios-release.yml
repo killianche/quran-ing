@@ -36,6 +36,8 @@
 name: iOS release
 
 on:
+  push:
+    branches: ['release/testflight-40']
   workflow_dispatch:
     inputs:
       upload:
@@ -55,11 +57,10 @@ concurrency:
 
 jobs:
   build:
-    # macos-26 — не «посвежее ради свежести»: Apple с 2026 года принимает
-    # только сборки с SDK iOS 26 и новее. На macos-15 стоит Xcode с SDK
-    # iOS 18.5, и выгрузка отклоняется на этапе проверки, уже ПОСЛЕ успешной
-    # сборки и подписи — то есть впустую тратится весь прогон.
-    runs-on: macos-26
+    if: github.event_name == 'push' && github.event.created && github.ref == 'refs/heads/release/testflight-40'
+    permissions:
+      contents: read
+    runs-on: macos-15-intel
     timeout-minutes: 90
 
     steps:
@@ -75,8 +76,50 @@ jobs:
       # минут в отказе Apple.
       - name: Версия Xcode и SDK
         run: |
+          set -eu
+          XCODE=$(ls -d /Applications/Xcode_26*.app | grep -E 'Xcode_26(\.[0-9]+)*\.app$' | sort -V | tail -1)
+          test -d "$XCODE/Contents/Developer"
+          export DEVELOPER_DIR="$XCODE/Contents/Developer"
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          xcrun --sdk iphoneos --show-sdk-version | grep '^26\.'
           xcodebuild -version
           xcodebuild -showsdks | grep -i iphoneos || true
+
+      # Ключ расшифровки создаётся на один запуск и остаётся в RUNNER_TEMP.
+      - name: Подготовить получение записи чтеца
+        id: audio
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP"
+          curl --retry 3 -fsSL https://github.com/FiloSottile/age/releases/download/v1.2.1/age-v1.2.1-darwin-amd64.tar.gz -o age.tar.gz
+          echo "424e1d64438a730626540b2e01e98d132a64214442ca9465b3e82336d12e633e  age.tar.gz" | shasum -a 256 -c -
+          tar xzf age.tar.gz age/age-keygen age/age
+          age/age-keygen -o recipient.key
+          age/age-keygen -y recipient.key > recipient.txt
+          echo "recipient=$(cat recipient.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recipient-${{ steps.audio.outputs.recipient }}
+          path: ${{ runner.temp }}/recipient.txt
+          if-no-files-found: error
+          retention-days: 1
+      - name: Проверить и включить запись в тестовую сборку
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/recipient.key"' EXIT
+          ref="refs/heads/testflight-media-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          for n in {1..90}; do
+            if git ls-remote --exit-code origin "$ref" >/dev/null; then break; fi
+            sleep 8
+          done
+          git fetch --no-tags --depth=1 origin "$ref"
+          mkdir -p public/recitations
+          git show FETCH_HEAD:track.age | "$RUNNER_TEMP/age/age" -d -i "$RUNNER_TEMP/recipient.key" > public/recitations/isa-37.m4a
+          echo "66bb1b70f6d717f0a3feaddff458705c43b75e7820abf07a42847868cb1d0405  public/recitations/isa-37.m4a" | shasum -a 256 -c -
 
       - name: Установить зависимости
         run: npm ci
@@ -127,7 +170,7 @@ jobs:
       # Раньше шага здесь не было потому, что проверке нужен ключ Apple, а он
       # готовится ниже; теперь она стоит сразу после подготовки ключа.
       - name: Поезд версии свободен
-        if: ${{ inputs.upload }}
+        if: ${{ inputs.upload || (github.event_name == 'push' && github.event.created && github.ref == 'refs/heads/release/testflight-40') }}
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -207,11 +250,21 @@ jobs:
             -authenticationKeyID "${{ secrets.ASC_KEY_ID }}" \
             -authenticationKeyIssuerID "${{ secrets.ASC_ISSUER_ID }}"
 
+      - name: Проверить версию и запись внутри архива
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/QuranIng.xcarchive/Products/Applications/App.app"
+          test "$(plutil -extract CFBundleIdentifier raw -o - "$app/Info.plist")" = ing.quran.app
+          test "$(plutil -extract CFBundleVersion raw -o - "$app/Info.plist")" = 40
+          test "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Info.plist")" = 1.4
+          echo "66bb1b70f6d717f0a3feaddff458705c43b75e7820abf07a42847868cb1d0405  $app/public/recitations/isa-37.m4a" | shasum -a 256 -c -
+          codesign --verify --deep --strict "$app"
+
       # В ExportOptions-AppStore.plist стоит destination=upload, поэтому этот
       # шаг и собирает .ipa, и отправляет его в App Store Connect. Отдельный
       # вызов altool не нужен — тем лучше, он у Apple объявлен устаревшим.
       - name: Экспорт и выгрузка
-        if: ${{ inputs.upload }}
+        if: ${{ inputs.upload || (github.event_name == 'push' && github.event.created && github.ref == 'refs/heads/release/testflight-40') }}
         run: |
           set -euo pipefail
           xcodebuild -exportArchive \
@@ -226,6 +279,7 @@ jobs:
       - name: Убрать ключ
         if: always()
         run: |
+          rm -f "$RUNNER_TEMP/recipient.key"
           rm -rf "${RUNNER_TEMP}/asc"
           # Временная связка с сертификатом распространения — тоже прочь.
           security delete-keychain "${RUNNER_TEMP}/signing.keychain-db" 2>/dev/null || true
@@ -242,4 +296,4 @@ jobs:
           retention-days: 14
           path: |
             ${{ runner.temp }}/QuranIng.xcarchive/Info.plist
-            ${{ runner.temp }}/export/**
+            ${{ runner.temp }}/export/DistributionSummary.plist

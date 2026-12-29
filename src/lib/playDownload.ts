@@ -22,7 +22,7 @@
 
 import { getDownloadState, startDownload } from './audioDownloads';
 import { hasSurahFile, isOfflineSupported, isSurahComplete } from './audioStore';
-import { hasSurahAudio, reciterHasSurah, supportsAyahOffline, type ReciterId } from './reciters';
+import { reciterById, reciterHasSurah, supportsAyahOffline, type ReciterId } from './reciters';
 
 /** Уже пробовали за этот запуск: `${reciter}:${surah}`. */
 const tried = new Set<string>();
@@ -50,7 +50,7 @@ export function downloadWhilePlaying(reciter: ReciterId, surah: number): void {
   const st = getDownloadState(reciter);
   const ok = shouldDownloadWhilePlaying({
     offline: isOfflineSupported(),
-    downloadable: supportsAyahOffline(reciter) || hasSurahAudio(reciter),
+    downloadable: supportsAyahOffline(reciter) || !!reciterById(reciter).surahAudioBase,
     recorded: reciterHasSurah(reciter, surah),
     alreadyHave: hasSurahFile(reciter, surah) || isSurahComplete(reciter, surah),
     otherJobRunning: st.status === 'running',

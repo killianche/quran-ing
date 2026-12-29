@@ -62,7 +62,7 @@ import { Appearance, Search, Close, Bookmark as BookmarkIcon, Person, TabPrayer,
 import { ThemeSettings } from '../components/ReadingSettings';
 import { useAudioActions, useAudioState } from '../hooks/AudioProvider';
 import { reciterHasSurah } from '../lib/reciters';
-import { TAB_BAR_SPACE } from '../components/TabBar';
+import { TAB_CONTENT_PADDING } from '../components/TabBar';
 import { tabBarTopPx } from '../lib/nativeTabBar';
 import { prefetchSurahFeed } from '../hooks/useQcfAyahFeed';
 import type { Theme } from '../hooks/useTheme';
@@ -250,7 +250,7 @@ export function SurahPicker({ onSelectSurah, onBookmarks, onPrayer, onAccount, t
       <div style={{
         maxWidth: 'min(100%, 720px)',
         margin: '0 auto',
-        padding: `0 var(--space-margin) calc(${TAB_BAR_SPACE} + var(--space-section) + var(--mini-player-space, 0px) + env(safe-area-inset-bottom))`,
+        padding: `0 var(--space-margin) calc(${TAB_CONTENT_PADDING} + var(--space-section) + var(--mini-player-space, 0px))`,
       }}>
         {/* Крупный «Коран» — в строке панели, слева вверху, как у остальных
             вкладок; при прокрутке сжимается на месте. */}
@@ -592,7 +592,7 @@ function SurahList({ surahs, onSelect, readAyah }: {
   const select = useCallback((n: number, ayah?: number) => selectRef.current(n, ayah), []);
 
   return (
-    <div>
+    <div data-tab-anchor="">
       {surahs.map((m, i) => (
         <SurahRow
           key={m.number}

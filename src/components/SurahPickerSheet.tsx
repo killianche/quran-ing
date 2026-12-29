@@ -28,7 +28,7 @@ import { OfflineMark, surahOffline, useOfflineTick, type SurahOffline } from './
 import { Close, Search, ICON_SIZE } from './icons';
 import { SURAHS, type SurahMeta } from '../content/surahs';
 import { findSurahs } from '../lib/search';
-import { availableSurahCount, reciterHasSurah, type ReciterId } from '../lib/reciters';
+import { reciterById, availableSurahCount, reciterHasSurah, type ReciterId } from '../lib/reciters';
 import { TOTAL_SURAHS } from '../lib/ayahNumbering';
 
 type Scope = 'reciter' | 'all';
@@ -220,6 +220,7 @@ export function SurahPickerSheet({
           <PickerRow
             key={s.number}
             meta={s}
+            excerpt={reciterById(reciter).bundled?.[s.number]?.excerpt}
             current={s.number === current}
             playing={playing && s.number === current}
             has={reciterHasSurah(reciter, s.number)}
@@ -294,9 +295,10 @@ export function SurahPickerSheet({
 }
 
 function PickerRow({
-  meta, current, playing, has, offline, last, onPick,
+  meta, excerpt, current, playing, has, offline, last, onPick,
 }: {
   meta: SurahMeta;
+  excerpt?: string;
   current: boolean;
   playing: boolean;
   has: boolean;
@@ -312,7 +314,7 @@ function PickerRow({
         disabled={!has}
         aria-current={current ? 'true' : undefined}
         aria-label={has
-          ? `${meta.number}. ${meta.transliteration}${current ? ', сейчас в плеере' : ''}${offline.kind === 'done' ? ', скачана' : offline.kind === 'running' ? ', скачивается' : offline.kind === 'paused' ? ', загрузка на паузе' : ''}`
+          ? `${meta.number}. ${meta.transliteration}${excerpt ? ', ' + excerpt : ''}${current ? ', сейчас в плеере' : ''}${offline.kind === 'done' ? ', скачана' : offline.kind === 'running' ? ', скачивается' : offline.kind === 'paused' ? ', загрузка на паузе' : ''}`
           : `${meta.number}. ${meta.transliteration} — у этого чтеца нет записи`}
         className="picker-row"
         style={{
@@ -365,7 +367,7 @@ function PickerRow({
             whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
           }}>
             {has
-              ? `${meta.russian} · ${meta.ayahs} ${ayahWord(meta.ayahs)}`
+              ? excerpt ?? `${meta.russian} · ${meta.ayahs} ${ayahWord(meta.ayahs)}`
               : 'нет записи у этого чтеца'}
           </span>
         </span>

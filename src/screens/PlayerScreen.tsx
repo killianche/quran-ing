@@ -72,7 +72,7 @@ import { AYAH_REPEAT_MODES, ayahRepeatLabel, ayahRepeatShort, type AyahRepeatMod
 import { SURAH_END_MODES, surahEndHint, surahEndLabel, surahEndShort, type SurahEndMode } from '../lib/surahEnd';
 import { useAudioActions, useAudioState, useAudioTick } from '../hooks/AudioProvider';
 import {
-  TIMELINE_SEEK_STEP_SECONDS, nextAvailableSurah, prevAvailableSurah, reciterById,
+  TIMELINE_SEEK_STEP_SECONDS, nextAvailableSurah, prevAvailableSurah, reciterById, soleSurah,
   reciterHasSurah, usesTimelineSeek, type ReciterId,
 } from '../lib/reciters';
 import { formatPlaybackTime } from '../lib/playbackTime';
@@ -128,9 +128,10 @@ export function PlayerScreen(props: Props) {
     const id = window.setTimeout(() => setRemembered(readLastPlayback()), 0);
     return () => window.clearTimeout(id);
   }, [currentSurah]);
-  const restored = currentSurah ? null : remembered;
-
-  const surah = currentSurah ?? restored?.surah ?? null;
+  const only = soleSurah(reciter);
+  const restored = currentSurah || (only && remembered?.reciter !== reciter) ? null : remembered;
+  const surah = currentSurah ?? only ?? restored?.surah ?? null;
+  const excerpt = surah ? reciterById(reciter).bundled?.[surah]?.excerpt : undefined;
   const meta = surah ? SURAH_BY_NUMBER[surah] : undefined;
   const total = meta?.ayahs ?? 1;
   const ayah = currentAyah ?? restored?.ayah ?? 1;
@@ -146,7 +147,7 @@ export function PlayerScreen(props: Props) {
   const missing = surah != null && !reciterHasSurah(reciter, surah);
   const status = loading ? 'Загрузка…'
     : missing ? 'У чтеца нет этой суры'
-    : finished ? 'Сура дочитана'
+    : finished ? (excerpt ? 'Запись завершена' : 'Сура дочитана')
     // Время пишем словами, только если полосы с ним нет (старая запись без
     // длины); иначе «3:12» стояло бы на экране дважды.
     : paused && timeline && restored?.seconds != null && restored.reciter === reciter && !restored.duration
@@ -207,7 +208,7 @@ export function PlayerScreen(props: Props) {
     else if (missing) setPickerOpen(true);
     // Сура дочитана — начинаем её заново, а не продолжаем с
     // последнего аята: продолжать там уже нечего.
-    else if (finished && surah) audio.playSurah(surah, total);
+    else if (surah && (finished || (!restored && !currentSurah))) audio.playSurah(surah, total);
     // Звука нет, но место запомнено (в том числе с прошлого
     // запуска) — продолжаем оттуда. У чтеца с границами аятов — с
     // того же аята как «слушать суру целиком» (`playFrom` 'surah'):
@@ -333,7 +334,7 @@ export function PlayerScreen(props: Props) {
               letterSpacing: 'var(--tracking-tight)',
               whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
             }}>
-              {meta.transliteration}
+              {meta.transliteration}{excerpt && ' · ' + excerpt}
             </span>
             <span aria-hidden style={{ display: 'inline-flex', flexShrink: 0, color: 'var(--text-tertiary)' }}>
               <ChevronDown size={ICON_SIZE.sm} />
@@ -506,7 +507,9 @@ export function PlayerScreen(props: Props) {
             <div key={surah} className="dusk-arabic" dir="rtl" lang="ar">{meta?.arabic}</div>
             <div className="dusk-names">
               <button onClick={() => setPickerOpen(true)} aria-haspopup="dialog">
-                <span key={surah}>{meta?.transliteration ?? 'Выбрать суру'}</span> <ChevronDown size={17} />
+                <span key={surah}>{meta?.transliteration ?? 'Выбрать суру'}
+                  {excerpt && <small className="dusk-excerpt">{excerpt}</small>}
+                </span> <ChevronDown size={17} />
               </button>
               <button onClick={() => setReciterOpen(true)} aria-haspopup="dialog">
                 <span key={reciter}>{reciterById(reciter).label}</span> <ChevronDown size={16} />

@@ -47,7 +47,7 @@ import { useAyahAudio, type AudioFailure, type PlaybackMode, type PlaybackRate }
 import type { AyahRepeatMode } from '../lib/ayahRepeat';
 import type { SurahEndMode } from '../lib/surahEnd';
 import {
-  DEFAULT_RECITER, RECITERS, TIMELINE_SEEK_STEP_SECONDS, reciterHasSurah, usesTimelineSeek,
+  DEFAULT_RECITER, RECITERS, TIMELINE_SEEK_STEP_SECONDS, soleSurah, reciterHasSurah, usesTimelineSeek,
   type ReciterId,
 } from '../lib/reciters';
 import { SURAH_BY_NUMBER } from '../content/surahs';
@@ -225,12 +225,17 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     // где «следующий аят» не делает ничего. Возобновлять такую смесь нечем,
     // честнее остановить: следующий запуск начнётся уже новым голосом.
     if (a.audioState === 'paused'
-      && usesTimelineSeek(previous) !== usesTimelineSeek(reciter)) {
+      && (usesTimelineSeek(previous) !== usesTimelineSeek(reciter) || soleSurah(previous) || soleSurah(reciter))) {
       a.stopAll();
       return;
     }
     if (a.audioState !== 'playing' && a.audioState !== 'loading') return;
     if (!a.currentSurah || !a.currentAyah) return;
+    const only = soleSurah(reciter);
+    if (only && only !== a.currentSurah) {
+      a.playFrom(only, 1, SURAH_BY_NUMBER[only].ayahs, 'surah');
+      return;
+    }
     const meta = SURAH_BY_NUMBER[a.currentSurah];
     a.playFrom(a.currentSurah, a.currentAyah, meta?.ayahs ?? 9999, a.currentMode());
   }, [reciter]);

@@ -896,7 +896,7 @@ export function useAyahAudio(reciter: ReciterId = DEFAULT_RECITER) {
     if (!seamlessSameMedia) {
       const surahMeta = SURAH_BY_NUMBER[surah];
       setMediaSessionMetadata({
-        title:      surahMeta?.transliteration ?? `Surah ${surah}`,
+        title:      [surahMeta?.transliteration ?? `Surah ${surah}`, reciterById(r).bundled?.[surah]?.excerpt].filter(Boolean).join(' · '),
         // У чтеца без границ аятов номер аята неизвестен — «Аят 1» на замке
         // всю суру был бы неправдой.
         album:      usesTimelineSeek(r) ? undefined : `Аят ${ayah}`,

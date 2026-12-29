@@ -111,7 +111,7 @@ function applyGeometry(): void {
   const root = document.documentElement.style;
   if (mode === 'native') {
     root.setProperty('--tabbar-space', '0px');
-    root.setProperty('--tabbar-top', 'env(safe-area-inset-bottom)');
+    root.setProperty('--tabbar-top', 'var(--tab-inset-held, env(safe-area-inset-bottom))');
   } else {
     root.setProperty('--tabbar-space', `${WEB_BAR.height + WEB_BAR.inset}px`);
     root.setProperty('--tabbar-top', `calc(${WEB_BAR.bottom} + ${WEB_BAR.height}px)`);
@@ -241,16 +241,17 @@ function holdInset() {
 function waitForInset() {
   if (!heldInset) return;
   // show() may resolve several frames before WebKit updates env(), without
-  // a resize event. Bound the wait in case UIKit changed the bar height.
+  // a resize event. Wait for the actual inset, even after a slow resume.
+  // A changed bar height can also be smaller than the previous measurement.
   const probe = createBarProbe();
+  const hidden = probe.getBoundingClientRect().height;
   const observer = new ResizeObserver(([entry]) => {
-    if (entry?.contentRect.height >= heldInset - 0.5) releaseInset();
+    const height = entry.contentRect.height;
+    if (height >= heldInset - 0.5 || height > hidden + 0.5) releaseInset();
   });
-  const timeout = window.setTimeout(releaseInset, 600);
   stopWaiting = () => {
     observer.disconnect();
     probe.remove();
-    window.clearTimeout(timeout);
     stopWaiting = undefined;
   };
   observer.observe(probe);
@@ -330,6 +331,7 @@ function invalidateTop(): void { cachedTop = null; }
 if (typeof window !== 'undefined') window.addEventListener('resize', invalidateTop);
 
 export function tabBarTopPx(): number {
+  if (heldInset) return heldInset;
   // У системной панели не кэшируем: новая безопасная зона доезжает до
   // WebKit позже ответа show(), без события resize, и кэш застрял бы на
   // значении без панели. Замер один на касание — дёшево.
@@ -344,7 +346,8 @@ export function tabBarTopPx(): number {
 function createBarProbe() {
   const probe = document.createElement('div');
   probe.style.cssText = 'position:fixed;left:0;bottom:0;width:0;visibility:hidden;pointer-events:none;'
-    + 'height:var(--tabbar-top)';
+    // Measure WebKit directly. The tab layout itself can still be frozen.
+    + (mode === 'native' ? 'height:env(safe-area-inset-bottom)' : 'height:var(--tabbar-top)');
   document.body.appendChild(probe);
   return probe;
 }

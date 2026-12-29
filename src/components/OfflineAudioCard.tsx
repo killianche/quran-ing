@@ -49,7 +49,7 @@ export function OfflineAudioCard({ reciter, surahNumber }: {
   // вроде Хьусейна Мержоева есть только второе. Прежде проверка смотрела лишь
   // на поаятные, и у него на каждой суре стояло «загрузка недоступна»
   // (владелец 2026-10-04: «эту информацию надо убрать»).
-  const canDownload = supportsAyahOffline(reciter) || hasSurahAudio(reciter);
+  const canDownload = supportsAyahOffline(reciter) || reciterById(reciter).surahAudioBase;
   // Без открытой суры или у чтеца без загрузки сказать нечего — карточки нет.
   if (surahNumber == null || !canDownload) return null;
   const recorded = reciterHasSurah(reciter, surahNumber);
@@ -94,7 +94,7 @@ export function FullQuranAudioManager() {
 
   return (
     <div>
-      {RECITERS.filter(r => supportsAyahOffline(r.id) || hasSurahAudio(r.id)).map((r, index, list) => (
+      {RECITERS.filter(r => supportsAyahOffline(r.id) || r.surahAudioBase).map((r, index, list) => (
         <div
           key={r.id}
           style={{

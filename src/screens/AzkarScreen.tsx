@@ -6,7 +6,7 @@ import type { Theme } from '../hooks/useTheme';
 import { Appearance, ChevronRight, ICON_SIZE } from '../components/icons';
 import { ThemeSettings } from '../components/ReadingSettings';
 import { LargeTitleHeader } from '../components/ScreenHeader';
-import { TAB_BAR_SPACE } from '../components/TabBar';
+import { TAB_CONTENT_PADDING } from '../components/TabBar';
 import type { TabFrame } from '../components/TabPager';
 import { cachedAzkarData, loadAzkarData, type AzkarCategoryId, type AzkarData } from '../lib/azkar';
 
@@ -56,7 +56,7 @@ export function AzkarScreen({ theme, setTheme, onOpenCategory, onOpenTasbih, act
 
   return (
     <div className="az-home" style={{
-      paddingBottom: `calc(${TAB_BAR_SPACE} + var(--space-cozy) + var(--mini-player-space, 0px) + var(--tab-inset-held, env(safe-area-inset-bottom)))`,
+      paddingBottom: `calc(${TAB_CONTENT_PADDING} + var(--space-cozy) + var(--mini-player-space, 0px))`,
     }}>
       {themeOpen && (
         <ThemeSettings

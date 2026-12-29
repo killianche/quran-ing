@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { readSelection, findSelection, isSelection } from '../src/lib/readingModel.ts';
+const inventory = JSON.parse(readFileSync('src/content/isa.json', 'utf8'));
+const manifest = tracks => JSON.stringify({ version: 1, tracks });
+const file = n => ({ slot: n, seconds: inventory.find(r => r.slot === n).seconds,
+  sha256: n.toString(16).padStart(64, '0'), bytes: 12345 });
+const parse = tracks => readSelection(manifest(tracks), '/cover.webp');
+assert.equal(parse([]), undefined);
+assert.throws(() => parse([file(4), file(4)]));
+assert.throws(() => parse([{...file(2),slot: 41}]));
+for (const bad of [{ seconds: 0 },{bytes: -1},{seconds: 1420},{sha256: 'https://invalid'}])
+  assert.throws(() => parse([{ ...file(7), ...bad }]));
+assert.equal(parse([file(2), file(4), file(5), file(6)]), undefined);
+const partial = parse([file(6), file(3)]);
+assert.deepEqual(partial.lessons.map(l => l.title), ['Аль-Бакара · Аят 102 с повторениями']);
+assert.ok(partial.lessons.every(l => l.src.startsWith('https://') && l.src.endsWith('.m4a')));
+const all = parse(Array.from({ length: 40 }, (_, i) => file(i + 1)));
+assert.ok(isSelection(all) && !isSelection({id: 'sira'}) && !isSelection(undefined));
+assert.equal(new Set(all.lessons.map(l => l.id)).size,36);
+assert.equal(new Set(all.lessons.map(l => l.src)).size,36);
+assert.equal(findSelection(all,'бакара').length, 1);
+assert.equal(findSelection(all,'2').length, 1);
+assert.deepEqual(findSelection(all,'2 102').map(l=>l.id), [partial.lessons[0].id]);
+assert.deepEqual(findSelection(all,'102').map(l=>l.id), ['isa-3']);
+assert.equal(findSelection(all,'Ас Сафф')[0].detail, 'Аяты 10–13');
+assert.ok(findSelection(all,'Марьям 17').some(l => l.detail==='Аяты 2–17'));
+assert.match(findSelection(all,'96')[0].detail, /начало/);
+assert.equal(all.lessons.at(-1).surah, null);
+assert.equal(findSelection(all,'Аль-Фатиха')[0].detail, 'Полностью');
+console.log('PASS selected readings: identity, availability, boundaries, order and search');
+const { builtinSelection } = await import('../src/lib/readingModel.ts');
+const bundled = builtinSelection('/art.webp');
+assert.deepEqual(bundled.lessons.map(x => x.title), ['Ас-Сафф · Аяты 10–13']);
+const bundledAudio = readFileSync('public'+bundled.lessons[0].src);
+assert.equal(bundledAudio.length, bundled.lessons[0].bytes);
+assert.equal(createHash('sha256').update(bundledAudio).digest('hex'),
+  '66bb1b70f6d717f0a3feaddff458705c43b75e7820abf07a42847868cb1d0405');
+assert.equal(bundledAudio.subarray(4,8).toString(), 'ftyp');
+console.log('PASS local recording and inventory agree');

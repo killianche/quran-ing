@@ -70,7 +70,8 @@ const TABS_CALL = 'setTabs:"quran=book.fill,azkar=moon.fill,player=play.circle.f
   await m.initNativeTabBar();
   same('iOS 26: режим native', m.getTabBarMode(), 'native');
   same('iOS 26: геометрия — 0 сверх безопасной зоны', cssVars['--tabbar-space'], '0px');
-  same('iOS 26: верх панели = безопасная зона', cssVars['--tabbar-top'], 'env(safe-area-inset-bottom)');
+  same('iOS 26: верх панели = безопасная зона', cssVars['--tabbar-top'],
+    'var(--tab-inset-held, env(safe-area-inset-bottom))');
   m.setNativeTabBarVisible(true);
   await settle();
   same('до заставки панель не показана', __nativeMock.calls, [TABS_CALL, 'listen:tabSelected']);
