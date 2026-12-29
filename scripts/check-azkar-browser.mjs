@@ -43,6 +43,8 @@ try {
   };
   await page.goto(base.href);
   await home();
+  assert.equal(await page.locator('.az-scale i').count(), 34);
+  assert.equal(await page.locator('.az-scale [data-read=true]').count(), 0);
   await tap('.az-counter');
   await page.waitForSelector('.tasbih[data-look="jade"]');
   assert.equal(await page.locator('.az-goals,.az-tip').count(), 0);
@@ -55,7 +57,20 @@ try {
     await page.waitForSelector('.tasbih[data-look="' + look + '"]');
     assert.equal(await text('.tasbih .az-digits'), '2');
   }
-  await tap('[aria-label="Убавить на один"]');
+  const waterFrame = () => page.locator('.tasbih-art').evaluate(canvas => canvas.toDataURL());
+  const still = await waterFrame();
+  await tap('.tasbih-pad');
+  await page.waitForTimeout(410);
+  assert.notEqual(await waterFrame(), still);
+  await page.waitForTimeout(3250);
+  assert.equal(await waterFrame(), still);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await tap('.tasbih-pad');
+  await page.waitForTimeout(410);
+  assert.equal(await waterFrame(), still);
+  assert.equal(await text('.tasbih .az-digits'), '4');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  for (let i = 0; i < 3; i++) await tap('[aria-label="Убавить на один"]');
   await back();
   assert.equal(await text('.az-counter .az-digits'), '1');
 
@@ -71,6 +86,8 @@ try {
   await tap('.ink-close');
   await back();
   assert.match(await text('.az-day'), /1 из 34/);
+  assert.equal(await page.locator('.az-scale [data-read=true]').count(), 1);
+  assert.equal(await text('[data-period=morning] .az-value'), '1 / 17');
 
   await page.reload();
   await home();
@@ -91,7 +108,7 @@ try {
   });
   await page.clock.setFixedTime(tomorrow);
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await page.getByText('Прочитано 0 из 34').waitFor();
+  await page.locator('.az-day').filter({hasText:'Прочитано 0 из 34'}).waitFor();
   await tap('.az-counter');
   assert.equal(await text('.tasbih .az-digits'), '1');
   assert.equal(await page.locator('.tasbih').getAttribute('data-look'), 'water');

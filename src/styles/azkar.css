@@ -1,46 +1,92 @@
-.az-day, .az-action, .az-counter, .az-corrections {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.az-home {
+  position: relative; isolation: isolate; display: flex; flex-direction: column;
+  box-sizing: border-box; min-height: 100svh; min-height: 100dvh;
+  background: var(--canvas); color: var(--ink);
+  --az-art: var(--panorama);
+  --az-morning: #ffcb62;
+  --az-evening: #b9c4ff;
+  --az-panel: var(--surface-strong);
+  --az-radius: var(--scene-radius, 22px);
+  --az-accent: var(--brand);
 }
-.az-day { margin: 8px 2px 16px; font-size: 14px; color: var(--body) }
-.az-day strong { font-size: 17px; color: var(--ink); font-weight: 600 }
-.az-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px }
+[data-theme=aurora] .az-home {
+  --az-art: url('../assets/azkar-aurora.webp');
+  --az-morning: #bf5c1b; --az-evening: #625487;
+}
+[data-theme=light] .az-home {
+  --az-art: url('../assets/azkar-light.webp');
+  --az-morning: #bd6508; --az-evening: #465da2;
+}
+[data-theme=dark] .az-home { --az-art: url('../assets/azkar-dark.webp') }
+[data-theme=aurora2] .az-home { --az-art: url('../assets/azkar-aurora2.webp'); --az-accent: #91efd1 }
+[data-theme=cosmos] .az-home { --az-art: url('../assets/azkar-cosmos.webp'); --az-accent: #e2b9ff }
+[data-theme=pixels] .az-home {
+  --az-art: url('../assets/azkar-pixels.png'); --az-radius: 0px; --az-panel: #263461;
+  --az-morning: #ffcd6a; --az-evening: #baa7ff;
+}
+[data-theme=tokyo] .az-home { --az-morning: #ffb48a; --az-evening: #d8bbff }
+[data-theme=neon] .az-home { --az-morning: #b3ff94; --az-evening: #78e7dc }
+[data-theme=titan] .az-home { --az-morning: #ff606a; --az-evening: #ccd6e5 }
+[data-theme=grove] .az-home { --az-morning: #ffdc80; --az-evening: #a6e6c7 }
+.az-hero { position: relative; flex: 1; min-height: clamp(190px,32svh,350px); margin-bottom: 14px }
+.az-panorama {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--az-art) center 58% / cover no-repeat;
+  mask-image: linear-gradient(to bottom, #000 80%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent);
+}
+[data-theme=pixels] .az-panorama { image-rendering: pixelated }
+:is([data-theme=neon],[data-theme=tokyo],[data-theme=titan],[data-theme=grove]) .az-panorama {
+  top: 19%;
+  background-image: linear-gradient(var(--canvas), transparent 33%), var(--az-art);
+  background-position: center, 64% bottom;
+}
+[data-theme=tokyo] .az-panorama { background-position: center, 76% bottom }
+[data-theme=titan] .az-panorama { background-position: center, 45% bottom }
+@media (min-aspect-ratio: 3/4) {
+  .az-panorama { background-position: center 68% }
+  .az-home .az-hero .az-panorama { top: 0; background-position: center 65% }
+}
+.az-menu {
+  width: min(100%, 670px); box-sizing: border-box; padding: 0 max(var(--space-margin),5.6vw);
+  margin: 0 auto;
+}
+.az-day {
+  background: var(--az-panel); border-radius: var(--az-radius);
+  display: grid; grid-template-columns: 1fr auto; align-items: center;
+  margin-bottom: clamp(6px,1.5svh,18px);
+  padding: clamp(13px,2.25svh,22px) clamp(14px,4vw,22px);
+  font-size: 16px; line-height: 1.25; font-variant-numeric: tabular-nums;
+}
+.az-day strong { font-weight: 650; font-size: 18px }
+.az-day > span { color: var(--az-accent); font-weight: 600 }
+.az-scale { grid-column: 1/-1; display: flex; gap: clamp(1px,.58vw,4px); margin-top: 16px }
+.az-scale i {
+  flex: 1; height: clamp(10px,1.85svh,18px); border-radius: min(var(--az-radius), 4px);
+  background: rgb(var(--ink-rgb)/.19);
+}
+.az-scale i[data-read=true] { background: var(--az-accent) }
 .az-time, .az-counter, .tasbih button {
   cursor: pointer; font: inherit; color: var(--ink); border: 0; background: none; touch-action: manipulation;
 }
 .az-time, .az-counter {
-  text-align: left;
-  border-radius: 26px;
-  padding: clamp(13px,4vw,24px);
-  overflow: hidden;
+  display: flex; width: 100%; min-height: clamp(65px,10svh,104px);
+  padding: 12px clamp(3px,1.2vw,12px); text-align: left; align-items: center; gap: clamp(10px,4vw,22px);
 }
-.az-time {
-  position: relative;
-  display: flex; flex-direction: column; justify-content: end; align-items: stretch;
-  isolation: isolate; height: clamp(300px,calc(100svh - 407px - var(--mini-player-space,0px)), 465px);
-  color: #fff; font-size: 14px; font-variant-numeric: tabular-nums;
+.az-time { border-bottom: 1px solid rgb(var(--ink-rgb)/.17) }
+.az-menu button:focus-visible { outline: 3px solid var(--az-accent); outline-offset: -3px }
+.az-menu button strong { font-size: clamp(18px,5.6vw,24px); letter-spacing: -.03em; font-weight: 620 }
+.az-menu .az-value { margin-left: auto; font-size: clamp(14px,4vw,18px); font-variant-numeric: tabular-nums; color: var(--body); overflow-wrap: anywhere }
+.az-icon { width: clamp(30px,9vw,38px); flex: none; margin-right: 4px; color: var(--az-accent) }
+.az-sun { color: var(--az-morning) }
+.az-moon { color: var(--az-evening) }
+[data-theme=pixels] .az-menu button > svg:last-child { stroke-width: 4; shape-rendering: crispEdges }
+.az-corrections { display: flex; align-items: center; justify-content: space-between }
+.az-digits { line-height: 1; font-weight: 500; font-variant-numeric: tabular-nums }
+@media (prefers-reduced-motion:no-preference) {
+  .az-panorama { animation: az-scene .3s ease-out }
+  .az-scale i { transition: background-color .2s ease-out }
 }
-.az-time > svg { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100% }
-.az-time-name, .az-counter strong { font-size: clamp(18px,5.2vw,24px); font-weight: 600; letter-spacing: -.035em; margin-bottom: 4px }
-.az-action { margin-top: 14px; font-weight: 600 }
-.az-track { margin-top: 15px; height: 3px; background: #ffffff40; border-radius: 4px }
-.az-track i { display: block; background: currentColor; height: 100%; border-radius: inherit }
-.az-counter {
-  gap: 16px; margin: 14px 0 0; color: var(--brand);
-  background: linear-gradient(110deg,rgb(var(--brand-rgb)/.1), transparent),var(--surface);
-  box-shadow: inset 0 0 0 1px rgb(var(--brand-rgb)/.20);
-}
-.az-counter > span:nth-child(2) { flex: 1; font-size: 15px; color: var(--body) }
-.az-counter strong { display: block; color: var(--ink) }
-.az-counter .az-dial { width: 74px; flex: none }
-.az-dial {
-  display: grid; place-items: center; position: relative; container-type: inline-size;
-  width: 100%; aspect-ratio: 1; border-radius: 50%; color: var(--brand);
-  background: radial-gradient(closest-side,rgb(var(--brand-rgb)/.08),transparent);
-}
-.az-dial > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible }
-.az-digits { color: var(--ink); letter-spacing: -.045em; line-height: 1; font-weight: 500; font-variant-numeric: tabular-nums }
 .az-sr { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
 .tasbih {
   --scene-ink: #1b463f;
@@ -96,13 +142,6 @@
 .tasbih dialog form { display: flex; gap: 10px; margin-top: 22px }
 .tasbih dialog button:last-child { color: var(--on-brand); background: var(--brand) }
 .tasbih dialog h2 { font-size: 22px; margin: 0 0 10px }
-[data-theme=pixels] :is(.az-time,.az-counter) { border-radius: 8px }
-@media (max-width:355px) {
-  .az-time { padding: 12px; font-size: 13px }
-  .az-action svg { display: none }
-  .az-counter .az-dial { width: 60px }
-  .az-pair { gap: 8px }
-}
 @media (prefers-reduced-motion:no-preference) {
   .az-time,.az-counter,.tasbih button { transition: transform .14s ease-out, background-color .18s, color .18s }
   .az-time:active,.az-counter:active,.tasbih button:active:not(:disabled,.tasbih-pad) { transform: scale(.975) }

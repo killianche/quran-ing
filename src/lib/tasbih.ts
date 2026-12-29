@@ -17,6 +17,7 @@ export function loadTasbih(): Tasbih {
   } catch { return initial; }
 }
 
+export type Pulse = { age: number; count: number };
 export type TouchStart = { id: number; x: number; y: number; time: number };
 
 export function insidePad(x: number, y: number, bounds: DOMRect, width: number, height: number) {

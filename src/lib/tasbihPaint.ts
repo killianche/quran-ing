@@ -1,10 +1,10 @@
-import type { Look } from './tasbih';
-const { sin, cos, min, max, abs, floor, PI: pi, exp, pow } = Math,
+import { createWater } from './tasbihWater';
+import type { Look, Pulse } from './tasbih';
+const { sin, cos, min, max, abs, floor, PI: pi, exp } = Math,
   T = 2 * pi;
 const clamp = (n: number) => min(1, max(0, n)),
   ease = (n: number) => clamp(n) ** 2 * (3 - 2 * clamp(n));
 type Paint = string | CanvasGradient | 0 | null;
-export type Pulse = { age: number; count: number };
 
 // Координаты макетов T2, T3 и T5 — 390 × 844. Статические фоны лежат под прозрачным холстом.
 export function createPainter(c: CanvasRenderingContext2D) {
@@ -155,49 +155,8 @@ export function createPainter(c: CanvasRenderingContext2D) {
       loc(195, 530 + d, pi * i, () => arc(0, 0, 62, -pi * 0.64, -pi * 0.36, '#996c36', 1.6));
   }
 
-  function water(pulses: Pulse[]) {
-    const ripple = (u: number) => {
-      if (u < 0 || u > 2.7) return;
-      let r = 4 + 158 * pow(u, 0.74);
-      for (let j = 0; j < 3; j++) {
-        let q = r - j * 13;
-        if (q < 5) continue;
-        alpha((1 - u / 2.7) ** 2 * (1 - j * 0.22), () => {
-          oval(195, 536, q, 0.29 * q, 0, '#09374d', 5);
-          oval(195, 534, q, 0.29 * q, 0, '#60d6eb', 1.9);
-          oval(195, 533, q, 0.29 * q, 0, '#edfffd', 0.72);
-        });
-      }
-    };
+  let water: ReturnType<typeof createWater> | undefined;
 
-    ripple(0.65);
-    for (const { age: u } of pulses) {
-      ripple(u - 0.135);
-      if (u < 0.145) {
-        let h = 350 + 182 * (u / 0.145) ** 2;
-        loc(195, h, 0, () => {
-          path('M0 -24 Q-15 7 0 7Q15 7 0 -24', lin(-6, 0, 6, 0, '#cefdff', '#2e8da9', '#fff'));
-          dot(-2, 0, 1.5, '#fff');
-        });
-      }
-      if (u >= 0.145 && u < 0.88) {
-        let v = u - 0.145;
-        for (let i = 0; i < 13; i++) {
-          const x = 195 + sin(i * 415) * v * 202,
-            y = 534 + v * (v * 590 - 167 - 181 * abs(sin(i * 341)));
-          if (y < 537) dot(x, y, 1.35 + sin(i) * 0.73, '#c2ffff');
-        }
-        const z = 48 * sin(min(1, v * 4) * pi);
-        if (z > 0)
-          loc(195, 534, 0, () => {
-            path('M-23 0 Q-5 0 0 -' + z + ' Q5 0 23 0', lin(0, -z, 0, 0, '#edffff', '#42c7e9', '#0f6589'));
-            dot(0, -z, 3, '#e6ffff');
-          });
-      }
-    }
-
-    alpha(0.6, () => ripple(0.22));
-  }
   function lamp(x: number, y: number, z: number, a: number) {
     loc(
       x,
@@ -250,7 +209,9 @@ export function createPainter(c: CanvasRenderingContext2D) {
     c.setTransform(scale, 0, 0, scale, width / 2 - scale * 195, (sy - scale) * 534);
     c.lineCap = c.lineJoin = 'round';
     if (look === 'jade') jade(count, pulses);
-    else if (look === 'water') water(pulses);
-    else lanterns(pulses);
+    else if (look === 'water') {
+      water ??= createWater();
+      water(c, pulses);
+    } else lanterns(pulses);
   };
 }

@@ -1,8 +1,9 @@
+import { waterLifetime } from '../lib/tasbihWater';
 import { useLayoutEffect, useRef } from 'react';
 import type { Look } from '../lib/tasbih';
 import { createPainter } from '../lib/tasbihPaint';
 
-const lifetime = { jade: 1.5, water: 2.85, lanterns: 4.25 };
+const lifetime = { jade: 1.5, water: waterLifetime, lanterns: 4.25 };
 
 export function TasbihScene({ count, look }: { count: number; look: Look }) {
   const canvas = useRef<HTMLCanvasElement>(null);
