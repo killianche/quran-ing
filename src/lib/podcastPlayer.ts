@@ -1,3 +1,4 @@
+import { breakListen, tickListen } from './lectureListens';
 import { offline, readRecording, restoreFiles } from './podcastFiles';
 import { useSyncExternalStore } from 'react';
 import { library } from './podcastLibrary';
@@ -142,6 +143,7 @@ function save(done = false) {
   }
 }
 function release() {
+  breakListen();
   const old = element;
   element = undefined;
   if (!old) return;
@@ -171,6 +173,7 @@ export function stopPodcast() {
 export function pausePodcast() {
   if (state.preview || !state.course) return;
   if (element?.readyState) update({ time: element.currentTime });
+  breakListen();
   element?.pause();
   update({ playing: false, loading: false });
   setMediaSessionPlaybackState('paused');
@@ -220,22 +223,37 @@ function loadLesson(course: Podcast, index: number, start?: number, continuing?:
     if (state.time > 0) a.currentTime = Math.min(state.time, state.duration);
     a.playbackRate = state.speed;
   };
+  const sample = () => {
+    if (current() && state.playing && !state.loading) tickListen(lesson.id, a);
+  };
+  a.onseeking = () => { if (current()) breakListen(); };
+  a.onratechange = a.onvolumechange = () => {
+    if (current()) { breakListen(); sample(); }
+  };
   a.onplaying = () => {
     if (!current()) return;
     update({ playing: true, loading: false });
+    sample();
     setMediaSessionPlaybackState('playing');
   };
   a.onpause = () => {
     if (current() && !a.ended && a.paused) pausePodcast();
   };
   a.onseeked = () => {
-    if (current() && a.paused) update({ loading: false });
+    if (!current()) return;
+    breakListen();
+    if (a.paused) update({ loading: false });
+    else sample();
   };
   a.onwaiting = () => {
-    if (current() && !a.paused) update({ loading: true });
+    if (current() && !a.paused) {
+      breakListen();
+      update({ loading: true });
+    }
   };
   a.ontimeupdate = () => {
     if (!current() || !a.readyState) return;
+    sample();
     update({ time: a.currentTime });
     if (Date.now() - lastSaved > 4000) {
       save();
@@ -244,6 +262,7 @@ function loadLesson(course: Podcast, index: number, start?: number, continuing?:
   };
   a.onended = () => {
     if (!current()) return;
+    breakListen();
     // WebKit can resume after a seek and reach the end while still reporting
     // "waiting". An explicit pause clears both flags and must not advance.
     const action =
@@ -308,6 +327,7 @@ export function stepPodcast(delta: number) {
 export function seekPodcast(seconds: number) {
   if (!state.course || !Number.isFinite(seconds)) return;
   const time = Math.min(state.duration, Math.max(0, seconds));
+  breakListen();
   if (element?.readyState) element.currentTime = time;
   update({ time });
   save();

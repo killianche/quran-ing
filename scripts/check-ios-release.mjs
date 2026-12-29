@@ -12,6 +12,7 @@
  * заранее: на сервере, в рабочей среде, в CI. Разбор plist и заголовков
  * изображений вынесен в scripts/lib/apple-assets.mjs.
  */
+import plist from 'plist';
 import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
@@ -80,8 +81,16 @@ add('Русская локализация', info.CFBundleDevelopmentRegion === 
 add('Описание геолокации', typeof info.NSLocationWhenInUseUsageDescription === 'string');
 add('Фоновое аудио', info.UIBackgroundModes?.includes('audio') === true);
 add('Export compliance', info.ITSAppUsesNonExemptEncryption === false);
-add('Privacy manifest', privacy.includes('<key>NSPrivacyTracking</key>'));
-add('Privacy manifest без сбора', /<key>NSPrivacyCollectedDataTypes<\/key>\s*<array\/>/.test(privacy));
+const declaration = plist.parse(privacy);
+const collected = declaration.NSPrivacyCollectedDataTypes;
+add('Privacy manifest без трекинга', declaration.NSPrivacyTracking === false &&
+    declaration.NSPrivacyTrackingDomains?.length === 0);
+add('Только обезличенные взаимодействия с лекциями', Array.isArray(collected) && collected.length === 1 &&
+    collected[0].NSPrivacyCollectedDataType === 'NSPrivacyCollectedDataTypeProductInteraction' &&
+    collected[0].NSPrivacyCollectedDataTypeLinked === false && collected[0].NSPrivacyCollectedDataTypeTracking === false &&
+    JSON.stringify(collected[0].NSPrivacyCollectedDataTypePurposes?.slice().sort()) === JSON.stringify([
+      'NSPrivacyCollectedDataTypePurposeAnalytics', 'NSPrivacyCollectedDataTypePurposeAppFunctionality',
+    ]));
 add('App Store export options', existsSync(join(root, 'ios/ExportOptions-AppStore.plist')));
 
 for (const size of [16, 32, 48, 72, 96, 128, 180, 192, 256, 512]) {

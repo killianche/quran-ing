@@ -1,23 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!--
-  Privacy Manifest — обязателен для всех приложений в App Store с весны
-  2024.  Декларирует, какие Required Reason API используются и какие
-  данные собираются.
-
-  Состояние QuranRu:
-   • Аккаунтов, логина, рекламы и трекинга нет — PII не собираем.
-   • В App Store-сборке VITE_SENTRY_DSN не задан, поэтому Sentry не
-     инициализируется и crash-данные не отправляются.
-   • UserDefaults — через @capacitor/preferences: настройки чтения и
-     прогресс офлайн-загрузки, всё внутри песочницы приложения.
-   • File timestamp — через @capacitor/filesystem: работа с папкой
-     скачанного аудио, тоже внутри песочницы.
-
-  ⚠️ Если в приложении появится аналитика, реклама или логин — этот
-  файл нужно обновить ДО отправки сборки, иначе App Store Connect
-  отклонит её автоматической проверкой.
--->
+<!-- Quran Ing. Only anonymous lecture interactions for counts and ranking. -->
 <plist version="1.0">
 <dict>
     <key>NSPrivacyTracking</key>
@@ -25,7 +8,21 @@
     <key>NSPrivacyTrackingDomains</key>
     <array/>
     <key>NSPrivacyCollectedDataTypes</key>
-    <array/>
+    <array>
+        <dict>
+            <key>NSPrivacyCollectedDataType</key>
+            <string>NSPrivacyCollectedDataTypeProductInteraction</string>
+            <key>NSPrivacyCollectedDataTypeLinked</key>
+            <false/>
+            <key>NSPrivacyCollectedDataTypeTracking</key>
+            <false/>
+            <key>NSPrivacyCollectedDataTypePurposes</key>
+            <array>
+                <string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+                <string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+            </array>
+        </dict>
+    </array>
     <key>NSPrivacyAccessedAPITypes</key>
     <array>
         <!-- UserDefaults: @capacitor/preferences хранит настройки чтения

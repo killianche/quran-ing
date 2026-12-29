@@ -1,3 +1,5 @@
+import { useListens } from '../lib/lectureListens';
+import { periods, listenCount, rankLessons, type Period } from '../lib/listenModel';
 import { GLASS_BLUR } from '../lib/glass';
 import { PlayerPanel, SettingsSheet } from '../components/ReadingSettings';
 import { useState, useRef, useEffect, useId, useMemo, type ReactNode } from 'react';
@@ -45,6 +47,7 @@ import {
   SeekForward10,
   Close,
   Download,
+  Headphones,
   ListBullet,
   More,
   Pause,
@@ -137,6 +140,34 @@ function listenTo({ p, index }: Pick<RecordingItem, 'p' | 'index'>, openPlayer: 
   openPlayer();
 }
 
+const periodKeys = Object.keys(periods) as Period[];
+
+function ListenTotal({ lessons, period }: { lessons: Lesson[]; period?: Period }) {
+  const { counts } = useListens();
+  if (!counts) return null;
+  const ids = [...new Set(lessons.map(l => l.id))];
+  const sum = (field: Period) => ids.reduce((n,id) => n + (counts[id]?.[field] ?? 0),0);
+  return <small className="pod-listens" aria-label={period && period !== 'total'
+    ? periods[period] + ' — ' + listenCount(sum(period)) + ', всего ' + listenCount(sum('total')) : undefined}>
+    <Headphones size={14} />
+    <span>{period && period !== 'total'
+      ? <><b>{sum(period).toLocaleString('ru-RU')}</b> · всего {sum('total').toLocaleString('ru-RU')}</>
+      : listenCount(sum('total'))}</span>
+  </small>;
+}
+
+function ListenDetails({ ids }: { ids: string[] }) {
+  const { counts, unavailable } = useListens();
+  if (!counts) return null;
+  return <section className="pod-history" aria-label="Прослушивания">
+    <strong>Прослушивания{unavailable && ' · последние данные'}</strong>
+    <dl>{periodKeys.map(field => <div key={field}>
+      <dt>{field === 'total' ? 'Всего' : periods[field]}</dt>
+      <dd>{ids.reduce((n,id) => n + (counts[id]?.[field] ?? 0), 0).toLocaleString('ru-RU')}</dd>
+    </div>)}</dl>
+  </section>;
+}
+
 function PlaylistRow({
   title, subtitle, lessons, completed = 0, open, listen,
 }: {
@@ -166,6 +197,7 @@ function PlaylistRow({
         <span className="pod-caption">
           <strong>{title}</strong>
           <small>{subtitle}</small>
+          <ListenTotal lessons={lessons} />
           {completed > 0 && <small className="pod-elapsed">{completed} из {lessons.length} пройдено</small>}
         </span>
       </button>
@@ -174,6 +206,7 @@ function PlaylistRow({
       </Button>
       {options && (
         <Sheet title={title} close={() => setOptions(false)}>
+          <ListenDetails ids={[...new Set(lessons.map(l => l.id))]} />
           <button onClick={open}>Открыть подборку</button>
           <button onClick={() => { setOptions(false); listen(); }}>Слушать</button>
         </Sheet>
@@ -201,11 +234,14 @@ function SeriesCard({ course: p, show, openPlayer }: {
 }
 
 function Recording({
+  period, rank,
   item,
   explore,
   words,
   openPlayer,
 }: {
+  period?: Period;
+  rank?: number;
   item: RecordingItem;
   explore: (section: 'author' | 'topic', title: string) => void;
   words: string[];
@@ -230,6 +266,7 @@ function Recording({
   const cover = (
     <span className="pod-preview">
       <img src={l.cover} loading="lazy" alt="" />
+      {rank && <span className="pod-rank">{rank}</span>}
       <span className="pod-duration">{timeLabel(duration)}</span>
       {elapsed >= 1 && !done && <progress value={elapsed} max={duration} aria-label="Прослушано" />}
     </span>
@@ -250,6 +287,7 @@ function Recording({
               {p.title} · Урок {index + 1}
             </small>
           )}
+          <ListenTotal lessons={[l]} period={period} />
           {(done || elapsed >= 1) && (
             <small className="pod-elapsed">{done ? 'Прослушано' : 'С ' + timeLabel(elapsed)}</small>
           )}
@@ -260,6 +298,7 @@ function Recording({
       </Button>
       {options && (
         <Sheet title={l.title} close={() => setOptions(false)}>
+          <ListenDetails ids={[l.id]} />
           <button onClick={listen}>{elapsed >= 1 && !done ? 'Продолжить' : 'Слушать'}</button>
           <button onClick={() => openGroup('author')}>Автор · {l.author}</button>
           <button onClick={() => openGroup('topic')}>Тема · {l.topic}</button>
@@ -321,6 +360,8 @@ function totalDuration(items: Recordings) {
 
 export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void; frame: TabFrame | null; active: boolean }) {
   const { podcasts, recordings } = useLibrary();
+  const { counts, unavailable } = useListens();
+  const [period, setPeriod] = useState<Period>();
   const { authors, topics, chips, authorTones } = useMemo(() => directories(recordings), [recordings]);
   const [selectedId, select] = useState<string>();
   const selected = podcasts.find(p => p.id === selectedId);
@@ -366,7 +407,7 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
   const directory = section === 'all' ? [] : podcastDirectory(matches, section);
   const browsing = section !== 'all' && !openTopic;
   const selectedRows = openTopic ? directory.find((group) => group.title === openTopic)?.items ?? [] : matches;
-  const feed = catalogFeed(selectedRows, searching);
+  const feed = period ? rankLessons(selectedRows, counts ?? {}, period) : catalogFeed(selectedRows, searching);
   function chooseTopic(title?: string) {
     setOpenTopic(title);
     scrollTabToTop('podcasts');
@@ -374,6 +415,7 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
   }
   function switchSection(next: Section) {
     if (next === section && !openTopic) return;
+    setPeriod(undefined);
     setSection(next);
     const page = panel.current?.closest<HTMLElement>('[data-tab-scroller]');
     if (page) page.scrollTop = 0;
@@ -386,6 +428,7 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
     setLength('');
   };
   function explore(next: 'author' | 'topic', title: string) {
+    setPeriod(undefined);
     setFiles(false);
     search('');
     setShowSearch(false);
@@ -431,6 +474,15 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
       <div key={section} ref={panel} role="tabpanel" id={tabsId} aria-labelledby={tabsId + '-' + section} tabIndex={-1}>
         {section === 'all' && (
           <div className="pod-chips" role="group" aria-label="Быстрые фильтры">
+            <button type="button" aria-pressed={!!period} onClick={() => {
+              setPeriod(period ? undefined : 'week');
+              scrollTabToTop('podcasts');
+            }}>
+              <svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M2 15 8 9l3 3 7-8m-6 0h6v6" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              Топ-10 {period && <Close size={15} />}
+            </button>
             {quick?.field === 'topic' && (
               <button
                 onClick={() => {
@@ -467,6 +519,10 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
             ))}
           </div>
         )}
+        {period && <div className="pod-periods" role="group" aria-label="Период рейтинга">
+          {periodKeys.map(field => <button key={field} type="button" aria-pressed={period === field}
+            onClick={() => setPeriod(field)}>{periods[field]}</button>)}
+        </div>}
         {showSearch && (
           <div className="pod-find">
             <label>
@@ -576,7 +632,14 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
             <ChevronLeft size={19} /> {openTopic}
           </button>
         )}
-        {searching && (!browsing || !directory.length) && (
+        {period && (unavailable || !feed.length) && (
+          <p className="pod-matches" role="status">
+            {unavailable ? counts ? 'Показаны последние доступные данные.' : 'Рейтинг временно недоступен.'
+              : !counts ? 'Загружаем рейтинг…' : !selectedRows.length ? 'Нет лекций по выбранным фильтрам.'
+              : 'За этот период пока нет прослушиваний.'}
+          </p>
+        )}
+        {!period && searching && (!browsing || !directory.length) && (
           <p className="pod-matches" role="status">
             {feed.length
               ? 'Найдено записей: ' + feed.length
@@ -587,12 +650,14 @@ export function Podcasts({ openPlayer, frame, active }: { openPlayer: () => void
         )}
         {!browsing && (
           <div className={searching ? 'pod-hits' : 'pod-feed'}>
-            {feed.map((item) =>
+            {feed.map((item, position) =>
               'lessons' in item ? (
                 <SeriesCard key={item.id} course={item} show={show} openPlayer={openPlayer} />
               ) : (
                 <Recording
                   key={item.p.id + '/' + item.l.id}
+                  rank={period ? position + 1 : undefined}
+                  period={period}
                   item={item}
                   explore={explore}
                   words={words}
@@ -700,6 +765,7 @@ function Course({
             <span>
               <strong>{l.title}</strong>
               {p.author !== l.author && <small>{l.author}</small>}
+              <ListenTotal lessons={[l]} />
               {highlight ? (
                 <>
                   <progress aria-label="Прослушано" value={sec} max={duration} />
@@ -756,11 +822,13 @@ export function LessonPlayer({ active }: { active: boolean }) {
   const state = usePodcast();
   const s = state.course ? state : { ...state, ...lecturePreview() };
   const [list, setList] = useState(false);
+  const [details, setDetails] = useState(false);
+  const { counts } = useListens();
   const [failed, setFailed] = useState('');
   useFiles();
   const p = s.course;
   const lesson = p?.lessons[s.index];
-  useEffect(() => { if (!active) setList(false); }, [active]);
+  useEffect(() => { if (!active) { setList(false); setDetails(false); } }, [active]);
   if (!p || !lesson) return <p className="dusk-empty">В каталоге пока нет лекций</p>;
   const playing = s.playing || s.loading;
   const duration = s.duration > 0 ? timeLabel(s.duration) : '—';
@@ -776,6 +844,12 @@ export function LessonPlayer({ active }: { active: boolean }) {
           {!p.single && <small>{p.title} · Урок {s.index + 1} из {p.lessons.length}</small>}
           <h1>{lesson.title}</h1>
           <div>{lesson.author}</div>
+          {counts && <button className="pod-open-stats" aria-haspopup="dialog"
+            aria-label={'Статистика · ' + listenCount(counts[lesson.id]?.total ?? 0)}
+            onClick={() => setDetails(true)}>
+            <ListenTotal lessons={[lesson]} />
+            <ChevronLeft size={13} />
+          </button>}
           {lesson.narrator && <div>Озвучка · {lesson.narrator}</div>}
         </div>
       </div>
@@ -814,6 +888,11 @@ export function LessonPlayer({ active }: { active: boolean }) {
       </div>
       {failed === lesson.id && !downloaded && <p role="alert">Не удалось скачать запись. Проверьте соединение и свободное место.</p>}
       {s.error && <p role="alert">{s.error} <button onClick={togglePodcast}>Повторить</button></p>}
+      <PlayerPanel show={details && active}>
+        <SettingsSheet title={lesson.title} onClose={() => setDetails(false)}>
+          <div className="pod-player-history"><ListenDetails ids={[lesson.id]} /></div>
+        </SettingsSheet>
+      </PlayerPanel>
       <PlayerPanel show={list && !p.single && active}>
         <SettingsSheet title="Уроки" onClose={() => setList(false)}>
           <div className="dusk-lessons">

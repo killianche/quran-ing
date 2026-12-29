@@ -1,0 +1,23 @@
+[Unit]
+Description=Quran Ing lecture listening statistics
+After=network.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=quraning-listens
+StateDirectoryMode=0700
+WorkingDirectory=/opt/quraning-listens
+Environment=LISTENS_DB=/var/lib/quraning-listens/stats.sqlite3
+Environment=LISTENS_CATALOG=/var/www/quraning/audio/podcasts/catalog
+ExecStart=/opt/quraning-listens/venv/bin/gunicorn --bind 127.0.0.1:18762 --workers 2 --timeout 20 listens:application
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+UMask=0077
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

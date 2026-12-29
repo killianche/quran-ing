@@ -19,7 +19,7 @@
     "asc:submit": "node scripts/appstore/asc-submit.mjs",
     "ios:release-check": "npm run check && npm run sync && npm run check:ios-release",
     "sync": "npm run build && npx cap sync",
-    "test": "TZ=Europe/Moscow node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/test-audio-model.mjs && node --experimental-strip-types --no-warnings scripts/test-native-tabbar.mjs && node --experimental-strip-types --no-warnings scripts/test-tab-swipe.mjs && node --experimental-strip-types --no-warnings scripts/test-podcasts.mjs && node --experimental-strip-types --no-warnings scripts/test-afisha.mjs && node --experimental-strip-types --no-warnings scripts/test-azkar.mjs",
+    "test": "TZ=Europe/Moscow node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/test-audio-model.mjs && node --experimental-strip-types --no-warnings scripts/test-native-tabbar.mjs && node --experimental-strip-types --no-warnings scripts/test-tab-swipe.mjs && node --experimental-strip-types --no-warnings scripts/test-podcasts.mjs && node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/test-lecture-listens.mjs && node --experimental-strip-types --no-warnings scripts/test-afisha.mjs && node --experimental-strip-types --no-warnings scripts/test-azkar.mjs",
     "check": "npm run test && npm run check:sacred && npm run check:mushaf-pages && npm run build"
   },
   "dependencies": {
@@ -48,6 +48,7 @@
     "@types/react": "^18.3.1",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
+    "plist": "^3.1.1",
     "tailwindcss": "^4.0.0",
     "typescript": "~5.6.2",
     "vite": "^6.0.5"

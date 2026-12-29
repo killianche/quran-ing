@@ -1,3 +1,4 @@
+import { useListenSync } from './lib/lectureListens';
 import { PlayerMode } from './components/PlayerMode';
 import { useCatalogSync } from './lib/podcastLibrary';
 import { showPlayer, usePodcastPage, usePodcastActive } from './lib/podcastPlayer';
@@ -441,6 +442,7 @@ export default function App() {
   // а под вкладками ему прокручивать нечего.
   const onTabs = screen.name === 'tabs';
   useCatalogSync(screen.name === 'tabs' && screen.tab === 'podcasts');
+  useListenSync(screen.name === 'tabs' && (screen.tab === 'podcasts' || screen.tab === 'player'));
   useLayoutEffect(() => {
     if (onTabs && window.scrollY !== 0) window.scrollTo(0, 0);
   }, [onTabs]);

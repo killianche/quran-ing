@@ -133,19 +133,14 @@ Quran Ing — приложение для чтения Корана с пере�
 
 ## Privacy в App Store Connect
 
-Рекламы, аналитики, входа и серверного хранения нет. Координаты (по желанию
-человека) используются локально для киблы и времени намаза. Записи чтецов
-приходят с CDN и с сервера проекта по HTTPS — запросы обслуживаются и не
-привязываются к человеку. Ответ в App Privacy:
-
-> No, we do not collect data from this app.
-
-Эту анкету API Apple не принимает — её заполняет владелец в веб-интерфейсе:
-App Store Connect → Quran Ing → App Privacy → Get Started → «No, we do not
-collect data from this app» → Save → Publish.
-
-Если появится аналитика, вход или сбор логов с IP — ответ и
-`ios/App/App/PrivacyInfo.xcprivacy` пересмотреть до загрузки.
+Перед выпуском сборки с рейтингом владелец обновляет App Privacy в App Store Connect.
+Для счётчика лекций указать Usage Data → Product Interaction, Analytics и App Functionality.
+События не связаны с личностью, трекинга нет. Код события случаен для каждого
+прослушивания и нужен для защиты от повторной отправки. Сверить с
+[описанием Apple](https://developer.apple.com/app-store/app-privacy-details/),
+`ios/App/App/PrivacyInfo.xcprivacy` и `public/privacy.html`. Анкета обновляется
+в веб-интерфейсе. Ранее действовавший ответ об отсутствии сбора к этой сборке
+не применим.
 
 ## Разрешения и ответы ревьюеру
 

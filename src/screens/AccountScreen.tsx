@@ -1,3 +1,4 @@
+import { countEnabled, setCountEnabled } from '../lib/lectureListens';
 /**
  * AccountScreen — раздел «Аккаунт».
  *
@@ -68,6 +69,7 @@ type Props = {
 };
 
 export function AccountScreen({ theme, setTheme, onBack, onOpenDocument }: Props) {
+  const [counting, setCounting] = useState(countEnabled);
   const [name, setName] = useState(readUserName);
   const [themeOpen, setThemeOpen] = useState(false);
   const [wipeArmed, setWipeArmed] = useState(false);
@@ -154,6 +156,13 @@ export function AccountScreen({ theme, setTheme, onBack, onOpenDocument }: Props
       </Card>
 
       {/* ── Документы ────────────────────────────────────────────────── */}
+      <SectionTitle>Лекции</SectionTitle>
+      <Card>
+        <Row label="Учёт прослушиваний" value={counting ? 'Включён' : 'Выключен'}
+          onClick={() => { setCountEnabled(!counting); setCounting(!counting); }} />
+        <Hint>После 30 секунд воспроизведения отправляем номер лекции, день и случайный код события для общего рейтинга. Имя и устройство не указываем.</Hint>
+      </Card>
+
       <SectionTitle>Документы</SectionTitle>
       <Card>
         <Row
