@@ -344,10 +344,119 @@ export const podcasts: Podcast[] = [
         "wave": [6, 8, 6, 7, 6, 8, 7, 7, 6, 7, 8, 9, 8, 8, 8, 6, 7, 9, 9, 7, 8, 10, 7, 5, 5, 6, 5, 8, 7, 5, 7, 7, 6, 8, 6, 5, 6, 2, 1, 1]
       }
     ]
+  },
+  {
+    "id": "razvody-i-internet",
+    "title": "Разводы и интернет",
+    "topic": "Разводы и интернет",
+    "author": "3 автора",
+    "cover": "/podcasts/razvody-i-internet.png",
+    "lessons": [
+      {
+        "id": "w5ZEX95IeXQ",
+        "title": "Причины распада семьи",
+        "author": "Мухаммад Тамасханов",
+        "topic": "Разводы и интернет",
+        "source": "https://youtu.be/w5ZEX95IeXQ",
+        "alsoStandalone": true,
+        "cover": "/podcasts/covers/w5ZEX95IeXQ.jpg",
+        "seconds": 2961.564,
+        "bytes": 24513901,
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/lessons/w5ZEX95IeXQ.m4a",
+        "wave": [1, 4, 7, 4, 2, 7, 1, 4, 4, 5, 7, 5, 7, 6, 6, 4, 6, 6, 6, 4, 7, 4, 5, 5, 9, 4, 7, 6, 8, 8, 7, 5, 8, 7, 5, 6, 10, 8, 9, 7]
+      },
+      {
+        "id": "PTKsphMx8g8",
+        "title": "Благое отношение к жёнам",
+        "author": "Мухаммад Тамасханов",
+        "topic": "Разводы и интернет",
+        "source": "https://youtu.be/PTKsphMx8g8",
+        "alsoStandalone": true,
+        "cover": "/podcasts/covers/PTKsphMx8g8.jpg",
+        "seconds": 3354.332,
+        "bytes": 27765886,
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/lessons/PTKsphMx8g8.m4a",
+        "wave": [2, 1, 7, 2, 1, 5, 3, 4, 6, 4, 5, 4, 4, 7, 3, 6, 6, 6, 5, 5, 5, 2, 6, 6, 6, 5, 6, 6, 9, 7, 9, 6, 6, 4, 9, 7, 10, 8, 10, 9]
+      },
+      {
+        "id": "nr6HNckCaY0",
+        "title": "Развод и его причины",
+        "author": "Абубакар Измайлов",
+        "topic": "Разводы и интернет",
+        "source": "https://youtu.be/nr6HNckCaY0",
+        "alsoStandalone": true,
+        "cover": "/podcasts/covers/nr6HNckCaY0.jpg",
+        "seconds": 2809.5,
+        "bytes": 23229333,
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/lessons/nr6HNckCaY0.m4a",
+        "wave": [6, 5, 5, 7, 6, 6, 6, 7, 8, 5, 6, 5, 3, 6, 4, 6, 4, 8, 9, 9, 6, 3, 3, 6, 5, 5, 7, 5, 3, 8, 5, 6, 8, 5, 8, 9, 10, 6, 1, 8]
+      },
+      {
+        "id": "h2BMFf1rICE",
+        "title": "Про блогеров и шарлатанов",
+        "author": "Хусейн Мержоев",
+        "topic": "Разводы и интернет",
+        "source": "https://youtu.be/h2BMFf1rICE",
+        "alsoStandalone": true,
+        "cover": "/podcasts/covers/h2BMFf1rICE.jpg",
+        "seconds": 3276.075,
+        "bytes": 27094938,
+        "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/lessons/h2BMFf1rICE.m4a",
+        "wave": [2, 6, 1, 5, 2, 4, 4, 5, 6, 5, 7, 6, 6, 6, 7, 8, 7, 8, 9, 8, 8, 7, 7, 8, 6, 7, 5, 6, 8, 8, 10, 9, 8, 7, 6, 9, 9, 10, 9, 9]
+      }
+    ]
   }
 ];
 
 export const lectures: Lesson[] = [
+  {
+    "id": "4d7gl8musIo",
+    "title": "Са’ад ибн Муаз. Часть 1",
+    "author": "Назир Дзейтов",
+    "topic": "Лекции",
+    "source": "https://youtu.be/4d7gl8musIo",
+    "alsoStandalone": true,
+    "tags": [
+      "Саад ибн Муаз"
+    ],
+    "cover": "/podcasts/covers/4d7gl8musIo.jpg",
+    "seconds": 2582.043,
+    "bytes": 21300251,
+    "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/lessons/4d7gl8musIo.m4a",
+    "wave": [1, 2, 4, 6, 5, 6, 5, 5, 6, 6, 7, 6, 6, 6, 5, 7, 8, 5, 6, 3, 5, 3, 3, 7, 5, 4, 5, 7, 6, 7, 6, 4, 4, 6, 10, 9, 8, 7, 6, 9]
+  },
+  {
+    "id": "51xdcgkKKk4",
+    "title": "Са’ад ибн Муаз. Часть 2",
+    "author": "Назир Дзейтов",
+    "topic": "Лекции",
+    "source": "https://youtu.be/51xdcgkKKk4",
+    "alsoStandalone": true,
+    "tags": [
+      "Саад ибн Муаз"
+    ],
+    "cover": "/podcasts/covers/51xdcgkKKk4.jpg",
+    "seconds": 1840.908,
+    "bytes": 15162913,
+    "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/lessons/51xdcgkKKk4.m4a",
+    "wave": [5, 7, 5, 5, 3, 5, 6, 7, 9, 5, 5, 8, 9, 5, 5, 8, 7, 3, 4, 6, 6, 5, 6, 6, 8, 7, 9, 7, 10, 9, 10, 8, 7, 9, 5, 8, 5, 6, 8, 1]
+  },
+  {
+    "id": "OFkggYx0vjY",
+    "title": "Эмоционально про Саад ибн Муаза",
+    "author": "Шейх Хасан Аль Бухари",
+    "topic": "Лекции",
+    "source": "https://youtu.be/OFkggYx0vjY",
+    "alsoStandalone": true,
+    "tags": [
+      "Саад ибн Муаз"
+    ],
+    "cover": "/podcasts/covers/OFkggYx0vjY.jpg",
+    "seconds": 335.21,
+    "bytes": 2785844,
+    "src": "https://quraning-audio.98-159-103-13.sslip.io/audio/podcasts/lessons/OFkggYx0vjY.m4a",
+    "wave": [4, 6, 4, 4, 6, 5, 5, 5, 5, 4, 6, 2, 6, 5, 3, 7, 4, 3, 6, 5, 2, 5, 6, 3, 5, 5, 5, 7, 1, 5, 6, 5, 5, 6, 10, 4, 5, 7, 6, 6]
+  },
   {
     "id": "CZpi1HDOIgA",
     "title": "Величие Аллаха",

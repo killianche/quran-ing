@@ -164,3 +164,48 @@ for (const entry of [...tracks, ...lectures]) {
 const { nextPodcastSpeed, podcastSpeed } = await import('../src/lib/podcastModel.ts');
 assert.deepEqual([1, 1.25, 1.5].map(nextPodcastSpeed), [1.25, 1.5, 1]);
 assert.deepEqual([0.75, 1, 1.25, 1.5, 1.75, 2, undefined].map(podcastSpeed), [1, 1, 1.25, 1.5, 1, 1, 1]);
+
+const { buildCatalog, playbackKey, keyFor } = await import('../src/lib/podcastModel.ts');
+const family = {
+  ...course,
+  id: 'family',
+  lessons: lessons.map(l => ({ ...l, alsoStandalone: true, topic: 'Семья', author: 'Автор' })),
+};
+const related = { ...family, id: 'related', lessons: [family.lessons[0]] };
+const otherTalk = { ...example, id: 'other' };
+const both = buildCatalog([family, related], [otherTalk]);
+const rows = both.flatMap(p => p.lessons.map((l, index) => ({ p, l, index })));
+const allEntries = catalogFeed(rows, false);
+assert.deepEqual(allEntries.filter(x => 'lessons' in x), [family, related]);
+assert.deepEqual(allEntries.filter(x => 'l' in x).map(x => x.l.id), ['a', 'b', 'c', 'other']);
+assert.deepEqual(catalogFeed(rows, true).map(x => x.l.id), ['a', 'b', 'c', 'other']);
+for (const field of ['topic', 'author']) {
+  assert.equal(podcastDirectory(rows, field).flatMap(g => g.items).length, 4);
+}
+for (const l of family.lessons) {
+  const individual = both.filter(p => p.single && p.lessons[0].id === l.id);
+  assert.equal(individual.length, 1);
+  const [one] = individual;
+  assert.equal(one.lessons.length, 1);
+  assert.equal(one.lessons[0], l);
+  assert.equal(keyFor(family, l), keyFor(one, l), 'one listening history');
+  assert.notEqual(playbackKey(family, l), playbackKey(one, l), 'restore the player that was actually used');
+}
+assert.equal(keyFor(course, lessons[0]), 'one/a');
+assert.deepEqual(buildCatalog([course], []), [course]);
+console.log('Series and individual listings share files and progress without changing playback context');
+
+const tagged = {
+  ...example,
+  title: 'Пятничная хутба',
+  author: 'Назир Дзейтов',
+  tags: ['Саад ибн Муаз', 'Сподвижники'],
+};
+const taggedText = searchText(makeSingle(tagged), tagged);
+for (const q of ['СААД ИБН МУАЗ', 'са’ад', "са'ад", 'Саад Дзейтов', 'муаз сподвижники']) {
+  assert.ok(searchWords(q).every(w => taggedText.includes(w)), q);
+}
+assert.ok(!searchWords('Саад разводы').every(w => taggedText.includes(w)));
+assert.equal(makeSingle(tagged).topic, tagged.topic);
+assert.equal(makeSingle(tagged).single, true);
+console.log('Lesson tags are searchable independently of title, topic and series');

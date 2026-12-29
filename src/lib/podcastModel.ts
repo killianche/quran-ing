@@ -1,4 +1,8 @@
 export interface Lesson {
+  /** Also show this linked recording as an independent lecture in the main feed. */
+  alsoStandalone?: boolean;
+  /** Search terms independent of the display title, topic and series. */
+  tags?: string[];
   wave?: number[];
   id: string;
   title: string;
@@ -22,7 +26,10 @@ export interface Podcast {
 }
 export type RecordEntry = { seconds: number; done: boolean; bookmark?: number };
 export type Journal = Record<string, RecordEntry>;
-export const keyFor = (p: Pick<Podcast, 'id'>, l: Lesson) => p.id + '/' + l.id;
+// Restore the actual queue, but keep one progress/bookmark record for both listings.
+export const playbackKey = (p: Pick<Podcast, 'id'>, l: Lesson) => p.id + '/' + l.id;
+export const keyFor = (p: Pick<Podcast, 'id'>, l: Lesson) =>
+  l.alsoStandalone ? 'single:' + l.id + '/' + l.id : playbackKey(p, l);
 export function position(entry: RecordEntry | undefined, duration: number) {
   return entry && !entry.done && entry.seconds > 0 && entry.seconds < duration ? entry.seconds : 0;
 }
@@ -58,17 +65,29 @@ export function makeSingle(l: Lesson): Podcast {
   };
 }
 
-function fold(text: string) {
+export function buildCatalog(series: Podcast[], lectures: Lesson[]): Podcast[] {
+  const individual = new Map<string, Lesson>();
+  for (const p of series) {
+    for (const lesson of p.lessons) {
+      if (lesson.alsoStandalone && !individual.has(lesson.id)) individual.set(lesson.id, lesson);
+    }
+  }
+  for (const lesson of lectures) individual.set(lesson.id, lesson);
+  return [...series, ...Array.from(individual.values(), makeSingle)];
+}
+
+export function foldSearch(text: string) {
   return normalize(text)
     .replace(/ё/g, 'е')
+    .replace(/(\p{L})['’‘ʼ`´](?=\p{L})/gu, '$1')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 }
 export function searchText(p: Podcast, l: Lesson) {
-  return fold([p.title, p.topic, l.title, l.author, l.topic, l.narrator].join(' '));
+  return foldSearch([p.title, p.topic, l.title, l.author, l.topic, l.narrator, ...(l.tags ?? [])].join(' '));
 }
 export function searchWords(query: string) {
-  return fold(query).split(' ').filter(Boolean);
+  return foldSearch(query).split(' ').filter(Boolean);
 }
 
 // Filters show individual recordings. The catalogue spaces series evenly between standalone talks.

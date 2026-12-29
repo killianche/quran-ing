@@ -8,6 +8,7 @@ import {
   podcastMode,
   type EndMode,
   keyFor,
+  playbackKey,
   position,
   type Journal,
   type Podcast,
@@ -42,8 +43,8 @@ void restoreFiles(podcasts.flatMap((p) => p.lessons)).catch(() => {
   /* Streaming remains available. */
 });
 const saved = load();
-const restored = podcasts.find((p) => p.lessons.some((l) => keyFor(p, l) === saved.active));
-const initialIndex = restored?.lessons.findIndex((l) => keyFor(restored, l) === saved.active) ?? 0;
+const restored = podcasts.find((p) => p.lessons.some((l) => playbackKey(p, l) === saved.active));
+const initialIndex = restored?.lessons.findIndex((l) => playbackKey(restored, l) === saved.active) ?? 0;
 const initial = restored?.lessons[initialIndex];
 let state = {
   showPodcasts: !!restored,
@@ -51,7 +52,7 @@ let state = {
   course: restored as Podcast | undefined,
   index: initialIndex,
   duration: initial?.seconds ?? 0,
-  time: position(saved.log[saved.active || ''], initial?.seconds ?? 0),
+  time: restored && initial ? position(saved.log[keyFor(restored, initial)], initial.seconds) : 0,
   playing: false,
   loading: false,
   error: '',
@@ -96,11 +97,11 @@ export function showPlayer(podcast: boolean) {
 // changes, even if the gesture is abandoned.
 export function lecturePreview() {
   const last = saved.lastLesson;
-  const course = podcasts.find((p) => p.lessons.some((l) => keyFor(p, l) === last)) ?? podcasts[0];
+  const course = podcasts.find((p) => p.lessons.some((l) => playbackKey(p, l) === last)) ?? podcasts[0];
   if (!course) return undefined;
   const index = Math.max(
     0,
-    course.lessons.findIndex((l) => keyFor(course, l) === last),
+    course.lessons.findIndex((l) => playbackKey(course, l) === last),
   );
   const lesson = course.lessons[index];
   return {
@@ -123,9 +124,10 @@ function save(done = false) {
   saved.singleMode = state.singleMode;
   if (p) {
     const key = keyFor(p, p.lessons[state.index]);
-    saved.active = state.preview ? null : key;
+    const context = playbackKey(p, p.lessons[state.index]);
+    saved.active = state.preview ? null : context;
     if (!state.preview) {
-      saved.lastLesson = key;
+      saved.lastLesson = context;
       recent[p.id] = key;
     }
     journal[key] = { ...journal[key], seconds: state.time, done: done || !!journal[key]?.done };

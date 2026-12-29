@@ -823,6 +823,8 @@ body {
 /* Тёмная семья тем: «Тёмная», «Аврора 2» и «Космос». Забыть здесь новую
    тёмную тему — значит выдать ей светлое стекло: белёсые панели поверх
    чёрного неба. Правило неочевидное, потому что ломается не код, а вид. */
+[data-theme="pixels"] .liquid-glass,
+[data-theme="tokyo"] .liquid-glass,
 [data-theme="dark"] .liquid-glass,
 [data-theme="aurora2"] .liquid-glass,
 [data-theme="cosmos"] .liquid-glass {
@@ -1503,6 +1505,7 @@ body {
   --dusk-moon-b: #5560d2;
   --dusk-star: #6f79e0;
 }
+[data-theme="pixels"], [data-theme="tokyo"],
 [data-theme="dark"], [data-theme="aurora2"], [data-theme="cosmos"] {
   --dusk-halo: #9aa5ff;
   --dusk-moon-a: #fbf6ff;
@@ -1590,6 +1593,7 @@ body {
 [data-highlight-style="color"][data-theme="aurora"] [data-active-word] {
   color: var(--ayah-word-color-light, #2563eb) !important;
 }
+[data-highlight-style="color"]:is([data-theme="pixels"],[data-theme="tokyo"]) [data-active-word],
 [data-highlight-style="color"][data-theme="dark"] [data-active-word],
 [data-highlight-style="color"][data-theme="aurora2"] [data-active-word],
 [data-highlight-style="color"][data-theme="cosmos"] [data-active-word] {
@@ -1913,3 +1917,70 @@ body {
   opacity: 0;
   pointer-events: none;
 }
+
+/* Локальные панорамы нужны и в превью, когда активна другая тема. */
+:root {
+  --pixels-scene: url('./assets/pixels.png');
+  --tokyo-scene: url('./assets/tokyo.webp');
+}
+[data-theme="pixels"] {
+  --brand: #86efcf;
+  --brand-rgb: 134 239 207;
+  --brand-soft: #1c3e46;
+  --on-brand: #09222e;
+  --canvas: #0c1729;
+  --canvas-soft: #0e1b2f;
+  --surface: #122239;
+  --surface-rgb: 18 34 57;
+  --surface-strong: #1c324c;
+  --ink: #f0fbff;
+  --ink-rgb: 240 251 255;
+  --ink-soft: #daf4fc;
+  --ink-soft-rgb: 218 244 252;
+  --body: #c3dfeb;
+  --muted: #a4bfd5;
+  --muted-soft: #869fb9;
+  --hairline: #304761;
+  --hairline-soft: #253d56;
+  --hairline-strong: #496680;
+  --panorama: var(--pixels-scene);
+  --pixel-render: pixelated;
+  --scene-radius: 6px;
+}
+[data-theme="tokyo"] {
+  --brand: #ffaccb;
+  --brand-rgb: 255 172 203;
+  --brand-soft: #49253f;
+  --on-brand: #301326;
+  --canvas: #191322;
+  --canvas-soft: #1e1529;
+  --surface: #251a31;
+  --surface-rgb: 37 26 49;
+  --surface-strong: #392640;
+  --ink: #fff6f8;
+  --ink-rgb: 255 246 248;
+  --ink-soft: #fae2ef;
+  --ink-soft-rgb: 250 226 239;
+  --body: #e4cddd;
+  --muted: #c8aec7;
+  --muted-soft: #ac90ad;
+  --hairline: #493451;
+  --hairline-soft: #3c2a46;
+  --hairline-strong: #765473;
+  --panorama: var(--tokyo-scene);
+}
+:is([data-theme="pixels"], [data-theme="tokyo"]) {
+  color-scheme: dark;
+  --danger: #ff9d9d;
+  --danger-soft: rgb(255 105 105 / .16);
+  --gold-rgb: var(--brand-rgb);
+  --qcf-active: var(--brand);
+  --ayah-audio-fill: rgb(var(--brand-rgb) / .14);
+  --ayah-audio-halo: rgb(var(--brand-rgb) / .08);
+}
+:is([data-theme="pixels"], [data-theme="tokyo"]) .home-scene {
+  background: var(--panorama) center 58% / cover;
+  image-rendering: var(--pixel-render, auto);
+}
+:is([data-theme="pixels"], [data-theme="tokyo"]) .home-scene svg { display: none; }
+.home-scene > svg { display: block; }

@@ -1,9 +1,9 @@
 .pod,
 .pod-sheet {
-  --pc: #792baa;
-  --pc-bg: #f4eff9;
-  --pc-fg: #fff;
-  --pc-muted: #625d65;
+  --pc: var(--brand);
+  --pc-bg: var(--brand-soft);
+  --pc-fg: var(--on-brand);
+  --pc-muted: var(--body);
   color: var(--ink);
   font:
     16px/1.3 'Inh Marks',
@@ -12,12 +12,6 @@
     sans-serif;
   letter-spacing: -0.3px;
   overflow-wrap: anywhere;
-}
-:is([data-theme='dark'], [data-theme='aurora2'], [data-theme='cosmos']) :is(.pod, .pod-sheet) {
-  --pc: #53e29d;
-  --pc-bg: #18352d;
-  --pc-fg: #101314;
-  --pc-muted: #c2cbca;
 }
 .pod {
   max-width: 590px;
@@ -315,18 +309,6 @@
   stroke-width: 2.5;
 }
 
-[data-theme='aurora'] :is(.pod, .pod-sheet) {
-  --pc: var(--brand);
-  --pc-bg: var(--brand-soft);
-  --pc-fg: var(--on-brand);
-  --pc-muted: #655841;
-}
-:is([data-theme='cosmos'], [data-theme='aurora2']) :is(.pod, .pod-sheet) {
-  --pc: var(--brand);
-  --pc-bg: rgb(50 46 49 / 0.9);
-  --pc-fg: var(--on-brand);
-  --pc-muted: #d7d5db;
-}
 :is([data-theme='cosmos'], [data-theme='aurora2']) .pod {
   background: linear-gradient(rgb(4 5 10 / 0.15), rgb(6 7 13 / 0.5));
 }
@@ -569,8 +551,8 @@
   padding: 13px 10px 17px;
   gap: 6px;
   text-align: center;
-  background: linear-gradient(165deg, var(--tint), #151515 85%);
-  color: #fafafa;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--tint), var(--surface) 40%), var(--surface-strong) 85%);
+  color: var(--ink);
   border-radius: 20px;
 }
 .pod-author[data-tone='1'] { --tint: #213937; --accent: #a3d5cc; --day: #225e57; }
@@ -588,7 +570,7 @@
 .pod-author small {
   margin: 0;
   font-size: 12px;
-  color: #bbb;
+  color: var(--body);
 }
 .pod-seal {
   position: relative;
@@ -602,7 +584,7 @@
 }
 .pod-seal svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 :is([data-theme='light'], [data-theme='aurora']) .pod-author {
-  background: linear-gradient(165deg, transparent -110%, #f7f7f7 85%), var(--accent);
+  background: linear-gradient(165deg, transparent -110%, var(--canvas-soft) 85%), var(--accent);
   color: var(--ink);
 }
 :is([data-theme='light'], [data-theme='aurora']) .pod-seal { color: var(--day); }
@@ -660,12 +642,24 @@
   background: rgb(var(--ink-rgb) / 0.09);
 }
 .pod-chips button[aria-pressed='true'] {
-  color: var(--canvas);
+  color: var(--on-brand);
 }
 .pod-chips button[aria-pressed='true']::before {
-  background: var(--ink);
+  background: var(--brand);
 }
 .pod-chips button:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: -2px;
 }
+
+:is([data-theme="pixels"], [data-theme="tokyo"]) .pod-library {
+  background: linear-gradient(var(--brand-soft), transparent 185px), var(--canvas);
+}
+:is([data-theme="pixels"], [data-theme="tokyo"]) :is(.pod-library header .pod-icon, .pod-seal) {
+  color: var(--brand);
+}
+[data-theme="pixels"] :is(.pod-author, .pod-chips button::before, .pod-preview, .pod-stack-back, .pod-find label) {
+  border-radius: 5px;
+}
+[data-theme="pixels"] .pod-duration { font-family: ui-monospace, monospace; }
+[data-theme="tokyo"] .pod-chips button::before { border-radius: 22px; }

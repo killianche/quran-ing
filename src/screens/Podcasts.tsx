@@ -10,7 +10,7 @@ import {
   lessonCount,
   catalogFeed,
   podcastDirectory,
-  normalize,
+  foldSearch,
   quickAuthor,
   quickTopics,
   searchWords,
@@ -123,11 +123,11 @@ const chips = [
 
 function Highlight({ text, words }: { text: string; words: string[] }) {
   if (!words.length) return <>{text}</>;
-  const parts = text.split(/([\p{L}\p{N}]+)/gu);
+  const parts = text.split(/([\p{L}\p{N}]+(?:['’‘ʼ\x60´][\p{L}\p{N}]+)*)/gu);
   return (
     <>
       {parts.map((part, i) =>
-        i % 2 && words.some((word) => normalize(part).replace(/ё/g, 'е').includes(word)) ? (
+        i % 2 && words.some((word) => foldSearch(part).includes(word)) ? (
           <mark key={i}>{part}</mark>
         ) : (
           part

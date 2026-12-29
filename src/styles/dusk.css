@@ -1,10 +1,11 @@
+/* Общая палитра действует и в портале выбора чтеца/уроков. */
 .dusk, .dusk-sheet {
-  --night: #041c24;
-  --gold: #ffda9a;
-  --pale: #b1c8cc;
+  --night: var(--canvas);
+  --gold: var(--brand);
+  --pale: var(--body);
+  --wave-rest: color-mix(in srgb, var(--body) 62%, var(--canvas));
   font-family: Inter, sans-serif;
-  color: #f9fbf9;
-  color-scheme: dark;
+  color: var(--ink);
 }
 .dusk {
   --bar: calc(var(--tabbar-space, 74px) + env(safe-area-inset-bottom));
@@ -28,12 +29,37 @@
   inset: 0 0 auto;
   height: calc(var(--top) + clamp(288px, 96vw, 388px));
   z-index: -1;
-  background: linear-gradient(#00122b0f, transparent 58%, #041c2440 72%, #041c24 98%),
-    url('../assets/dusk.png') center top / 100% 100% no-repeat;
+  background: url('../assets/dusk.png') center / 100% 100% no-repeat;
+  --fade: linear-gradient(black 55%, transparent 96%);
+  mask-image: var(--fade), var(--fade-side, linear-gradient(black,black));
+  mask-composite: intersect;
   max-width: 640px;
   margin-inline: auto;
 }
-.dusk[data-lectures=true]::before { opacity: .55; }
+:is([data-theme="aurora"], [data-theme="light"]) .dusk::before {
+  --fade: linear-gradient(transparent 37%, black 59%, transparent 85%);
+  filter: grayscale(1) sepia(.85);
+  opacity: .64;
+}
+[data-theme="light"] .dusk::before { filter: grayscale(1); opacity: .46; }
+[data-theme="dark"] .dusk::before { filter: grayscale(.9); opacity: .75; }
+[data-theme="aurora2"] .dusk::before {
+  background-image: radial-gradient(ellipse at 60% 42%, #51f6b840, transparent 61%), url('../assets/dusk.png');
+  background-blend-mode: screen;
+}
+[data-theme="cosmos"] .dusk::before { filter: hue-rotate(32deg); }
+:is([data-theme="pixels"], [data-theme="tokyo"]) .dusk::before {
+  top: calc(var(--top) + clamp(78px, 29vw, 119px));
+  height: clamp(161px, 51vw, 216px);
+  width: min(100%, 500px);
+  background-image: var(--panorama);
+  image-rendering: var(--pixel-render, auto);
+  --fade: linear-gradient(transparent, black 38%, black 80%, transparent);
+}
+@media (min-width: 501px) {
+  .dusk { --fade-side: linear-gradient(90deg, transparent, black 11% 89%, transparent); }
+}
+.dusk[data-lectures=true]::before { opacity: .26; }
 .dusk > * { width: 100%; max-width: 448px; }
 .dusk button, .dusk-lessons button {
   display: flex;
@@ -52,7 +78,7 @@
 .dusk button:disabled { opacity: .45; cursor: default; }
 .dusk button:active:not(:disabled) { opacity: .8; }
 .dusk button:focus-visible, .dusk-sheet :focus-visible, .dusk-wave:focus-within {
-  outline: 2px solid #74ceff;
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 .dusk-switch {
@@ -61,8 +87,8 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   position: relative;
-  border: 1px solid #d5f4ff33;
-  background: #092941bd;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-strong);
   box-shadow: inset 0 0 20px #fff1;
   border-radius: 32px;
 }
@@ -72,18 +98,18 @@
   position: absolute;
   inset: 3px auto 3px 3px;
   width: calc(50% - 3px);
-  background: #ffdea7;
+  background: var(--gold);
   border-radius: 28px;
 }
 .dusk[data-lectures=true] .dusk-thumb { transform: translate3d(100%, 0, 0); }
 @media (prefers-reduced-motion: no-preference) {
   .dusk-thumb { transition: transform var(--dur-slow) var(--ease-panel); }
 }
-.dusk-switch[data-preview] button { color: #fff; transition: none; }
+.dusk-switch[data-preview] button { color: var(--ink); transition: none; }
 .dusk-switch[data-preview=lectures] button:last-child,
-.dusk-switch[data-preview=quran] button:first-of-type { color: #112534; }
+.dusk-switch[data-preview=quran] button:first-of-type { color: var(--on-brand); }
 .dusk-switch button { position: relative; font-size: .94rem; gap: 8px; border-radius: 28px; }
-.dusk-switch [aria-pressed=true] { color: #112534; font-weight: 600; }
+.dusk-switch [aria-pressed=true] { color: var(--on-brand); font-weight: 600; }
 .dusk-hero {
   display: flex;
   flex-direction: column;
@@ -92,23 +118,23 @@
   justify-content: space-between;
 }
 .dusk-arabic {
-  color: #fff1d7;
+  color: var(--ink);
   text-align: center;
   font: clamp(38px, 15vw, 60px)/1.55 'KFGQPC Uthmanic Hafs', serif;
   letter-spacing: normal;
-  text-shadow: 0 2px 12px #01163855;
+  text-shadow: 0 2px 12px rgb(var(--surface-rgb, 255 255 255) / .6);
   margin-top: -16px;
 }
 .dusk-names { display: grid; gap: 7px; text-align: center; }
 .dusk-names button { gap: 10px; min-height: 54px; color: var(--pale); font-size: 1.06rem; }
 .dusk-names button:first-child { color: inherit; font: 2.05rem/1.18 Alice, serif; }
 .dusk-names svg { color: var(--gold); flex-shrink: 0; }
-.dusk-art { aspect-ratio: 16/9; border-radius: 17px; overflow: hidden; background: #132f38; box-shadow: 0 8px 30px #00131c99, 0 0 0 1px #fff3; }
+.dusk-art { aspect-ratio: 16/9; border-radius: 17px; overflow: hidden; background: var(--surface-strong); box-shadow: 0 8px 30px #0003, 0 0 0 1px #fff3; }
 .dusk-art img { width: 100%; height: 100%; object-fit: contain; }
 .dusk-details { margin: auto 0; padding-top: 14px; color: var(--pale); font-size: 1rem; }
 .dusk-details[data-single=true] { text-align: center; }
 .dusk-details small { display: block; color: var(--gold); font-size: .85rem; }
-.dusk-details h1 { margin: 5px 0; font: 1.91rem/1.16 Alice, serif; letter-spacing: -.02em; color: #f9fbf9; }
+.dusk-details h1 { margin: 5px 0; font: 1.91rem/1.16 Alice, serif; letter-spacing: -.02em; color: var(--ink); }
 .dusk-track { margin-top: clamp(9px, 1.7dvh, 16px); }
 .dusk-wave { height: 44px; position: relative; display: flex; align-items: center; }
 .dusk-wave svg { width: 100%; height: 32px; }
@@ -120,14 +146,14 @@
 .dusk-controls { width: calc(100% + 16px); max-width: 464px; }
 .dusk-controls button { color: var(--pale); position: relative; }
 .dusk-controls button svg + svg { margin-left: -12px; }
-.dusk-controls button:has(small), .dusk-controls button:only-child { color: #fff; }
+.dusk-controls button:has(small), .dusk-controls button:only-child { color: var(--ink); }
 .dusk-controls small { position: absolute; top: 91%; white-space: nowrap; color: var(--pale); font-size: .76rem; }
 .dusk-controls .dusk-play {
   width: 74px; height: 74px;
   background: var(--gold);
-  color: #051e27;
+  color: var(--on-brand);
   border-radius: 50%;
-  box-shadow: 0 0 0 6px #ffdca540, 0 6px 24px #020b165e;
+  box-shadow: 0 0 0 6px rgb(var(--brand-rgb) / .2), 0 6px 24px #0002;
 }
 .dusk-controls:has(> :nth-child(3):last-child) { max-width: 264px; }
 .dusk-tools { margin-top: clamp(30px, 5dvh, 45px); gap: 4px; }
@@ -143,17 +169,17 @@
   background: none !important;
   font-size: .75rem !important;
 }
-.dusk-tools b, .dusk-tools svg { display: inline-flex; color: #fff; align-items: center; gap: 4px; min-height: 23px; font-size: 1rem; font-weight: 600; }
+.dusk-tools b, .dusk-tools svg { display: inline-flex; color: var(--ink); align-items: center; gap: 4px; min-height: 23px; font-size: 1rem; font-weight: 600; }
 .dusk-tools small { font-size: inherit; }
 .dusk-tools .dusk-end b { font-size: .9rem; }
 .dusk-tools .dusk-list {
-  flex-direction: row; gap: 9px; padding: 0 16px; border-radius: 28px; border: 1px solid #ffda9a50;
-  background: #ffda9a0e; min-height: 50px; font-size: .94rem; color: var(--gold);
+  flex-direction: row; gap: 9px; padding: 0 16px; border-radius: 28px; border: 1px solid rgb(var(--brand-rgb) / .4);
+  background: rgb(var(--brand-rgb) / .06); min-height: 50px; font-size: .94rem; color: var(--gold);
 }
-.dusk-list b { font-size: .75rem; color: inherit; border-radius: 50%; background: #ffda9a1f; padding: 0 5px; }
+.dusk-list b { font-size: .75rem; color: inherit; border-radius: 50%; background: rgb(var(--brand-rgb) / .14); padding: 0 5px; }
 .dusk-list svg { color: inherit; }
 .dusk-tools[data-single=true] { max-width: 208px; justify-content: space-around; }
-.dusk-tools[data-single=true]::before { content: ''; width: 1px; height: 32px; background: #ffffff30; }
+.dusk-tools[data-single=true]::before { content: ''; width: 1px; height: 32px; background: var(--hairline-strong); }
 .dusk-tools[data-single=true] button:first-child { order: -1; }
 .dusk-empty, .dusk [role=alert] { text-align: center; color: var(--pale); margin-top: 20px; }
 .dusk [role=alert] button { color: var(--gold); margin: auto; }
@@ -168,20 +194,13 @@
   .dusk-tools > button:not(.dusk-list) { font-size: .69rem !important; }
   .dusk-tools .dusk-end b { font-size: .81rem; }
 }
-nav[data-player-nav] {
-  background: #04181f !important;
-  --brand: #ffda9a;
-  --text-tertiary: #b1c8cc;
-  --text-primary: #ffda9a;
-  --ink-rgb: 4 24 31;
-  border-color: #ffffff24 !important;
-}
 .dusk-details, .dusk-lessons { font-family: Inter, 'Noto Naskh Arabic SemiBold', sans-serif; }
 .dusk-controls .dusk-play svg path { fill: currentColor; }
-.dusk[data-lectures=true] .dusk-controls button:not(.dusk-play) { color: #fff; }
+.dusk[data-lectures=true] .dusk-controls button:not(.dusk-play) { color: var(--ink); }
 .dusk .dusk-tools button:disabled { opacity: .78; }
-.tabbar-edge[data-dusk] { background: #04181f !important; }
+.tabbar-edge[data-dusk] { background: var(--canvas) !important; }
 nav[data-player-nav] {
+  background: var(--canvas) !important;
   --brand-soft: transparent;
   bottom: 0 !important;
   left: 0 !important;
@@ -189,7 +208,7 @@ nav[data-player-nav] {
   height: var(--tabbar-top, 76px) !important;
   padding-bottom: env(safe-area-inset-bottom);
   border: none !important;
-  border-top: 1px solid #ffffff25 !important;
+  border-top: 1px solid var(--hairline) !important;
   box-shadow: none !important;
   border-radius: 0 !important;
   max-width: none !important;
@@ -199,14 +218,6 @@ nav[data-player-nav] [aria-current=page]::before {
   content: ''; position: absolute; top: 0; height: 2px; width: 41px; background: var(--brand); border-radius: 4px;
 }
 .dusk-sheet {
-  --surface: #08262f;
-  --text-primary: #f9fbf9;
-  --text-secondary: #b1c8cc;
-  --text-tertiary: #acc4ca;
-  --brand: #ffda9a;
-  --brand-soft: #ffda9a22;
-  --ink-rgb: 240 250 255;
-  --hairline: #ffffff22;
   background: var(--surface);
   overscroll-behavior: contain;
   outline: none;
@@ -274,7 +285,7 @@ nav[data-player-nav] [aria-current=page]::before {
   .dusk-wave:active svg { transform: scaleY(1.15); }
   .dusk-wave:not(:active) rect { transition: fill var(--dur-fast) linear; }
   .dusk-sheet .picker-row, .dusk-lessons button { transition: transform var(--dur-fast) ease-out, background-color var(--dur-fast) ease-out; }
-  .dusk-sheet :is(.picker-row, .reciter-row, .dusk-lessons button):active { background-color: #ffffff12 !important; }
+  .dusk-sheet :is(.picker-row, .reciter-row, .dusk-lessons button):active { background-color: var(--brand-soft) !important; }
   @keyframes dusk-change {
     from { opacity: .45; transform: translateY(3px); }
     to { opacity: 1; transform: none; }
@@ -292,3 +303,12 @@ nav[data-player-nav] [aria-current=page]::before {
     animation: none !important;
   }
 }
+
+[data-theme="pixels"] :is(.dusk-thumb, .dusk-switch, .dusk-art, .dusk-list) {
+  border-radius: 8px;
+}
+[data-theme="pixels"] .dusk-play {
+  border-radius: 14px;
+  box-shadow: 0 4px #3b9187, 0 0 0 5px var(--brand-soft);
+}
+[data-theme="pixels"] .dusk-time { font-family: ui-monospace, monospace; }

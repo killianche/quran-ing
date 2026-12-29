@@ -128,6 +128,10 @@ const TABS_CALL = 'setTabs:"quran=book.fill,azkar=moon.fill,player=play.circle.f
   same('цвет: светлые → #7c6340, тёмные → #dcc5a3, без повторов',
     __nativeMock.calls, ['colors:"#7c6340"', 'colors:"#dcc5a3"']);
 
+  m.tintNativeTabBar('pixels');
+  m.tintNativeTabBar('tokyo');
+  same('Цвета новых тем', __nativeMock.calls.slice(-2), ['colors:"#86efcf"', 'colors:"#ffaccb"']);
+
   m.selectNativeTab('azkar');
   same('выбор вкладки уходит в плагин', __nativeMock.calls.at(-1), 'select:"azkar"');
 }
@@ -188,6 +192,15 @@ const TABS_CALL = 'setTabs:"quran=book.fill,azkar=moon.fill,player=play.circle.f
     const match = css.match(new RegExp(`${selector}\\s*\\{\\s*--brand:\\s*(#[0-9a-fA-F]{6})`));
     return match?.[1]?.toLowerCase();
   };
+  const { ALL_THEMES, THEME_LABELS, themeMode } = await import('../src/hooks/useTheme.ts');
+  const html = readFileSync(resolve(ROOT, 'index.html'), 'utf8');
+  const firstPaint = html.match(/var VALID = \[(.*?)\]/)?.[1].match(/[a-z0-9]+/g);
+  same('Одинаковые темы до и после загрузки', firstPaint?.sort(), [...ALL_THEMES].sort());
+  for (const id of ['pixels', 'tokyo']) {
+    check(id + ' в настройках', ALL_THEMES.includes(id) && THEME_LABELS[id]);
+    same('Режим ' + id, themeMode(id), 'dark');
+    same('Цвет ' + id, brandOf([id]), m.BRAND_HEX[id]);
+  }
   same('BRAND_HEX.light = --brand светлых тем', m.BRAND_HEX.light, brandOf(['light', 'aurora']));
   same('BRAND_HEX.dark = --brand тёмных тем', m.BRAND_HEX.dark, brandOf(['dark', 'aurora2', 'cosmos']));
 }

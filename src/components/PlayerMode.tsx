@@ -177,7 +177,7 @@ export function Track({ value, min = 0, max, wave, label, text, onSeek, children
           {levels.map((level, i) => {
             const h = Math.min(15, Math.max(1, Math.abs(level) * 1.36));
             return <rect key={i} x={i * 4 + 1} width="2" rx="1" y={16-h} height={2*h}
-              fill={i < levels.length * played ? '#ffda9a' : '#68868e'} />;
+              fill={i < levels.length * played ? 'var(--gold)' : 'var(--wave-rest)'} />;
           })}
         </svg>
         <input type="range" aria-label={label} aria-valuetext={text}

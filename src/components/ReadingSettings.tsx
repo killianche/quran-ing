@@ -815,6 +815,8 @@ const THEME_PREVIEW: Record<Theme,
   { canvas: string; ink: string; glow?: string; glowSize?: string }> = {
   light:  { canvas: '#ffffff', ink: '#111111' },
   dark:   { canvas: '#000000', ink: '#ececec' },
+  pixels: { canvas: '#0c1729', ink: '#86efcf', glow: 'var(--pixels-scene)', glowSize: 'cover' },
+  tokyo:  { canvas: '#191322', ink: '#ffaccb', glow: 'var(--tokyo-scene)', glowSize: 'cover' },
   aurora: {
     canvas: '#f7f4ec',
     ink: '#1f1b17',
@@ -856,7 +858,7 @@ function ThemePicker({ theme, setTheme }: {
       <p style={sectionTitle}>Оформление</p>
       {/* Две колонки, а не пять в ряд: на 380-px попапе колонка
           шириной 70 px превращает превью в марку, и отличить белую
-          бумагу от белой с фактурой становится невозможно.  Пятая
+          бумагу от белой с фактурой становится невозможно.  Последняя
           тема просто уходит на третий ряд в одиночку — это честнее,
           чем ужимать все ради симметрии. */}
       <div style={{
@@ -906,6 +908,7 @@ function ThemePicker({ theme, setTheme }: {
                   <span style={{
                     position: 'absolute', inset: 0,
                     background: preview.glow,
+                    imageRendering: id === 'pixels' ? 'pixelated' : 'auto',
                     backgroundSize: preview.glowSize,
                     backgroundPosition: 'center',
                   }} />

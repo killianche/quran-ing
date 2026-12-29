@@ -40,6 +40,18 @@ def waveform(media):
     return [round(1 + 9 * (value - low) / max(1, high - low)) for value in levels]
 
 
+# An optional additional placement, independent of the ordered series links.
+# Databases created before this feature have no individual_listings table.
+individual_ids = set()
+if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='individual_listings'").fetchone():
+    individual_ids = {row[0] for row in db.execute('SELECT lesson_id FROM individual_listings')}
+
+tags_by_id = {}
+if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lesson_tags'").fetchone():
+    for lesson_id, tag in db.execute('SELECT lesson_id, tag FROM lesson_tags ORDER BY lesson_id, tag'):
+        tags_by_id.setdefault(lesson_id, []).append(tag)
+
+
 def export_lesson(item):
     path = Path(item['file'])
     if path.is_absolute() or '..' in path.parts or path.suffix != '.m4a':
@@ -50,6 +62,10 @@ def export_lesson(item):
     lesson = {k:item[k] for k in ('id','title','author','topic','source','narrator') if item[k]}
     if not re.fullmatch(r'[A-Za-z0-9_-]{11}',item['id']):
         raise ValueError(item['id'])
+    if item['id'] in individual_ids:
+        lesson['alsoStandalone'] = True
+    if item['id'] in tags_by_id:
+        lesson['tags'] = tags_by_id[item['id']]
     filename = item['id'] + '.jpg'
     source = library / 'site-audio/podcasts/covers' / filename
     if not source.read_bytes().startswith(b'\xff\xd8\xff'):
@@ -80,9 +96,14 @@ for podcast in db.execute('SELECT id, title, topic FROM podcasts ORDER BY rowid'
     cover = f"/podcasts/{podcast['id']}.png"
     if not (root / 'public' / cover.lstrip('/')).is_file():
         raise ValueError(cover)
-    catalog.append(dict(podcast,author=authors[0] if len(authors)==1 else f'{len(authors)} авторов',
-                        cover=cover,lessons=lessons))
-# A standalone recording has no relation to any series.
+    n = len(authors)
+    suffix = 'автор' if n % 10 == 1 and n % 100 != 11 else (
+        'автора' if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else 'авторов'
+    )
+    credit = authors[0] if n == 1 else f'{n} {suffix}'
+    catalog.append(dict(podcast, author=credit, cover=cover, lessons=lessons))
+
+# Only unlinked lessons are exported here. Linked placements reuse series metadata in buildCatalog.
 lectures = [export_lesson(item) for item in db.execute('''SELECT l.* FROM lessons l
     WHERE NOT EXISTS (SELECT 1 FROM podcast_lessons pl WHERE pl.lesson_id=l.id)
     ORDER BY l.rowid DESC''')]

@@ -84,10 +84,11 @@ export function HomeScene() {
   return (
     <div
       aria-hidden
+      className="home-scene"
       style={{
         position: 'relative',
         overflow: 'hidden',
-        borderRadius: 'var(--radius-card)',
+        borderRadius: 'var(--scene-radius, var(--radius-card))',
         aspectRatio: '360 / 132',
         marginBottom: 'var(--space-section)',
         // Своя плоскость отрисовки: мерцание звёзд не перерисовывает экран.
@@ -100,7 +101,6 @@ export function HomeScene() {
         preserveAspectRatio="xMidYMid slice"
         width="100%"
         height="100%"
-        style={{ display: 'block' }}
       >
         <defs>
           <linearGradient id={sky} x1="0" y1="0" x2="0" y2="1">
