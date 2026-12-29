@@ -587,10 +587,10 @@ export default function App() {
 
   if (screen.name === 'tasbih') {
     overlay = (
-      <Shell key="tasbih" isCosmic={isCosmic} isDotted={isDotted} animateEnter={animateEnter} onEdgeBack={edgeBack} edgeBackPreview={backPreview}>
+      <Shell key="tasbih" fullBleed isCosmic={isCosmic} isDotted={isDotted} animateEnter={animateEnter} onEdgeBack={edgeBack} edgeBackPreview={backPreview}>
         <Suspense fallback={<ScreenFallback />}>
         <ErrorBoundary name="TasbihScreen" onReset={goBack}>
-          <TasbihScreen onBack={goBack} />
+          <TasbihScreen onBack={goBack} theme={theme} />
         </ErrorBoundary>
         </Suspense>
       </Shell>
@@ -770,6 +770,7 @@ function Shell({
   edgeBackPreview,
   animateEnter,
   parked = false,
+  fullBleed = false,
   children,
 }: {
   /**
@@ -785,6 +786,7 @@ function Shell({
    * сдвиг, без раскладки 114 строк заново.
    */
   parked?: boolean;
+  fullBleed?: boolean;
   isCosmic: boolean;
   isDotted: boolean;
   onEdgeBack?: () => void;
@@ -827,7 +829,7 @@ function Shell({
         </div>
         {/* Крышка под системной строкой входит в уходящий экран и движется
             вместе с ним во время интерактивного edge-pop. */}
-        {!parked && <StatusBarScrim />}
+        {!parked && !fullBleed && <StatusBarScrim />}
       </div>
       {onEdgeBack && (
         <IosEdgeBackGesture

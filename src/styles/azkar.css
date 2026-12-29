@@ -1,4 +1,4 @@
-.az-day, .az-action, .az-counter, .az-corrections, .az-goals {
+.az-day, .az-action, .az-counter, .az-corrections {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -41,29 +41,52 @@
 }
 .az-dial > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible }
 .az-digits { color: var(--ink); letter-spacing: -.045em; line-height: 1; font-weight: 500; font-variant-numeric: tabular-nums }
-.az-goal { position: absolute; top: 66%; font-weight: 600; font-size: 5cqi; letter-spacing: -.01em }
 .az-sr { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
 .tasbih {
-  min-height: 100svh; box-sizing: border-box; text-align: center;
-  display: flex; flex-direction: column; align-items: center; position: relative;
-  padding-bottom: max(24px, env(safe-area-inset-bottom)); color: var(--ink);
+  --scene-ink: #1b463f;
+  --scene-button: #ffffff58;
+  position: relative; isolation: isolate; height: 100svh; height: 100dvh;
+  overflow: hidden; background: #efe7d6; color: var(--scene-ink);
 }
-.az-goals {
-  width: min(84%,360px); padding: 4px; border-radius: 32px;
-  background: rgb(var(--ink-rgb)/.06); margin: clamp(12px,4vh,40px) auto 24px;
+.tasbih[data-look=water] { --scene-ink: #f2ffff; --scene-button: #072c4638; background: #072443 }
+.tasbih[data-look=lanterns] { --scene-ink: #fff0cc; --scene-button: #2c213a38; background: #221930 }
+.tasbih-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; background-size: 100% 100% }
+[data-look=jade] .tasbih-art { background-image: url('../assets/tasbih-jade.webp') }
+[data-look=water] .tasbih-art { background-image: url('../assets/tasbih-water.webp') }
+[data-look=lanterns] .tasbih-art { background-image: url('../assets/tasbih-lanterns.webp') }
+.tasbih-head {
+  position: absolute; top: calc(env(safe-area-inset-top) + 12px);
+  left: max(4vw, env(safe-area-inset-left)); right: max(4vw, env(safe-area-inset-right));
+  display: flex; align-items: center; gap: 6px;
 }
-.az-goals button { flex: 1; height: 44px; font-weight: 600; border-radius: 24px }
-.az-goals button:last-child { font-size: 24px }
-.az-goals button[aria-pressed=true] { background: var(--brand); color: var(--on-brand) }
+.tasbih-head h1 {
+  margin: 0; position: absolute; left: 50%; transform: translateX(-50%);
+  font: 500 25px 'EB Garamond', serif; pointer-events: none; color: inherit;
+}
+.tasbih-head button:first-child { margin-right: auto }
+.tasbih-head button, .az-corrections button {
+  display: grid; place-items: center; width: 44px; height: 44px;
+  padding: 0; color: inherit; border-radius: 50%; background: var(--scene-button);
+  border: 1px solid color-mix(in srgb,currentColor 25%,transparent);
+}
+.tasbih-head svg { width: 22px; height: 22px }
 .tasbih .tasbih-pad {
-  padding: 0; width: min(calc(100% - 64px),clamp(244px,49svh,440px));
-  margin: auto; border-radius: 50%; user-select: none; -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  background: radial-gradient(closest-side,var(--surface) 58%,rgb(var(--brand-rgb)/.12) 81%,transparent 82%);
+  position: absolute; inset: max(calc(env(safe-area-inset-top) + 60px), 14%) 0 max(calc(env(safe-area-inset-bottom) + 88px), 19%);
+  padding: 0; color: inherit; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
-.az-tip { margin: 25px 0; font-size: 15px; color: var(--body) }
-.az-corrections { gap: 12px; width: min(90%,410px); margin: auto 0 4vh }
-.az-corrections button, .tasbih dialog button {
+.tasbih-pad .az-digits {
+  position: absolute; top: 26%; left: 50%; translate: -50% -50%;
+  font-family: 'EB Garamond', Georgia, serif; color: inherit; letter-spacing: -.035em;
+  font-variant-numeric: lining-nums proportional-nums;
+}
+[data-look=lanterns] .az-digits { top: 30% }
+[data-look=water] .az-digits { text-shadow: 0 2px 24px #004766 }
+.tasbih small { position: absolute; bottom: 20%; width: 100%; text-align: center }
+.az-corrections { position: absolute; bottom: max(7.8%,calc(env(safe-area-inset-bottom) + 12px)); left: 50%; translate: -50%; gap: 36px }
+.az-corrections button { width: clamp(48px,8vh,64px); height: clamp(48px,8vh,64px) }
+.az-corrections svg { width: 26px; height: 26px }
+.tasbih button:focus-visible { outline: 3px solid currentColor; outline-offset: -4px }
+.tasbih dialog button {
   display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px;
   background: rgb(var(--ink-rgb)/.065); font-size: 15px; font-weight: 500; border-radius: 30px; height: 52px;
 }
@@ -73,7 +96,7 @@
 .tasbih dialog form { display: flex; gap: 10px; margin-top: 22px }
 .tasbih dialog button:last-child { color: var(--on-brand); background: var(--brand) }
 .tasbih dialog h2 { font-size: 22px; margin: 0 0 10px }
-[data-theme=pixels] :is(.az-time,.az-counter,.az-goals,.az-goals button,.az-corrections button) { border-radius: 8px }
+[data-theme=pixels] :is(.az-time,.az-counter) { border-radius: 8px }
 @media (max-width:355px) {
   .az-time { padding: 12px; font-size: 13px }
   .az-action svg { display: none }
@@ -82,9 +105,10 @@
 }
 @media (prefers-reduced-motion:no-preference) {
   .az-time,.az-counter,.tasbih button { transition: transform .14s ease-out, background-color .18s, color .18s }
-  .az-time:active,.az-counter:active,.tasbih button:active:not(:disabled) { transform: scale(.975) }
-  .az-arc { transition: stroke-dashoffset .14s ease-out }
+  .az-time:active,.az-counter:active,.tasbih button:active:not(:disabled,.tasbih-pad) { transform: scale(.975) }
+  .tasbih-art { animation: az-scene .24s ease-out }
   .tasbih .az-digits { animation: az-digit .16s ease-out }
   .tasbih dialog[open] { animation: az-digit .18s ease-out }
 }
 @keyframes az-digit { from { transform: scale(.96); opacity: .68 } }
+@keyframes az-scene { from { opacity: .2 } }

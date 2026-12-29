@@ -1,14 +1,16 @@
-export const goals = [33, 99, 100, 0] as const;
-export type Goal = typeof goals[number];
-export type Tasbih = { goal: Goal; count: number; vibration: boolean };
+export const looks = ['jade', 'water', 'lanterns'] as const;
+export type Look = typeof looks[number];
+export const lookLabels = { jade: 'Нефрит', water: 'Вода', lanterns: 'Фонарики' };
+export const nextLook = (look: Look) => looks[(looks.indexOf(look) + 1) % looks.length];
+export type Tasbih = { look: Look; count: number; vibration: boolean };
 export const storageKey = 'azkar.tasbih.v1';
 
 export function loadTasbih(): Tasbih {
-  const initial: Tasbih = { goal: 33, count: 0, vibration: true };
+  const initial: Tasbih = { look: 'jade', count: 0, vibration: true };
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
     return {
-      goal: goals.find(g => g === saved?.goal) ?? initial.goal,
+      look: looks.find(v => v === saved?.look) ?? initial.look,
       count: Number.isSafeInteger(saved?.count) && saved.count >= 0 ? saved.count : 0,
       vibration: typeof saved?.vibration === 'boolean' ? saved.vibration : true,
     };

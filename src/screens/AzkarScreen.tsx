@@ -123,7 +123,7 @@ export function AzkarScreen({ theme, setTheme, onOpenCategory, onOpenTasbih, act
         })}
       </div>
       <button className="az-counter" onClick={onOpenTasbih}>
-        <TasbihDial {...tasbih} compact/>
+        <TasbihDial count={tasbih.count}/>
         <span><strong>Тасбих</strong>Счётчик зикра</span>
         <ChevronRight size={21}/>
       </button>

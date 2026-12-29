@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readDay, completed, changeCount } from '../src/lib/azkarDay.ts';
-import { isTap, insidePad, loadTasbih, storageKey } from '../src/lib/tasbih.ts';
+import { isTap, insidePad, loadTasbih, nextLook, storageKey } from '../src/lib/tasbih.ts';
 
 const db = new Map();
 let full = false;
@@ -25,9 +25,14 @@ full = false;
 assert.equal(changeCount(entry).counts.test, 3);
 assert.equal(completed(entry, changeCount(entry, true).counts), false);
 db.set(storageKey, JSON.stringify({count:22, vibration:false, goal:99}));
-assert.deepEqual(loadTasbih(), {count:22, vibration:false, goal:99});
-db.set(storageKey, JSON.stringify({count:-2, goal:1000}));
-assert.deepEqual(loadTasbih(), {count:0, vibration:true, goal:33});
+assert.deepEqual(loadTasbih(), {count:22, vibration:false, look:'jade'});
+assert.equal(nextLook('jade'), 'water');
+assert.equal(nextLook('water'), 'lanterns');
+assert.equal(nextLook('lanterns'), 'jade');
+db.set(storageKey, JSON.stringify({count:100, vibration:false, look:'water'}));
+assert.deepEqual(loadTasbih(), {count:100, vibration:false, look:'water'});
+db.set(storageKey, JSON.stringify({count:-2, look:"invalid"}));
+assert.deepEqual(loadTasbih(), {count:0, vibration:true, look:"jade"});
 const start = {id:1, x:100, y:100, time:42};
 assert.ok(isTap(start, 104, 101, 160));
 assert.ok(!isTap(start, 130, 100, 120));

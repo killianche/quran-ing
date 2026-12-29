@@ -44,11 +44,17 @@ try {
   await page.goto(base.href);
   await home();
   await tap('.az-counter');
-  await tap('.az-goals [aria-label="Цель 99"]');
+  await page.waitForSelector('.tasbih[data-look="jade"]');
+  assert.equal(await page.locator('.az-goals,.az-tip').count(), 0);
   await swipe(196, 85);
   assert.equal(await text('.tasbih .az-digits'), '0');
   await tap('.tasbih-pad');
   await tap('.tasbih-pad');
+  for (const look of ['water','lanterns','jade','water']) {
+    await tap('.tasbih-look');
+    await page.waitForSelector('.tasbih[data-look="' + look + '"]');
+    assert.equal(await text('.tasbih .az-digits'), '2');
+  }
   await tap('[aria-label="Убавить на один"]');
   await back();
   assert.equal(await text('.az-counter .az-digits'), '1');
@@ -88,7 +94,10 @@ try {
   await page.getByText('Прочитано 0 из 34').waitFor();
   await tap('.az-counter');
   assert.equal(await text('.tasbih .az-digits'), '1');
-  assert.equal(await text('.az-goals [aria-pressed=true]'), '99');
+  assert.equal(await page.locator('.tasbih').getAttribute('data-look'), 'water');
+  await tap('.tasbih-reset');
+  await page.getByRole('button', {name:'Отмена'}).tap();
+  assert.equal(await text('.tasbih .az-digits'), '1');
   await tap('.tasbih-reset');
   await page.getByRole('button', {name:'Обнулить'}).tap();
   assert.equal(await text('.tasbih .az-digits'), '0');
