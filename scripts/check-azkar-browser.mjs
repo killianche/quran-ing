@@ -32,6 +32,16 @@ try {
     await tap('button[aria-label="Назад"]:visible');
     await page.waitForSelector('.reader-head,.tasbih', { state: 'detached' });
   };
+  // The reader loads its own repeat indicator styles. They must not pull
+  // the Tasbih icon out of its row, including while the row scales on press.
+  async function checkCounterIcon() {
+    const { gap, offset } = await page.locator('.az-counter').evaluate(button => {
+      const icon = button.querySelector('.az-icon').getBoundingClientRect();
+      const label = button.querySelector('strong').getBoundingClientRect();
+      return { gap: label.left - icon.right, offset: icon.y + icon.height / 2 - label.y - label.height / 2 };
+    });
+    assert.ok(gap > 0 && Math.abs(offset) <= 1, 'Tasbih icon must stay left of and centered on its label');
+  }
   const cdp = await page.context().newCDPSession(page);
   const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
     type, touchPoints: x === undefined ? [] : [{ x, y, id: 1 }],
@@ -49,6 +59,7 @@ try {
   await home();
   assert.equal(await page.locator('.az-scale i').count(), 34);
   assert.equal(await page.locator('.az-scale [data-read=true]').count(), 0);
+  await checkCounterIcon();
   await tap('.az-counter');
   await page.waitForSelector('.tasbih[data-look="jade"]');
   assert.equal(await page.locator('.az-goals,.az-tip').count(), 0);
@@ -63,7 +74,7 @@ try {
     await tap('.tasbih-look');
     const sheet = page.getByRole('dialog', {name: 'Оформление'});
     await sheet.waitFor();
-    assert.equal(await sheet.locator('[data-option]').count(), 12);
+    assert.equal(await sheet.locator('[data-option]').count(), 13);
     assert.equal(await sheet.locator('[aria-pressed=true]').getAttribute('data-option'), before);
     await tap('[data-option="' + look + '"]');
     await sheet.waitFor({state:'hidden'});
@@ -73,7 +84,7 @@ try {
   await page.waitForSelector('.tasbih-picker[open]', {state: 'detached'});
   assert.equal(await page.evaluate(() => document.activeElement.className), 'tasbih-look');
   await page.waitForSelector('.tasbih[data-look="jade"]');
-  for (const look of ['water','lanterns','astrolabe','ink','jade','chronometer','steel','pearl','eclipse','polar','forge','jellyfish','water']) {
+  for (const look of ['jade-night','water','lanterns','astrolabe','ink','jade','chronometer','steel','pearl','eclipse','polar','forge','jellyfish','water']) {
     await chooseLook(look);
     await page.waitForSelector('.tasbih[data-look="' + look + '"]');
     assert.equal(await text('.tasbih .az-digits'), '2');
@@ -117,6 +128,7 @@ try {
   await swipe(305, 80);
   assert.equal(await text('.reader-title small'), '2 из 17');
   assert.equal(await text('.az-total'), '0/10');
+  assert.equal(await page.locator('.az-mark .az-beads i:visible').count(), 10);
   const vibration = page.locator('.reader-tools [aria-label="Вибрация"]');
   assert.equal(await vibration.getAttribute('aria-pressed'), 'false');
   await vibration.tap();
@@ -154,14 +166,33 @@ try {
   await page.clock.setFixedTime(tomorrow);
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await page.locator('.az-day').filter({hasText:'Прочитано 0 из 34'}).waitFor();
-  await tap('.az-counter');
+  await checkCounterIcon();
+  await page.locator('.az-counter').hover();
+  await page.mouse.down();
+  await page.waitForSelector('.az-counter:active');
+  await page.waitForTimeout(170);
+  await checkCounterIcon();
+  await page.mouse.up();
+  await page.waitForSelector('.tasbih');
   assert.equal(await text('.tasbih .az-digits'), '1');
   assert.equal(await page.locator('.tasbih').getAttribute('data-look'), 'water');
-  await tap('.tasbih-reset');
-  await page.getByRole('button', {name:'Отмена'}).tap();
+  await chooseLook('jade-night');
+  await page.waitForSelector('.tasbih[data-look="jade-night"]');
+  await tap('.tasbih-pad');
+  await tap('[aria-label="Убавить на один"]');
   assert.equal(await text('.tasbih .az-digits'), '1');
+  await page.waitForTimeout(95);
+  const reversing = await waterFrame();
+  await page.waitForTimeout(125);
+  assert.notEqual(await waterFrame(), reversing);
   await tap('.tasbih-reset');
-  await page.getByRole('button', {name:'Обнулить'}).tap();
+  assert.equal(await page.locator('.tasbih dialog[open]').count(), 0);
+  assert.equal(await text('.tasbih .az-digits'), '0');
+  assert.ok(await page.locator('.tasbih-reset').isDisabled());
+  await back();
+  assert.equal(await text('.az-counter .az-digits'), '0');
+  await tap('.az-counter');
+  await page.waitForSelector('.tasbih[data-look="jade-night"]');
   assert.equal(await text('.tasbih .az-digits'), '0');
   assert.deepEqual(errors, []);
   console.log('Azkar swipe, text settings, progress, day change and independent tasbih passed');

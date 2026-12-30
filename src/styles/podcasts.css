@@ -799,6 +799,27 @@
   padding-inline: var(--space-margin);
 }
 .pod-chips button { min-height: 50px; }
+.pod-library .pod-topic-tags {
+  flex-wrap: wrap;
+  gap: 0 7px;
+  padding-block: 5px 9px;
+}
+.pod-topic-tags button, .pod-tag-path button {
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 12px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: left;
+}
+.pod-tag-path { gap: 5px; padding-top: 5px; }
+.pod-tag-path svg { flex: none; }
+.pod-tag-path > svg { color: var(--pc-muted); }
+.pod-tag-path button:first-child { padding-inline: 0 3px; color: var(--pc-muted); }
+.pod-tag-path button:first-child::before { display: none; }
+.pod-tag-path button:last-child { flex: 0 1 auto; min-width: 0; }
+.pod-tag-path + .pod-matches { margin-top: 5px; }
 .pod-library .pod-chips button[aria-pressed=true] { color: var(--ink); }
 .pod-library .pod-chips button[aria-pressed=true]::before {
   background: var(--brand-soft);

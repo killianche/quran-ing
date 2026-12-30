@@ -21,7 +21,6 @@ export default function TasbihScreen({ onBack, theme }: { onBack: () => void; th
   const point = useRef<{x:number;y:number} | null>(null);
   const ripple = useRef<HTMLSpanElement>(null);
   const picker = useRef<HTMLDialogElement>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     try {
@@ -115,7 +114,11 @@ export default function TasbihScreen({ onBack, theme }: { onBack: () => void; th
             <path d="m3 18 5-4 3 2 5-6 6 7" />
           </svg>
         </button>
-        <button className="tasbih-reset" aria-label="Сбросить счёт" disabled={!count} onClick={() => dialog.current?.showModal()}>
+        <button className="tasbih-reset" aria-label="Сбросить счёт" disabled={!count}
+          onClick={() => {
+            setUndo(false);
+            setState(s => ({ ...s, count: 0 }));
+          }}>
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor"
             strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
             <path d="M3 5v6h6M3.4 11a9 9 0 1 1 2.1 7" />
@@ -133,14 +136,6 @@ export default function TasbihScreen({ onBack, theme }: { onBack: () => void; th
       <TasbihLookSheet dialog={picker} selected={look} onSelect={next => {
         setState(s => ({ ...s, look: next }));
       }} />
-      <dialog ref={dialog} aria-labelledby="tasbih-reset">
-        <h2 id="tasbih-reset">Обнулить счёт?</h2>
-        <p>Сейчас на счётчике {count}.</p>
-        <form method="dialog">
-          <button>Отмена</button>
-          <button onClick={() => { setUndo(false); setState(s => ({ ...s, count: 0 })); }}>Обнулить</button>
-        </form>
-      </dialog>
     </main>
   );
 }

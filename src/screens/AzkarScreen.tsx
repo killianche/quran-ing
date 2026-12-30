@@ -120,7 +120,7 @@ export function AzkarScreen({ theme, setTheme, onOpenCategory, onOpenTasbih, act
 function AzkarIcon({ kind, pixel }: { kind: 'sun' | 'moon' | 'beads'; pixel: boolean }) {
   const steps = kind === 'sun' ? 8 : 12;
   return (
-    <svg className={'az-icon az-' + kind} viewBox="-12 -12 24 24" fill="currentColor" aria-hidden
+    <svg className="az-icon" data-kind={kind} viewBox="-12 -12 24 24" fill="currentColor" aria-hidden
       shapeRendering={pixel ? 'crispEdges' : undefined}>
       {kind === 'moon' ? (
         <path d={pixel

@@ -20,16 +20,7 @@ export type ThemeMode = 'light' | 'dark' | 'cosmic';
 
 export type Theme = 'light' | 'dark' | 'aurora' | 'aurora2' | 'cosmos' | 'pixels' | 'tokyo' | 'neon' | 'titan' | 'grove';
 
-/*
- * Порядок в списке оформления.  «Бежевая» первой — она и так дефолт
- * первого запуска (FIRST_RUN_DEFAULT ниже), и стоять четвёртой ей
- * было незачем: пункт по умолчанию читается первым. Дальше космическая,
- * тёмная и две другие светлые темы.
- *
- * Массив используется и как порядок в интерфейсе, и как список
- * допустимых значений при чтении localStorage — перестановка ничей
- * сохранённый выбор не ломает.
- */
+/** Допустимые темы. Порядок в настройках не определяет тему первого запуска. */
 export const ALL_THEMES: Theme[] = ['aurora', 'aurora2', 'cosmos', 'dark', 'light', 'pixels', 'tokyo', 'neon', 'titan', 'grove'];
 
 export const THEME_LABELS: Record<Theme, string> = {
@@ -51,10 +42,8 @@ export const THEME_LABELS: Record<Theme, string> = {
   grove: 'Чаща',
 };
 
-/** Первый запуск открывается на светло-бежевой теме — это визуальная подпись
- *  приложения, и новый пользователь должен увидеть её сразу.  Дальше
- *  читается сохранённый выбор. */
-export const FIRST_RUN_DEFAULT: Theme = 'aurora';
+/** Синхронно с FIRST_RUN в index.html, до первого кадра React. */
+export const FIRST_RUN_DEFAULT: Theme = 'titan';
 
 const STORAGE_KEY = 'theme';
 

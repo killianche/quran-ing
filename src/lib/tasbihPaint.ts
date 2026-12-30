@@ -1,6 +1,6 @@
 import { createArtwork } from './tasbihArt';
 import { createWater } from './tasbihWater';
-import type { Look, Pulse, JewelLook, NatureLook } from './tasbih';
+import { isJadeLook, type Look, type Pulse, type JewelLook, type NatureLook } from './tasbih';
 const { sin, cos, min, max, abs, floor, PI: pi, exp } = Math,
   T = 2 * pi;
 const clamp = (n: number) => min(1, max(0, n)),
@@ -95,7 +95,7 @@ export function createPainter(c: CanvasRenderingContext2D) {
     );
   }
 
-  function jade(count: number, pulses: Pulse[]) {
+  function jade(count: number, pulses: Pulse[], night: boolean) {
     // Рисунок повторяется через 20 бусин. Ограничение сохраняет точность при длинном счёте.
     let f = count % 20,
       d = 0;
@@ -104,9 +104,11 @@ export function createPainter(c: CanvasRenderingContext2D) {
       f -= direction * exp(-12 * u) * (cos(13 * u) + 0.64 * sin(13 * u));
       d += direction * sin(15 * u) * exp(-4 * u) * 24;
     }
-    path('M195 339 L200 345 L195 351 L190 345 Z', '#906e3c');
-    line(128, 345, 180, 345, '#a68250', 0.7);
-    line(210, 345, 262, 345, '#a68250', 0.7);
+    const gold = night ? '#e5be80' : '#996c36';
+    const rule = night ? '#bb965e' : '#a68250';
+    path('M195 339 L200 345 L195 351 L190 345 Z', night ? gold : '#906e3c');
+    line(128, 345, 180, 345, rule, 0.7);
+    line(210, 345, 262, 345, rule, 0.7);
     let items = [];
     for (let i = floor(f) - 6; i <= floor(f) + 6; i++) {
       const a = (i - f) * 0.44,
@@ -121,7 +123,9 @@ export function createPainter(c: CanvasRenderingContext2D) {
         y + 17,
         r * 1.4,
         r * 1.39,
-        rad(x + 7, y + 17, r * 1.4, '#3118077d', '#4328143a', '#43281400'),
+        night
+          ? rad(x + 7, y + 17, r * 1.4, '#000e', '#0007', '#0000')
+          : rad(x + 7, y + 17, r * 1.4, '#3118077d', '#4328143a', '#43281400'),
       );
     }
     for (let i = 1; i < items.length; i++)
@@ -129,6 +133,7 @@ export function createPainter(c: CanvasRenderingContext2D) {
     for (let { x, y, r, i, a } of items.sort((a, b) => abs(b.a) - abs(a.a))) {
       const col = (i + 1) % 5 === 0 ? 0 : i % 4 === 0 ? 2 : 1;
       pearl(x, y, r, col, -f * (1 + T / 10) + i);
+      if (night) arc(x, y, r - 0.55, 2.9, 5.95, col === 1 ? '#a7fae3a8' : '#fff0b9aa', 1.1);
       loc(x, y, -0.22 - a * 0.6, () => {
         if (col === 0) {
           c.save();
@@ -154,7 +159,7 @@ export function createPainter(c: CanvasRenderingContext2D) {
       });
     }
     for (let i = 0; i < 2; i++)
-      loc(195, 530 + d, pi * i, () => arc(0, 0, 62, -pi * 0.64, -pi * 0.36, '#996c36', 1.6));
+      loc(195, 530 + d, pi * i, () => arc(0, 0, 62, -pi * 0.64, -pi * 0.36, gold, 1.6));
   }
 
   let water: ReturnType<typeof createWater> | undefined;
@@ -209,10 +214,10 @@ export function createPainter(c: CanvasRenderingContext2D) {
     if (look === 'ink' || look === 'astrolabe') return artwork(look, count, pulses);
     const sx = width / 390,
       sy = height / 844;
-    const scale = look === 'jade' ? min(sx, sy * 1.36) : min(sx, sy * 1.15);
+    const scale = isJadeLook(look) ? min(sx, sy * 1.36) : min(sx, sy * 1.15);
     c.setTransform(scale, 0, 0, scale, width / 2 - scale * 195, (sy - scale) * 534);
     c.lineCap = c.lineJoin = 'round';
-    if (look === 'jade') jade(count, pulses);
+    if (isJadeLook(look)) jade(count, pulses, look === 'jade-night');
     else if (look === 'water') {
       water ??= createWater();
       water(c, pulses);

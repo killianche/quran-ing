@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Sheet } from '../components/LectureSheet';
 import { lectureGuide } from '../content/lectureGuide';
 import { hideLecture, homeVisit, interests } from '../lib/lectureInterests';
-import { recommend, subject } from '../lib/lectureRecommendations';
+import { recommend, recommendationTopics } from '../lib/lectureRecommendations';
 import { offline } from '../lib/podcastFiles';
 import type { library } from '../lib/podcastLibrary';
 import { keyFor } from '../lib/podcastModel';
@@ -51,8 +51,7 @@ export function LectureHome({ active, rows, currentId, finished, renderRow, cata
   const next = !topic && finished && currentId && rows.find(({ l }) =>
     lectureGuide[l.id]?.after === currentId && !excluded.includes(l.id) && !completed.includes(l.id));
   if (next) excluded.push(next.l.id);
-  const topics = new Set(rows.map(r => subject(r.l)));
-  const filters = [...new Set(['Намаз', 'Коран', 'История', ...topics])].filter(t => topics.has(t));
+  const filters = recommendationTopics(rows);
   const options = {
     now: Date.now(), history, excluded, completed, skip, topic,
     discover: days > 0 && days % 3 === 0,

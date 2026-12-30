@@ -1,7 +1,7 @@
 import { waterLifetime } from '../lib/tasbihWater';
 import { useLayoutEffect, useRef } from 'react';
 import { createNaturePainter, natureLifetime } from '../lib/tasbihNature';
-import { isNatureLook, isJewelLook, type Look } from '../lib/tasbih';
+import { isJadeLook, isNatureLook, isJewelLook, type Look } from '../lib/tasbih';
 import { createPainter } from '../lib/tasbihPaint';
 import { createJewelPainter, jewelLifetime } from '../lib/tasbihJewels';
 
@@ -9,6 +9,7 @@ const lifetime = {
   ...natureLifetime,
   ...jewelLifetime,
   jade: 1.5,
+  'jade-night': 1.5,
   water: waterLifetime,
   lanterns: 4.25,
   astrolabe: 0.65,
@@ -29,7 +30,7 @@ export function TasbihScene({ count, look, undo, point }: Props) {
     const nature = isNatureLook(look) ? createNaturePainter(context, look) : null;
     const duration = lifetime[look];
     const recent = new Map<number, Point>();
-    const mechanical = jewel !== null || look === 'jade' || look === 'astrolabe';
+    const mechanical = jewel !== null || isJadeLook(look) || look === 'astrolabe';
     const draw = jewel || nature ? null : createPainter(context);
     let position = count;
     let from = count;

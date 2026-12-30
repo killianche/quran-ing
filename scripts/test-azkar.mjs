@@ -28,8 +28,8 @@ db.set(storageKey, JSON.stringify({count:22, vibration:false, goal:99}));
 assert.deepEqual(loadTasbih(), {count:22, vibration:false, look:'jade'});
 db.set(storageKey, JSON.stringify({count:36, vibration:false, look:'girih'}));
 assert.deepEqual(loadTasbih(), {count:36, vibration:false, look:'jade'});
-assert.deepEqual(looks, ['jade', 'water', 'lanterns', 'astrolabe', 'ink', 'chronometer', 'steel', 'pearl', 'eclipse', 'polar', 'forge', 'jellyfish']);
-assert.equal(new Set(looks.map(look => lookLabels[look])).size, 12);
+assert.deepEqual(looks, ['jade', 'jade-night', 'water', 'lanterns', 'astrolabe', 'ink', 'chronometer', 'steel', 'pearl', 'eclipse', 'polar', 'forge', 'jellyfish']);
+assert.equal(new Set(looks.map(look => lookLabels[look])).size, 13);
 for (const look of looks) {
   const state = {count: 87, vibration: false, look};
   db.set(storageKey, JSON.stringify(state));

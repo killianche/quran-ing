@@ -37,7 +37,7 @@ name: iOS release
 
 on:
   push:
-    branches: ['release/menu-45-24']
+    branches: ['release/azkar-46-25']
   workflow_dispatch:
     inputs:
       upload:
@@ -57,7 +57,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name == 'push' && github.event.created && github.ref == 'refs/heads/release/menu-45-24'
+    if: github.event_name == 'push' && github.event.created && github.ref == 'refs/heads/release/azkar-46-25'
     permissions:
       contents: read
     runs-on: macos-15-intel
@@ -170,7 +170,7 @@ jobs:
       # Раньше шага здесь не было потому, что проверке нужен ключ Apple, а он
       # готовится ниже; теперь она стоит сразу после подготовки ключа.
       - name: Поезд версии свободен
-        if: ${{ inputs.upload || (github.event_name == 'push' && github.event.created && github.ref == 'refs/heads/release/menu-45-24') }}
+        if: ${{ inputs.upload || (github.event_name == 'push' && github.event.created && github.ref == 'refs/heads/release/azkar-46-25') }}
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -255,7 +255,7 @@ jobs:
           set -euo pipefail
           app="$RUNNER_TEMP/QuranIng.xcarchive/Products/Applications/App.app"
           test "$(plutil -extract CFBundleIdentifier raw -o - "$app/Info.plist")" = ing.quran.app
-          test "$(plutil -extract CFBundleVersion raw -o - "$app/Info.plist")" = 45
+          test "$(plutil -extract CFBundleVersion raw -o - "$app/Info.plist")" = 46
           test "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Info.plist")" = 1.4
           echo "66bb1b70f6d717f0a3feaddff458705c43b75e7820abf07a42847868cb1d0405  $app/public/recitations/isa-37.m4a" | shasum -a 256 -c -
           codesign --verify --deep --strict "$app"
@@ -264,7 +264,7 @@ jobs:
       # шаг и собирает .ipa, и отправляет его в App Store Connect. Отдельный
       # вызов altool не нужен — тем лучше, он у Apple объявлен устаревшим.
       - name: Экспорт и выгрузка
-        if: ${{ inputs.upload || (github.event_name == 'push' && github.event.created && github.ref == 'refs/heads/release/menu-45-24') }}
+        if: ${{ inputs.upload || (github.event_name == 'push' && github.event.created && github.ref == 'refs/heads/release/azkar-46-25') }}
         run: |
           set -euo pipefail
           xcodebuild -exportArchive \

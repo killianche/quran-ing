@@ -22,6 +22,11 @@ try {
     await page.waitForSelector('#launch', {state:'detached'});
     await buttons.first().waitFor();
   };
+  async function restart() {
+    // A reload during a lazy import can surface an aborted request as a WebKit page error.
+    await page.waitForLoadState('networkidle');
+    await page.reload();
+  }
   async function verify(mask) {
     await buttons.first().waitFor();
     const expected = labels.filter((_, i) => !optional.includes(i) || (mask & (1 << optional.indexOf(i))));
@@ -71,7 +76,7 @@ try {
     await click('Назад');
     await verify(mask);
     if ([0, 15].includes(mask)) {
-      await page.reload();
+      await restart();
       await loaded();
       await verify(mask);
       if (!mask) {
@@ -89,7 +94,7 @@ try {
   await verify(7);
   for (const value of ['["quran","player"]', '{bad']) {
     await page.evaluate(v => localStorage.setItem('profile.hiddenTabs', v), value);
-    await page.reload();
+    await restart();
     await loaded();
     await verify(7);
   }

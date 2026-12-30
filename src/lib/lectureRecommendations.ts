@@ -21,6 +21,11 @@ export function interestScore(entry: Interest, now: number) {
 export function subject(l: Lesson) {
   return lectureGuide[l.id]?.topic || quickTopics(l.topic) || l.tags?.[0] || 'Другое';
 }
+export function recommendationTopics(rows: readonly Row[]) {
+  const topics = new Set(rows.map(r => subject(r.l)));
+  return [...new Set(['Намаз', 'Коран', 'История', ...topics])].filter(t => topics.has(t));
+}
+
 type Options = {
   now: number; history: Record<string, Interest>; excluded: string[];
   completed?: string[]; topic?: string; discover?: boolean; skip?: string[];

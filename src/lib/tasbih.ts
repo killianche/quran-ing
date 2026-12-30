@@ -3,11 +3,12 @@ export type JewelLook = typeof jewelLooks[number];
 export const natureLooks = ['polar', 'forge', 'jellyfish'] as const;
 export type NatureLook = typeof natureLooks[number];
 export const isNatureLook = (look: Look): look is NatureLook => natureLooks.some(id => id === look);
-export const looks = ['jade', 'water', 'lanterns', 'astrolabe', 'ink', ...jewelLooks, ...natureLooks] as const;
+export const looks = ['jade', 'jade-night', 'water', 'lanterns', 'astrolabe', 'ink', ...jewelLooks, ...natureLooks] as const;
 export type Look = typeof looks[number];
+export const isJadeLook = (look: Look) => look === 'jade' || look === 'jade-night';
 export const isJewelLook = (look: Look): look is JewelLook => jewelLooks.some(id => id === look);
 export const lookLabels: Record<Look, string> = {
-  jade: 'Нефрит', water: 'Вода', lanterns: 'Фонарики', astrolabe: 'Астролябия', ink: 'Тушь',
+  jade: 'Нефрит', 'jade-night': 'Тёмный нефрит', water: 'Вода', lanterns: 'Фонарики', astrolabe: 'Астролябия', ink: 'Тушь',
   chronometer: 'Хронометр', steel: 'Синяя сталь', pearl: 'Жемчуг', eclipse: 'Затмение',
   polar: 'Звёздный перевал', forge: 'Огненный удар', jellyfish: 'Лунная медуза',
 };

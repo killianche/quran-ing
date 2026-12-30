@@ -18,6 +18,7 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { register } from 'node:module';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -220,10 +221,25 @@ const TABS_CALL = 'setTabs:"quran=book.fill,azkar=moon.fill,player=play.circle.f
     const match = css.match(new RegExp(`${selector}\\s*\\{\\s*--brand:\\s*(#[0-9a-fA-F]{6})`));
     return match?.[1]?.toLowerCase();
   };
-  const { ALL_THEMES, THEME_LABELS, themeMode } = await import('../src/hooks/useTheme.ts');
+  const { ALL_THEMES, THEME_LABELS, FIRST_RUN_DEFAULT, themeMode } = await import('../src/hooks/useTheme.ts');
   const html = readFileSync(resolve(ROOT, 'index.html'), 'utf8');
   const firstPaint = html.match(/var VALID = \[(.*?)\]/)?.[1].match(/[a-z0-9]+/g);
   same('Одинаковые темы до и после загрузки', firstPaint?.sort(), [...ALL_THEMES].sort());
+  same('Тема первого запуска в React', FIRST_RUN_DEFAULT, 'titan');
+  const startup = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .find(([, code]) => code.includes("getItem('theme')"))?.[1];
+  function initialTheme(value) {
+    let theme;
+    runInNewContext(startup, {
+      localStorage: { getItem: () => value },
+      document: { documentElement: { setAttribute(key, v) { if (key === 'data-theme') theme = v; } } },
+    });
+    return theme;
+  }
+  same('Титан до загрузки React', initialTheme(null), 'titan');
+  same('Неизвестное оформление', initialTheme('unknown'), FIRST_RUN_DEFAULT);
+  same('Сохранённые темы на первом кадре', ALL_THEMES.map(initialTheme), ALL_THEMES);
+  same('Старая светлая тема', initialTheme('light-ivory'), 'light');
   for (const id of ['pixels', 'tokyo', 'neon', 'titan', 'grove']) {
     check(id + ' в настройках', ALL_THEMES.includes(id) && THEME_LABELS[id]);
     same('Режим ' + id, themeMode(id), 'dark');

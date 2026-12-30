@@ -2,7 +2,7 @@ import { useListens } from '../lib/lectureListens';
 import { periods, listenCount, rankLessons, type Period } from '../lib/listenModel';
 import { Button, Sheet } from '../components/LectureSheet';
 import { LectureHome } from './LectureHome';
-import { newestFirst } from '../lib/lectureRecommendations';
+import { newestFirst, recommendationTopics, subject } from '../lib/lectureRecommendations';
 import { PlayerPanel, SettingsSheet } from '../components/ReadingSettings';
 import { useState, useRef, useEffect, useId, useMemo, type ReactNode } from 'react';
 import { SectionTabs, useSectionSwipe } from '../components/SectionTabs';
@@ -52,6 +52,7 @@ import {
 import {
   Check,
   ChevronLeft,
+  ChevronRight,
   SeekBack10,
   SeekForward10,
   Close,
@@ -364,11 +365,27 @@ function directories(recordings: Recordings, buttons: SearchButton[]) {
     ...authorChips.map((label) => ({ label, field: 'author' as const })),
   ];
 
+  // Explicit catalog labels take precedence over automatic subjects, including renamed tags.
+  const tags = chips.filter(c => c.field === 'tag');
+  const used = new Set(buttons.map(b => foldSearch(b.query)));
+  const labels = new Set<string>();
+  const topicTags = [
+    ...tags,
+    ...recommendationTopics(recordings)
+      .filter(label => !used.has(foldSearch(label)))
+      .map(label => ({ label, field: 'subject' as const })),
+  ].filter(({ label }) => {
+    const key = foldSearch(label);
+    if (!key || labels.has(key)) return false;
+    labels.add(key);
+    return true;
+  });
+
   // Keep each author's colour when filtering the catalogue.
   const authorTones = new Map(
     podcastDirectory(recordings, 'author').map(({ title }, i) => [quickAuthor(title), i % 6]),
   );
-  return { authors, topics, chips, authorTones };
+  return { authors, topics, chips, topicTags, authorTones };
 }
 
 function AuthorSeal({ title }: { title: string }) {
@@ -397,7 +414,7 @@ function totalDuration(items: Lesson[]) {
 export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInlinePlayer: (visible: boolean) => void; openPlayer: () => void; frame: TabFrame | null; active: boolean }) {
   const { podcasts, recordings, searchButtons } = useLibrary();
   const { counts, unavailable } = useListens();
-  const { authors, topics, chips, authorTones } = useMemo(() => directories(recordings, searchButtons), [recordings, searchButtons]);
+  const { authors, topics, chips, topicTags, authorTones } = useMemo(() => directories(recordings, searchButtons), [recordings, searchButtons]);
   const [selectedId, select] = useState<string>();
   const selected = podcasts.find(p => p.id === selectedId);
   const [section, setSection] = useState<Section>('home');
@@ -409,8 +426,9 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
   const tabsId = useId();
   const panel = useRef<HTMLDivElement>(null);
   const [query, search] = useState('');
-  const [choice, setQuick] = useState<(typeof chips)[number]>();
-  const quick = chips.find(c => c.field === choice?.field &&
+  const options = section === 'home' ? topicTags : chips;
+  const [choice, setQuick] = useState<(typeof options)[number]>();
+  const quick = options.find(c => c.field === choice?.field &&
     (c.field === 'tag' ? choice.field === 'tag' && c.query === choice.query : c.label === choice.label));
   const [showSearch, setShowSearch] = useState(false);
   const [filters, setFilters] = useState(false);
@@ -432,7 +450,9 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
   }
   useJournalRevision();
   const currentId = useCurrentLessonId();
-  const home = section === 'home' && !showSearch && !selected;
+  const homeTag = section === 'home' && (quick?.field === 'tag' || quick?.field === 'subject')
+    ? quick : undefined;
+  const home = section === 'home' && !showSearch && !selected && !homeTag;
   const current = home && currentId ? recordings.find(({ l }) => l.id === currentId) : undefined;
   const finished = useLessonFinished();
   const pinned = finished ? undefined : current;
@@ -450,7 +470,9 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
   const visibleChips = activeAuthor ? [activeAuthor, ...chips.filter((c) => c !== activeAuthor)] : chips;
   const matches = recordings.filter(
     ({ l, text }) =>
-      (!quick || quick.field === 'tag' || (quick.field === 'topic' ? quickTopics(l.topic) : quickAuthor(l.author)) === quick.label) &&
+      (quick?.field !== 'subject' || subject(l) === quick.label) &&
+      (quick?.field !== 'topic' || quickTopics(l.topic) === quick.label) &&
+      (quick?.field !== 'author' || quickAuthor(l.author) === quick.label) &&
       (!topic || l.topic === topic) &&
       (!author || l.author === author) &&
       (!length || durationGroup(l.seconds) === length) &&
@@ -486,11 +508,20 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
     setLength('');
     setFiles(false);
   };
-  function explore(next: 'author' | 'topic', title: string) {
+  function clearSearch() {
     search('');
     setShowSearch(false);
     setFilters(false);
     resetFilters();
+  }
+  function openTag(tag: (typeof topicTags)[number]) {
+    clearSearch();
+    switchSection('home');
+    setQuick(tag);
+    requestAnimationFrame(() => panel.current?.querySelector<HTMLButtonElement>('.pod-tag-path [aria-pressed]')?.focus({ preventScroll: true }));
+  }
+  function explore(next: 'author' | 'topic', title: string) {
+    clearSearch();
     if (next === 'author') {
       const label = quickAuthor(title);
       setSection('new');
@@ -527,6 +558,33 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
       ]} />
       <SectionTabs {...tabs} label="Разделы лекций" panelId={tabsId} />
       <div key={section} ref={panel} role="tabpanel" id={tabsId} aria-labelledby={tabsId + '-' + section} tabIndex={-1}>
+        {browsing && section === 'topic' && topicTags.length > 0 && (
+          <div className="pod-chips pod-topic-tags" role="group" aria-label="Теги лекций">
+            {topicTags.map(tag => (
+              <button key={tag.label} type="button" onClick={() => openTag(tag)}>{tag.label}</button>
+            ))}
+          </div>
+        )}
+        {homeTag && (
+          <div className="pod-chips pod-tag-path" role="group" aria-label="Выбранный тег">
+            <button type="button" onClick={() => {
+              clearSearch();
+              switchSection('topic');
+              requestAnimationFrame(() => {
+                const tags = panel.current?.querySelectorAll<HTMLButtonElement>('.pod-topic-tags button');
+                tags?.[topicTags.indexOf(homeTag)]?.focus();
+              });
+            }}>Темы</button>
+            <ChevronRight size={15} />
+            <button type="button" aria-pressed="true" aria-label={'Снять фильтр «' + homeTag.label + '»'}
+              onClick={() => {
+                setQuick(undefined);
+                requestAnimationFrame(() => panel.current?.focus({ preventScroll: true }));
+              }}>
+              {homeTag.label}<Close size={15} />
+            </button>
+          </div>
+        )}
         {section === 'new' && (
           <div className="pod-chips" role="group" aria-label="Быстрые фильтры">
             {!activeAuthor && <button aria-pressed={!quick && !searching}

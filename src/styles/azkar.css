@@ -78,8 +78,8 @@
 .az-menu button strong { font-size: clamp(18px,5.6vw,24px); letter-spacing: -.03em; font-weight: 620 }
 .az-menu .az-value { margin-left: auto; font-size: clamp(14px,4vw,18px); font-variant-numeric: tabular-nums; color: var(--body); overflow-wrap: anywhere }
 .az-icon { width: clamp(30px,9vw,38px); flex: none; margin-right: 4px; color: var(--az-accent) }
-.az-sun { color: var(--az-morning) }
-.az-moon { color: var(--az-evening) }
+.az-icon[data-kind="sun"] { color: var(--az-morning) }
+.az-icon[data-kind="moon"] { color: var(--az-evening) }
 [data-theme=pixels] .az-menu button > svg:last-child { stroke-width: 4; shape-rendering: crispEdges }
 .az-corrections { display: flex; align-items: center; justify-content: space-between }
 .az-digits { line-height: 1; font-weight: 500; font-variant-numeric: tabular-nums }
@@ -93,6 +93,17 @@
   --scene-button: #ffffff58;
   position: relative; isolation: isolate; height: 100svh; height: 100dvh;
   overflow: hidden; background: #efe7d6; color: var(--scene-ink);
+}
+.tasbih[data-look=jade-night] {
+  --scene-ink: #faebd0;
+  --scene-button: #a1dcc60e;
+  background: #061311;
+}
+[data-look=jade-night] .tasbih-art {
+  background-image:
+    radial-gradient(ellipse at 41% 32%, #204f45 0%, #102f2a 43%, #071b19 75%, #04100f),
+    url('../assets/tasbih-jade.webp');
+  background-blend-mode: multiply;
 }
 .tasbih[data-look=water] { --scene-ink: #f2ffff; --scene-button: #072c4638; background: #072443 }
 .tasbih[data-look=lanterns] { --scene-ink: #fff0cc; --scene-button: #2c213a38; background: #221930 }
@@ -137,18 +148,12 @@
   background: rgb(var(--ink-rgb)/.065); font-size: 15px; font-weight: 500; border-radius: 30px; height: 52px;
 }
 .az-corrections button:disabled { opacity: .52; cursor: default }
-.tasbih dialog { padding: 24px; width: min(86vw,360px); border: none; border-radius: 26px; color: var(--ink); background: var(--surface) }
-.tasbih dialog::backdrop { background: #0008 }
-.tasbih dialog form { display: flex; gap: 10px; margin-top: 22px }
-.tasbih dialog form button:last-child { color: var(--on-brand); background: var(--brand) }
-.tasbih dialog h2 { font-size: 22px; margin: 0 0 10px }
 @media (prefers-reduced-motion:no-preference) {
   .az-time,.az-counter,.tasbih button { transition: transform .14s ease-out, background-color .18s, color .18s }
   .az-time:active,.az-counter:active,.tasbih button:active:not(:disabled,.tasbih-pad) { transform: scale(.975) }
   .tasbih-art { animation: az-scene .24s ease-out }
   .tasbih .az-digits { animation: az-digit .16s ease-out }
   .tasbih .az-digits[data-undo=true] { animation: az-undo .22s ease-out }
-  .tasbih dialog[open] { animation: az-digit .18s ease-out }
 }
 @keyframes az-digit { from { transform: scale(.96); opacity: .68 } }
 @keyframes az-scene { from { opacity: .2 } }
@@ -194,7 +199,7 @@
   width: min(100%, 510px); max-width: 100%; max-height: 90vh; max-height: 90dvh;
   padding: 0; border-radius: 30px 30px 0 0;
   background: var(--surface); color: var(--ink);
-  border-top: 1px solid rgb(var(--ink-rgb)/.12);
+  border: none; border-top: 1px solid rgb(var(--ink-rgb)/.12);
   overflow: hidden; box-shadow: 0 -12px 44px #0003;
 }
 .tasbih dialog.tasbih-picker[open] { display: flex; flex-direction: column }
