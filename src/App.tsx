@@ -3,7 +3,7 @@ import { PlayerMode } from './components/PlayerMode';
 import { useCatalogSync } from './lib/podcastLibrary';
 import { showPlayer, usePodcastPage, usePodcastActive } from './lib/podcastPlayer';
 import {
-  useState, useEffect, useLayoutEffect, useRef, lazy, Suspense,
+  useState, useEffect, useMemo, useSyncExternalStore, useLayoutEffect, useRef, lazy, Suspense,
   type ReactNode,
 } from 'react';
 import { Capacitor } from '@capacitor/core';
@@ -20,13 +20,14 @@ import {
   type IosBackPreview,
 } from './components/IosEdgeBackGesture';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { TabBar, TAB_ORDER, type TabId } from './components/TabBar';
+import { TabBar, visibleTabOrder, type TabId } from './components/TabBar';
 import { TabPager, scrollTabToTop } from './components/TabPager';
 import { applyHighlightVars } from './lib/audioPrefs';
 import { applyPaletteToDocument } from './lib/tajweedPalette';
 import { syncStatusBarToTheme } from './lib/nativeStatusBar';
 import { runLaunchReveal } from './lib/launchReveal';
-import { initNativeTabBar } from './lib/nativeTabBar';
+import { onProfileChange, readTabPreference } from './lib/profile';
+import { syncNativeTabs } from './lib/nativeTabBar';
 import { runNavTransition } from './lib/navTransition';
 import { wireAndroidBackButton } from './lib/androidBack';
 import { warmQuranSources } from './content/quran-sources-lazy';
@@ -123,6 +124,8 @@ export default function App() {
     scrollTabToTop('player');
   }
   const { theme, setTheme } = useTheme();
+  const tabPreference = useSyncExternalStore(onProfileChange, readTabPreference);
+  const tabOrder = useMemo(() => visibleTabOrder(tabPreference), [tabPreference]);
   /**
    * Стек экранов — источник истины. History API от него производен.
    *
@@ -391,7 +394,7 @@ export default function App() {
 
   // Системная панель вкладок iOS 26 (lib/nativeTabBar.ts): выяснить режим и
   // подготовить вкладки, пока экран закрыт заставкой.
-  useEffect(() => { void initNativeTabBar(); }, []);
+  useEffect(() => { void syncNativeTabs(tabOrder); }, [tabOrder]);
 
   // Прогрев чтения (2026-10-04, плавность открытия суры). Замер: первое
   // открытие Аль-Бакары — 835 мс до первого аята, повторное — 203: разница
@@ -538,6 +541,7 @@ export default function App() {
         <Suspense fallback={<ScreenFallback />}>
         <ErrorBoundary name="AccountScreen" onReset={goBack}>
           <AccountScreen
+            tabOrder={tabOrder}
             theme={theme}
             setTheme={setTheme}
             onBack={goBack}
@@ -642,7 +646,7 @@ export default function App() {
   //
   // Постоянный ключ Shell сохраняет страницы при переключении кнопками.
   const baseTabEntry = [...stack].reverse().find(s => s.name === 'tabs');
-  const tab: TabId = baseTabEntry && baseTabEntry.name === 'tabs' ? baseTabEntry.tab : 'quran';
+  const tab: TabId = baseTabEntry?.name === 'tabs' && tabOrder.includes(baseTabEntry.tab) ? baseTabEntry.tab : 'quran';
   const hideMiniPlayer = tab === 'player' || (tab === 'podcasts' && podcastActive && inlinePlayerVisible);
   const parked = overlay != null;
   const selectTab = (next: TabId) => {
@@ -677,7 +681,7 @@ export default function App() {
       {/* TabBar снаружи пейджера: иначе панель вкладок пропадала бы на
           время подгрузки чанка экрана. */}
       <TabPager
-        order={TAB_ORDER}
+        order={tabOrder}
         active={tab}
         enabled={!parked}
         fallback={<ScreenFallback />}
@@ -749,6 +753,7 @@ export default function App() {
           парковке она прячет (`parked`), и под жестом той нет — она над
           веб-вью; появляется после возврата. */}
       <TabBar
+        order={tabOrder}
         active={tab}
         theme={theme}
         onSelect={selectTab}

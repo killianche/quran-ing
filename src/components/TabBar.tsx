@@ -52,7 +52,7 @@ import {
  * раздела «Дуа» нет вовсе. (У an-Nur намаз возвращали вниз 08.09.2026 —
  * это история другого приложения, не повод возвращать вкладку здесь.)
  *
- * Плеер в центре, лекции слева, афиша справа. При запуске открыт Коран.
+ * При запуске открыт Коран. Коран и Плеер доступны при любой настройке.
  */
 export type TabId = 'player' | 'quran' | 'podcasts' | 'questions' | 'afisha' | 'azkar';
 
@@ -80,8 +80,19 @@ const TABS: { id: TabId; label: string; icon: (selected: boolean) => ReactNode }
   { id: 'afisha', label: 'Афиша', icon: () => <TabCalendar size={TAB_ICON} /> },
 ];
 
-/** Порядок вкладок слева направо. */
-export const TAB_ORDER: readonly TabId[] = TABS.map(tab => tab.id);
+export const OPTIONAL_TABS = TABS.filter(tab => tab.id !== 'quran' && tab.id !== 'player');
+
+export function visibleTabOrder(preference: string | null): TabId[] {
+  let hidden: unknown;
+  try {
+    hidden = preference && JSON.parse(preference);
+  } catch {
+    hidden = null;
+  }
+  const ids = Array.isArray(hidden) && hidden.every(id => OPTIONAL_TABS.some(tab => tab.id === id))
+    ? hidden : ['afisha'];
+  return TABS.filter(tab => !ids.includes(tab.id)).map(tab => tab.id);
+}
 
 /**
  * Высота содержимого веб-панели — без безопасной зоны внизу.
@@ -155,7 +166,8 @@ export function accessoryBottom(placement: AccessoryPlacement, gap: number): str
 /** Максимальная пауза между двумя тапами по активной вкладке. */
 const DOUBLE_TAP_MS = 420;
 
-export function TabBar({ active, onSelect, theme, parked = false }: {
+export function TabBar({ order, active, onSelect, theme, parked = false }: {
+  order: readonly TabId[];
   /** Принятая вкладка (App). */
   active: TabId;
   onSelect: (id: TabId) => void;
@@ -236,10 +248,10 @@ export function TabBar({ active, onSelect, theme, parked = false }: {
           width: '100%',
           height: '100%',
           display: 'grid',
-          gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))`,
+          gridTemplateColumns: `repeat(${order.length}, minmax(0, 1fr))`,
         }}
       >
-        {TABS.map(tab => {
+        {TABS.filter(tab => order.includes(tab.id)).map(tab => {
           const selected = tab.id === active;
 
           return (

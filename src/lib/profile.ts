@@ -25,10 +25,21 @@
  */
 
 const NAME_KEY = 'profile.name';
+const HIDDEN_TABS_KEY = 'profile.hiddenTabs';
 export const PROFILE_EVENT = 'profile-changed';
 
 /** Длиннее не нужно: имя показывается одной строкой. */
 export const MAX_NAME_LENGTH = 40;
+
+// Строка — стабильный снимок для useSyncExternalStore при изменении имени.
+export function readTabPreference(): string | null {
+  return localStorage.getItem(HIDDEN_TABS_KEY);
+}
+
+export function saveHiddenTabs(ids: readonly string[]) {
+  localStorage.setItem(HIDDEN_TABS_KEY, JSON.stringify(ids));
+  window.dispatchEvent(new Event(PROFILE_EVENT));
+}
 
 export function readUserName(): string {
   if (typeof window === 'undefined') return '';
@@ -58,7 +69,7 @@ export function onProfileChange(fn: () => void): () => void {
  */
 export const LOCAL_DATA_KEYS: readonly string[] = [
   // Кто я
-  'profile.name',
+  NAME_KEY, HIDDEN_TABS_KEY,
   // Что читал
   'recentReads', 'ayahBookmarks', 'bookmarks',
   // `mushaf.page` / `mushaf.font` — наследие: полноэкранного мусхафа в

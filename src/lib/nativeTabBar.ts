@@ -153,13 +153,33 @@ export function setNativeTabSelectHandler(fn: ((id: TabId) => void) | null): voi
 }
 
 let started = false;
+let visibleIds: readonly TabId[] = [];
+
+async function applyTabs() {
+  const tabs = NATIVE_TABS.filter(tab => visibleIds.includes(tab.id));
+  // Без selectedTabId плагин сохраняет активный раздел или выбирает первый.
+  await NativeBar.setTabs({ tabs });
+}
+
+export async function syncNativeTabs(order: readonly TabId[]): Promise<void> {
+  if (mode === 'web') return;
+  visibleIds = order;
+  if (!started) return initNativeTabBar();
+  if (mode === 'native') {
+    try {
+      await applyTabs();
+    } catch {
+      setMode('web');
+    }
+  }
+}
 
 /**
  * Выяснить режим и подготовить системную панель. Вызывается один раз при
  * старте; любой сбой (нет плагина, неизвестный символ, старая iOS) — это
  * веб-панель, а не пустой низ экрана.
  */
-export async function initNativeTabBar(): Promise<void> {
+async function initNativeTabBar(): Promise<void> {
   if (started || mode !== 'pending') return;
   started = true;
   try {
@@ -170,11 +190,14 @@ export async function initNativeTabBar(): Promise<void> {
       setMode('web');
       return;
     }
-    await NativeBar.setTabs({ tabs: NATIVE_TABS, selectedTabId: 'quran' });
+    const initial = visibleIds;
+    await applyTabs();
     await NativeBar.addListener('tabSelected', event => {
-      onSelect?.(event.id as TabId);
+      const id = event.id as TabId;
+      if (visibleIds.includes(id)) onSelect?.(id);
     });
     setMode('native');
+    if (initial !== visibleIds) await applyTabs();
     schedulePump();
   } catch {
     setMode('web');

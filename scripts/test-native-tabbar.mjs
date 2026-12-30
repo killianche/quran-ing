@@ -61,13 +61,14 @@ async function fresh(setup) {
   return import(`${MODULE}?case=${instance}`);
 }
 
+const ids = ['quran', 'azkar', 'player', 'podcasts', 'questions', 'afisha'];
 const TABS_CALL = 'setTabs:"quran=book.fill,azkar=moon.fill,player=play.circle.fill,podcasts=mic.fill,questions=bubble.left.and.bubble.right.fill,afisha=calendar"';
 
 // 1. iOS 26: системная панель, показ только после заставки.
 {
   const m = await fresh();
   same('iOS: до выяснения режим pending', m.getTabBarMode(), 'pending');
-  await m.initNativeTabBar();
+  await m.syncNativeTabs(ids);
   same('iOS 26: режим native', m.getTabBarMode(), 'native');
   same('iOS 26: геометрия — 0 сверх безопасной зоны', cssVars['--tabbar-space'], '0px');
   same('iOS 26: верх панели = безопасная зона', cssVars['--tabbar-top'],
@@ -141,10 +142,32 @@ const TABS_CALL = 'setTabs:"quran=book.fill,azkar=moon.fill,player=play.circle.f
   same('выбор вкладки уходит в плагин', __nativeMock.calls.at(-1), 'select:"azkar"');
 }
 
+// Меню аккаунта. Проверяем и запоздалые нажатия на уже скрытые разделы.
+{
+  const m = await fresh({});
+  const defaultIds = ids.slice(0, -1);
+  await m.syncNativeTabs(defaultIds);
+  same('без Афиши при запуске', __nativeMock.calls[0], TABS_CALL.replace(',afisha=calendar', ''));
+  const taps = [];
+  m.setNativeTabSelectHandler(id => taps.push(id));
+  __nativeMock.emit({ id: 'afisha' });
+  await m.syncNativeTabs(['quran', 'player']);
+  same('оставили Коран и Плеер', __nativeMock.calls.at(-1), 'setTabs:"quran=book.fill,player=play.circle.fill"');
+  __nativeMock.emit({ id: 'questions' });
+  __nativeMock.emit({ id: 'player' });
+  await m.syncNativeTabs(ids);
+  same('все разделы можно вернуть', __nativeMock.calls.at(-1), TABS_CALL);
+  __nativeMock.emit({ id: 'afisha' });
+  same('доступны только видимые кнопки', taps, ['player', 'afisha']);
+  __nativeMock.failOn = ['setTabs'];
+  await m.syncNativeTabs(defaultIds);
+  same('при сбое обновления остаётся веб-панель', m.getTabBarMode(), 'web');
+}
+
 // 2. iOS 18: веб-капсула, плагин не трогается.
 {
   const m = await fresh({ osVersion: '18.6' });
-  await m.initNativeTabBar();
+  await m.syncNativeTabs(ids);
   same('iOS 18: режим web', m.getTabBarMode(), 'web');
   same('iOS 18: плагин не вызывался', __nativeMock.calls, []);
   same('iOS 18: геометрия веб-капсулы', cssVars['--tabbar-space'], '72px');
@@ -153,21 +176,21 @@ const TABS_CALL = 'setTabs:"quran=book.fill,azkar=moon.fill,player=play.circle.f
 // 3. Плагина нет в сборке — веб-капсула.
 {
   const m = await fresh({ plugins: [] });
-  await m.initNativeTabBar();
+  await m.syncNativeTabs(ids);
   same('нет плагина: режим web', m.getTabBarMode(), 'web');
 }
 
 // 4. Неизвестный символ (setTabs падает) — веб-капсула, а не пустой низ.
 {
   const m = await fresh({ failOn: ['setTabs'] });
-  await m.initNativeTabBar();
+  await m.syncNativeTabs(ids);
   same('сбой setTabs: режим web', m.getTabBarMode(), 'web');
 }
 
 // 5. Сбой показа — откат в веб-режим с геометрией капсулы.
 {
   const m = await fresh({ failOn: ['show'] });
-  await m.initNativeTabBar();
+  await m.syncNativeTabs(ids);
   const seen = [];
   m.subscribeTabBarMode(() => seen.push(m.getTabBarMode()));
   m.markLaunchFaded();
@@ -183,7 +206,7 @@ const TABS_CALL = 'setTabs:"quran=book.fill,azkar=moon.fill,player=play.circle.f
 {
   const m = await fresh({ platform: 'android' });
   same('Android: режим web без init', m.getTabBarMode(), 'web');
-  await m.initNativeTabBar();
+  await m.syncNativeTabs(ids);
   same('Android: плагин не вызывался', __nativeMock.calls, []);
 }
 

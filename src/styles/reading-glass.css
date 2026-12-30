@@ -296,6 +296,22 @@ button.ink-toggle { padding: 0 5px; min-height: 53px; text-align: left; font-siz
   border-radius: 24px !important;
   overflow: hidden;
 }
+.ink-account .account-tab-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-snug);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--space-snug) var(--space-margin);
+  background: transparent;
+  border: 0;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--font-subhead);
+}
+.account-tab-toggle > span:first-child { display: flex; color: var(--text-secondary); }
+.account-tab-toggle .ink-switch { margin-left: auto; }
+.account-tab-toggle:active { background: rgb(var(--rg-ink) / .06); }
 .ink-portrait {
   height: clamp(100px,32vw,192px);
   background: url('../assets/ingush-evening.webp') right center / cover;

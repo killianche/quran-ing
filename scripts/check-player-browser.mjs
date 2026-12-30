@@ -44,6 +44,8 @@ try {
     time: 'isha', days, date: '', start: '2026-01-01', until: '2099-12-31',
   };
   await page.route('**/afisha/events', route => route.fulfill({ json: [meeting] }));
+  // Для этого сценария пользователь включил все разделы, в том числе Афишу.
+  await page.addInitScript(() => localStorage.setItem('profile.hiddenTabs', '[]'));
   await page.goto(process.env.BASE_URL ?? 'http://localhost:5292/', { timeout: 45000 });
   await page.waitForSelector('#launch', { state: 'detached' });
   const tab = (name) => page.locator('button.ios-tab-item[aria-label="' + name + '"]:visible').tap();

@@ -74,7 +74,7 @@ export function TabPager({
     // setTimeout, а не rAF/idle: в WKWebView нет requestIdleCallback, а rAF
     // не тикает в скрытой вкладке (CLAUDE.md, грабли № 5).
     const id = window.setTimeout(() => {
-      setMounted(prev => (prev.size === order.length ? prev : new Set(order)));
+      setMounted(prev => (prev.size === order.length && order.every(id => prev.has(id)) ? prev : new Set(order)));
     }, PREMOUNT_MS);
     return () => window.clearTimeout(id);
   }, [order]);
@@ -94,7 +94,7 @@ export function TabPager({
         : { scroller, headerHost };
       if (next[id] !== prev) changed = true;
     }
-    if (changed) setFrames(next);
+    if (changed || Object.keys(frames).length !== Object.keys(next).length) setFrames(next);
   });
 
   // При первом чтении над списком появляется «Продолжить чтение».

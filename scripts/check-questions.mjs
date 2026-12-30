@@ -42,6 +42,8 @@ try {
     }
     return route.abort();
   });
+  // Для этого сценария пользователь включил все разделы, в том числе Афишу.
+  await page.addInitScript(() => localStorage.setItem('profile.hiddenTabs', '[]'));
   await page.goto(base.href);
   await page.locator('#launch').waitFor({state:'detached'});
   const tabs=page.locator('nav[aria-label="Разделы"] button');

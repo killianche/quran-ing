@@ -38,7 +38,7 @@ import { countEnabled, setCountEnabled } from '../lib/lectureListens';
  * панель с кнопкой «назад».
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import {
   Appearance, ChevronRight, Document, ICON_SIZE, Person, Trash,
 } from '../components/icons';
@@ -48,12 +48,12 @@ import { FullQuranAudioManager } from '../components/OfflineAudioCard';
 import {
   AZKAR_ORDERS, readAzkarOrder, writeAzkarOrder, type AzkarOrder,
 } from '../lib/azkarPrefs';
-import { TAB_BAR_SPACE } from '../components/TabBar';
+import { OPTIONAL_TABS, TAB_BAR_SPACE, type TabId } from '../components/TabBar';
 import type { Theme } from '../hooks/useTheme';
 import { THEME_LABELS } from '../hooks/useTheme';
 import {
   countLocalData, MAX_NAME_LENGTH, onProfileChange,
-  readUserName, wipeLocalData, writeUserName,
+  readUserName, saveHiddenTabs, wipeLocalData, writeUserName,
 } from '../lib/profile';
 import type { DocumentId } from './DocumentScreen';
 
@@ -61,6 +61,7 @@ import type { DocumentId } from './DocumentScreen';
 declare const __APP_VERSION__: string;
 
 type Props = {
+  tabOrder: readonly TabId[];
   theme: Theme;
   setTheme: (t: Theme) => void;
   onOpenDocument: (doc: DocumentId) => void;
@@ -68,7 +69,7 @@ type Props = {
   onBack?: () => void;
 };
 
-export function AccountScreen({ theme, setTheme, onBack, onOpenDocument }: Props) {
+export function AccountScreen({ tabOrder, theme, setTheme, onBack, onOpenDocument }: Props) {
   const [counting, setCounting] = useState(countEnabled);
   const [name, setName] = useState(readUserName);
   const [themeOpen, setThemeOpen] = useState(false);
@@ -141,6 +142,30 @@ export function AccountScreen({ theme, setTheme, onBack, onOpenDocument }: Props
         <Hint>
           Шрифт и размер текста можно изменить в Коране и азкарах кнопкой «Аа».
         </Hint>
+      </Card>
+
+      <SectionTitle>Нижнее меню</SectionTitle>
+      <Card>
+        {OPTIONAL_TABS.map(({ id, label, icon }, index) => {
+          const visible = tabOrder.includes(id);
+          return (
+            <Fragment key={id}>
+              {index > 0 && <Divider />}
+              <button
+                type="button" role="switch" className="account-tab-toggle"
+                aria-checked={visible}
+                onClick={() => saveHiddenTabs(OPTIONAL_TABS
+                  .filter(tab => tab.id === id ? visible : !tabOrder.includes(tab.id))
+                  .map(tab => tab.id))}
+              >
+                <span aria-hidden="true">{icon(false)}</span>
+                {label}
+                <span className="ink-switch" aria-hidden="true" data-on={visible} />
+              </button>
+            </Fragment>
+          );
+        })}
+        <Hint>Коран и Плеер всегда остаются в меню.</Hint>
       </Card>
 
       {/* ── Порядок азкаров ──────────────────────────────────────────── */}

@@ -48,6 +48,8 @@ try {
       },
     };
   });
+  // Для этого сценария пользователь включил все разделы, в том числе Афишу.
+  await page.addInitScript(() => localStorage.setItem('profile.hiddenTabs', '[]'));
   await page.goto(base.href);
   await page.waitForSelector('#launch',{state:'detached'});
   const bar = visible => page.waitForFunction(value => window.barVisible === value, visible);
