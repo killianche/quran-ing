@@ -76,18 +76,35 @@ try {
     for (const direction of [1, -1]) {
       for (let i = 1; i < labels.length; i++) {
         const x = direction === 1 ? 300 : 90;
+        const lectures = root === '.pod-library';
+        const panel = page.locator(root + ' [role=tabpanel]');
+        const initial = await panel.boundingBox();
         await touch('touchStart', [[x, 302]]);
         for (let n = 1; n <= 6; n++) {
           await touch('touchMove', [[x - direction * n * 21, 307]]);
           await page.waitForTimeout(20);
+        }
+        if (lectures) {
+          const shifted = await panel.boundingBox();
+          assert.ok(Math.abs(shifted.x - initial.x + direction * 126) < 3, 'lecture panel should track the finger');
+          const neighbor = page.locator('.pod-page-track [inert]');
+          const beside = await neighbor.boundingBox();
+          const track = await page.locator('.pod-page-track').boundingBox();
+          assert.ok(Math.abs(beside.x - track.x - direction * track.width) < 1);
+          assert.equal(beside.width, track.width);
+          assert.ok(await neighbor.evaluate(n => n.innerText.trim().length > 0));
+          assert.equal(await tabs.nth(direction === 1 ? i - 1 : labels.length - i).getAttribute('aria-selected'), 'true');
         }
         await touch('touchEnd', []);
         const label = labels[direction === 1 ? i : labels.length - 1 - i];
         const current = page.locator(root + ' [role=tab][aria-selected=true]');
         await current.filter({ hasText: label }).waitFor();
         assert.equal(await current.textContent(), label);
-        const panel = page.locator(root + ' [role=tabpanel]');
-        assert.ok(await panel.evaluate((el, d) => el.getAnimations().some(a => {
+        if (lectures) {
+          assert.ok(Math.abs((await panel.boundingBox()).x - initial.x) < 1);
+          assert.equal(await page.locator('.pod-page-track [inert]').count(), 0);
+          assert.equal(await panel.evaluate(el => el.getAnimations().length), 0, 'no second entrance on release');
+        } else assert.ok(await panel.evaluate((el, d) => el.getAnimations().some(a => {
           const start = a.effect.getKeyframes()[0].transform;
           return start && new DOMMatrix(start).m41 * d > 10;
         }), direction), 'panel should slide in from the selected side');
@@ -99,6 +116,22 @@ try {
   };
   await tab('Лекции');
   await section('.pod-library', ['Главная', 'Тренды', 'Новинки', 'Темы', 'Авторы']);
+  // Drag the tab bar itself. A reversal or a system cancellation must preserve Home.
+  const marker = page.locator('.pod-library .section-tabs > span');
+  const bar = await page.locator('.pod-library .section-tabs').boundingBox();
+  const top = bar.y + bar.height / 2;
+  const atHome = (await marker.boundingBox()).x;
+  for (const cancel of [false, true]) {
+    await touch('touchStart', [[290, top]]);
+    await touch('touchMove', [[160, top]]);
+    await page.locator('.pod-incoming .pod-periods').waitFor();
+    assert.ok((await marker.boundingBox()).x > atHome + 10);
+    if (!cancel) await touch('touchMove', [[268, top]]);
+    await touch(cancel ? 'touchCancel' : 'touchEnd', []);
+    await page.locator('.pod-incoming').waitFor({state:'detached'});
+    assert.equal(await page.locator('.pod-library [aria-selected=true]').textContent(), 'Главная');
+    assert.ok(Math.abs((await marker.boundingBox()).x - atHome) < 1);
+  }
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.locator('.pod-library [role=tab]').first().press('ArrowRight');
   assert.equal(await page.locator('.pod-library [aria-selected=true]').textContent(), 'Тренды');

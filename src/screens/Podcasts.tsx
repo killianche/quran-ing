@@ -5,7 +5,8 @@ import { LectureHome } from './LectureHome';
 import { newestFirst, recommendationTopics, subject } from '../lib/lectureRecommendations';
 import { PlayerPanel, SettingsSheet } from '../components/ReadingSettings';
 import { useState, useRef, useEffect, useId, useMemo, type ReactNode } from 'react';
-import { SectionTabs, useSectionSwipe } from '../components/SectionTabs';
+import { SectionTabs } from '../components/SectionTabs';
+import { useLectureSwipe } from '../hooks/useLectureSwipe';
 import { LargeTitleHeader } from '../components/ScreenHeader';
 import type { TabFrame } from '../components/TabPager';
 import { library, useLibrary } from '../lib/podcastLibrary';
@@ -191,7 +192,7 @@ function SeriesCard({ course: p, show, openPlayer }: {
 }
 
 function CurrentLecture({ item, openPlayer, explore, onVisible }: {
-  onVisible: (visible: boolean) => void;
+  onVisible?: (visible: boolean) => void;
   item: RecordingItem;
   openPlayer: () => void;
   explore: (section: 'author' | 'topic', title: string) => void;
@@ -201,6 +202,7 @@ function CurrentLecture({ item, openPlayer, explore, onVisible }: {
   const { playing, loading, time, duration, course, index } = usePodcast();
   const playButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
+    if (!onVisible) return;
     // Keep one set of playback controls visible when scrolling past the pinned row.
     const observer = new IntersectionObserver(
       ([entry]) => onVisible(entry.intersectionRatio >= 0.75),
@@ -419,16 +421,15 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
   const selected = podcasts.find(p => p.id === selectedId);
   const [section, setSection] = useState<Section>('home');
   const [trendPeriod, setTrendPeriod] = useState<Period>('month');
-  const period = section === 'trends' ? trendPeriod : undefined;
-  const [openTopic, setOpenTopic] = useState<string>();
+  const [currentTopic, setOpenTopic] = useState<string>();
   const tabs = { items: sections, selected: section, change: switchSection };
-  const swipe = useSectionSwipe(tabs, active);
+  const { swipe, preview, neighbor, track } = useLectureSwipe(sections, section, switchSection, active && !selected);
   const tabsId = useId();
-  const panel = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement | null>(null);
   const [query, search] = useState('');
   const options = section === 'home' ? topicTags : chips;
   const [choice, setQuick] = useState<(typeof options)[number]>();
-  const quick = options.find(c => c.field === choice?.field &&
+  const selectedQuick = options.find(c => c.field === choice?.field &&
     (c.field === 'tag' ? choice.field === 'tag' && c.query === choice.query : c.label === choice.label));
   const [showSearch, setShowSearch] = useState(false);
   const [filters, setFilters] = useState(false);
@@ -450,51 +451,23 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
   }
   useJournalRevision();
   const currentId = useCurrentLessonId();
-  const homeTag = section === 'home' && (quick?.field === 'tag' || quick?.field === 'subject')
-    ? quick : undefined;
-  const home = section === 'home' && !showSearch && !selected && !homeTag;
-  const current = home && currentId ? recordings.find(({ l }) => l.id === currentId) : undefined;
+  const currentTag = section === 'home' && (selectedQuick?.field === 'tag' || selectedQuick?.field === 'subject')
+    ? selectedQuick : undefined;
+  const onHome = section === 'home' && !showSearch && !selected && !currentTag;
+  const current = currentId ? recordings.find(({ l }) => l.id === currentId) : undefined;
   const finished = useLessonFinished();
-  const pinned = finished ? undefined : current;
+  const pinned = onHome && !finished ? current : undefined;
   useEffect(() => {
     if (active && pinned) scrollTabToTop('podcasts');
   }, [active, pinned?.l.id]);
   if (selected) return <Course course={selected} back={() => show()} openPlayer={openPlayer} />;
-  const words = searchWords(quick?.field === 'tag' ? quick.query + ' ' + query : query);
-  const filtered = !!(topic || author || length);
-  const searching = !!(words.length || filtered || files || quick || openTopic);
-  const activeAuthor = quick?.field === 'author' ? quick : undefined;
-  const selectedLabel = activeAuthor
-    ? (authors.find((name) => quickAuthor(name) === activeAuthor.label) ?? activeAuthor.label)
-    : quick?.label;
-  const visibleChips = activeAuthor ? [activeAuthor, ...chips.filter((c) => c !== activeAuthor)] : chips;
-  const matches = recordings.filter(
-    ({ l, text }) =>
-      (quick?.field !== 'subject' || subject(l) === quick.label) &&
-      (quick?.field !== 'topic' || quickTopics(l.topic) === quick.label) &&
-      (quick?.field !== 'author' || quickAuthor(l.author) === quick.label) &&
-      (!topic || l.topic === topic) &&
-      (!author || l.author === author) &&
-      (!length || durationGroup(l.seconds) === length) &&
-      (!files || offline(l)) &&
-      matchesLecture(text, words),
-  );
-  const isDirectory = section === 'topic' || section === 'author';
-  const directory = isDirectory ? podcastDirectory(matches, section) : [];
-  const browsing = isDirectory && !openTopic;
-  const courses = browsing && section === 'topic' && !searching ? allCourses : [];
-  const groups = remainingTopics(directory, courses);
-  const selectedRows = openTopic ? directory.find((group) => group.title === openTopic)?.items ?? [] : matches;
-  const rows = catalogFeed(selectedRows, true);
-  const feed = period ? rankLessons(selectedRows, counts ?? {}, period)
-    : section === 'new' ? newestFirst(rows) : rows;
   function chooseTopic(title?: string) {
     setOpenTopic(title);
     scrollTabToTop('podcasts');
     requestAnimationFrame(() => panel.current?.focus({ preventScroll: true }));
   }
   function switchSection(next: Section) {
-    if (next === section && !openTopic) return;
+    if (next === section && !currentTopic) return;
     if (next === 'trends') setTrendPeriod('month');
     setSection(next);
     const page = panel.current?.closest<HTMLElement>('[data-tab-scroller]');
@@ -540,24 +513,52 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
       chooseTopic(title);
     }
   }
-  return (
-    <div
-      className="pod pod-library"
-      {...swipe}
-    >
-      <LargeTitleHeader frame={frame} active={active} title="Лекции" actions={[
-        { key: 'search', label: showSearch ? 'Закрыть поиск' : 'Поиск', active: showSearch,
-          icon: showSearch ? <Close /> : <Search size={22} />, onClick: () => {
-            if (showSearch) {
-              search('');
-              setFilters(false);
-              resetFilters();
-            }
-            setShowSearch(!showSearch);
-          } },
-      ]} />
-      <SectionTabs {...tabs} label="Разделы лекций" panelId={tabsId} />
-      <div key={section} ref={panel} role="tabpanel" id={tabsId} aria-labelledby={tabsId + '-' + section} tabIndex={-1}>
+  function renderPanel(section: Section, incoming: boolean) {
+    // A swipe resets the quick filter and open group only on commit.
+    const quick = incoming ? undefined : selectedQuick;
+    const openTopic = incoming ? undefined : currentTopic;
+    const homeTag = incoming ? undefined : currentTag;
+    const home = incoming ? section === 'home' && !showSearch : onHome;
+    const period = section === 'trends' ? (incoming ? 'month' : trendPeriod) : undefined;
+    const words = searchWords(quick?.field === 'tag' ? quick.query + ' ' + query : query);
+    const filtered = !!(topic || author || length);
+    const searching = !!(words.length || filtered || files || quick || openTopic);
+    const activeAuthor = quick?.field === 'author' ? quick : undefined;
+    const selectedLabel = activeAuthor
+      ? (authors.find((name) => quickAuthor(name) === activeAuthor.label) ?? activeAuthor.label)
+      : quick?.label;
+    const visibleChips = activeAuthor ? [activeAuthor, ...chips.filter((c) => c !== activeAuthor)] : chips;
+    const matches = recordings.filter(
+      ({ l, text }) =>
+        (quick?.field !== 'subject' || subject(l) === quick.label) &&
+        (quick?.field !== 'topic' || quickTopics(l.topic) === quick.label) &&
+        (quick?.field !== 'author' || quickAuthor(l.author) === quick.label) &&
+        (!topic || l.topic === topic) &&
+        (!author || l.author === author) &&
+        (!length || durationGroup(l.seconds) === length) &&
+        (!files || offline(l)) &&
+        matchesLecture(text, words),
+    );
+    const isDirectory = section === 'topic' || section === 'author';
+    const directory = isDirectory ? podcastDirectory(matches, section) : [];
+    const browsing = isDirectory && !openTopic;
+    const courses = browsing && section === 'topic' && !searching ? allCourses : [];
+    const groups = remainingTopics(directory, courses);
+    const selectedRows = openTopic ? directory.find((group) => group.title === openTopic)?.items ?? [] : matches;
+    const rows = catalogFeed(selectedRows, true);
+    const feed = period ? rankLessons(selectedRows, counts ?? {}, period)
+      : section === 'new' ? newestFirst(rows) : rows;
+    return (
+      <div key={section}
+        ref={node => {
+          if (node) node.inert = incoming;
+          if (!incoming) panel.current = node;
+        }}
+        className={incoming ? 'pod-incoming' : undefined}
+        style={incoming ? { left: preview * 100 + '%', top: frame?.scroller.scrollTop ?? 0 } : undefined}
+        role={incoming ? undefined : 'tabpanel'} id={incoming ? undefined : tabsId}
+        aria-hidden={incoming || undefined}
+        aria-labelledby={incoming ? undefined : tabsId + '-' + section} tabIndex={-1}>
         {browsing && section === 'topic' && topicTags.length > 0 && (
           <div className="pod-chips pod-topic-tags" role="group" aria-label="Теги лекций">
             {topicTags.map(tag => (
@@ -639,7 +640,7 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
               <Search size={21} />
               <input
                 type="search"
-                autoFocus
+                autoFocus={!incoming}
                 aria-label="Поиск лекций"
                 placeholder="Название, автор или слова"
                 value={query}
@@ -704,8 +705,8 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
             {(filtered || files) && <button onClick={resetFilters}>Сбросить фильтры</button>}
           </div>
         )}
-        {pinned && <CurrentLecture onVisible={onInlinePlayer} key={pinned.l.id} item={pinned} openPlayer={openPlayer} explore={explore} />}
-        {home && <LectureHome active={active} rows={rows} currentId={currentId} finished={finished}
+        {home && current && !finished && <CurrentLecture onVisible={incoming ? undefined : onInlinePlayer} key={current.l.id} item={current} openPlayer={openPlayer} explore={explore} />}
+        {home && <LectureHome active={active && !incoming} rows={rows} currentId={currentId} finished={finished}
           renderRow={(item, menu) => <Recording key={item.l.id} item={item} words={[]}
             openPlayer={openPlayer} explore={explore} recommendation={menu} />}
           catalog={() => switchSection('new')} />}
@@ -788,6 +789,32 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
           </div>
         )}
         {!podcasts.length && <p className="pod-note">Скоро здесь появятся аудиоуроки на ингушском языке.</p>}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="pod pod-library"
+      {...swipe}
+    >
+      <LargeTitleHeader frame={frame} active={active} title="Лекции" actions={[
+        { key: 'search', label: showSearch ? 'Закрыть поиск' : 'Поиск', active: showSearch,
+          icon: showSearch ? <Close /> : <Search size={22} />, onClick: () => {
+            if (showSearch) {
+              search('');
+              setFilters(false);
+              resetFilters();
+            }
+            setShowSearch(!showSearch);
+          } },
+      ]} />
+      <SectionTabs {...tabs} dragging={!!preview} label="Разделы лекций" panelId={tabsId} />
+      <div className="pod-page-window" data-sliding={preview ? '' : undefined}>
+        <div className="pod-page-track" ref={track}>
+          {renderPanel(section, false)}
+          {preview !== 0 && renderPanel(neighbor, true)}
+        </div>
       </div>
     </div>
   );

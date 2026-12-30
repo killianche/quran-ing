@@ -858,3 +858,10 @@
 .pod-library .pod-feed, .pod-library .pod-hits { margin-inline: 0; }
 .pod-library .pod-recording .pod-result { grid-template-columns: 46% minmax(0, 1fr); }
 .pod-library .pod-recording .pod-preview img { object-fit: cover; }
+
+/* Track spans the gutters too, so the adjacent page enters at the screen edge. */
+.pod-page-window { margin-inline: calc(-1 * var(--space-margin)); }
+.pod-page-window[data-sliding] { overflow-x: clip; overflow-anchor: none; }
+.pod-page-track { position: relative; padding-inline: var(--space-margin); }
+.pod-incoming { position: absolute; width: 100%; padding-inline: var(--space-margin); pointer-events: none; }
+.pod-library .section-tabs, .pod-page-window { touch-action: pan-y pinch-zoom; }

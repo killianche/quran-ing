@@ -9,15 +9,17 @@ type Props<T extends string> = {
   change: (next: T) => void;
 };
 
-export function SectionTabs<T extends string>({ items, selected, change, label, panelId }: Props<T> & {
-  label: string; panelId: string;
+export function SectionTabs<T extends string>({ items, selected, change, label, panelId, dragging = false }: Props<T> & {
+  label: string; panelId: string; dragging?: boolean;
 }) {
   const index = items.findIndex(item => item.id === selected);
   const bar = useRef<HTMLDivElement>(null);
-  const previous = useRef(index);
+  const previous = useRef({ index, dragging });
   useLayoutEffect(() => {
-    const direction = Math.sign(index - previous.current);
-    previous.current = index;
+    const direction = Math.sign(index - previous.current.index);
+    const alreadySliding = previous.current.dragging;
+    previous.current = { index, dragging };
+    if (alreadySliding || dragging) return;
     if (!direction || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const panel = document.getElementById(panelId);
     if (!panel) return;
@@ -27,7 +29,7 @@ export function SectionTabs<T extends string>({ items, selected, change, label, 
       { transform: 'translate3d(0,0,0)', opacity: 1 },
     ], { duration: 300, easing: 'cubic-bezier(.2,.8,.25,1)' });
     return () => animation.cancel();
-  }, [index, panelId]);
+  }, [index, panelId, dragging]);
 
   // Compact tabs use the width of the label, including its icon.
   useLayoutEffect(() => {
@@ -38,12 +40,18 @@ export function SectionTabs<T extends string>({ items, selected, change, label, 
       line.style.width = buttons[index].offsetWidth + 'px';
       line.style.transform = 'translateX(' + buttons[index].offsetLeft + 'px)';
     };
+    // The live underline has already reached its target on release.
+    if (dragging) line.style.transition = 'none';
     position();
+    if (!dragging && line.style.transition) {
+      line.getBoundingClientRect();
+      line.style.removeProperty('transition');
+    }
     const observer = new ResizeObserver(position);
     observer.observe(bar.current);
     buttons.forEach(button => observer.observe(button));
     return () => observer.disconnect();
-  }, [index, items]);
+  }, [index, items, dragging]);
   return <div ref={bar} className="section-tabs" role="tablist" aria-label={label}>
     <span aria-hidden />
     {items.map(({ id, label, icon }, i) => (

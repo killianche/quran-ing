@@ -5,11 +5,13 @@ const excluded = 'header,dialog,input,select,textarea,a,[role=slider],[data-read
 const blocked = () => document.hidden || document.querySelector('[data-reading-sheet],dialog[open],[aria-modal=true]');
 
 // Recognize one step on release. Buttons still receive ordinary taps and keyboard clicks.
-export function useHorizontalSwipe(active: boolean, index: number, step: (direction: 1 | -1) => void) {
+export function useHorizontalSwipe(active: boolean, index: number, step: (direction: 1 | -1) => void,
+  drag?: { move: (dx: number) => void; cancel: () => void }) {
   const start = useRef<Start | null>(null);
   const moved = useRef(false);
   const suppressUntil = useRef(0);
   function cancel() {
+    if (moved.current) drag?.cancel();
     start.current = null;
     moved.current = false;
   }
@@ -37,7 +39,11 @@ export function useHorizontalSwipe(active: boolean, index: number, step: (direct
       const origin = start.current;
       if (!origin) return;
       if (e.touches.length !== 1 || !keepSwipe(origin, e.touches[0])) return cancel();
-      if (Math.abs(e.touches[0].clientX - origin.x) > 10) moved.current = true;
+      const dx = e.touches[0].clientX - origin.x;
+      if (Math.abs(dx) > 10) moved.current = true;
+      if (moved.current && (Math.abs(dx) >= 1.6 * Math.abs(e.touches[0].clientY - origin.y) || Math.abs(dx) < 10)) {
+        drag?.move(dx);
+      }
     },
     onTouchCancel: cancel,
     onTouchEnd(e: TouchEvent) {
@@ -49,8 +55,10 @@ export function useHorizontalSwipe(active: boolean, index: number, step: (direct
         if (e.cancelable) e.preventDefault();
         suppressUntil.current = performance.now() + 350;
       }
-      cancel();
-      if (direction) step(direction);
+      if (!direction) return cancel();
+      start.current = null;
+      moved.current = false;
+      step(direction);
     },
     onClickCapture(e: MouseEvent) {
       if (e.detail && performance.now() < suppressUntil.current) {
