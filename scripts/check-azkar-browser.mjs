@@ -53,15 +53,37 @@ try {
   await page.waitForSelector('.tasbih[data-look="jade"]');
   assert.equal(await page.locator('.az-goals,.az-tip').count(), 0);
   assert.deepEqual(await page.locator('.az-corrections button').evaluateAll(nodes =>
-    nodes.map(n => n.getAttribute('aria-label'))), ['Сменить вид на «Вода»', 'Сбросить счёт', 'Убавить на один']);
+    nodes.map(n => n.getAttribute('aria-label'))), ['Выбрать оформление', 'Сбросить счёт', 'Убавить на один']);
   await swipe(196, 85);
   assert.equal(await text('.tasbih .az-digits'), '0');
   await tap('.tasbih-pad');
   await tap('.tasbih-pad');
-  for (const look of ['water','lanterns','astrolabe','ink','jade','water']) {
+  const chooseLook = async look => {
+    const before = await page.locator('.tasbih').getAttribute('data-look');
     await tap('.tasbih-look');
+    const sheet = page.getByRole('dialog', {name: 'Оформление'});
+    await sheet.waitFor();
+    assert.equal(await sheet.locator('[data-option]').count(), 12);
+    assert.equal(await sheet.locator('[aria-pressed=true]').getAttribute('data-option'), before);
+    await tap('[data-option="' + look + '"]');
+    await sheet.waitFor({state:'hidden'});
+  };
+  await tap('.tasbih-look');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.tasbih-picker[open]', {state: 'detached'});
+  assert.equal(await page.evaluate(() => document.activeElement.className), 'tasbih-look');
+  await page.waitForSelector('.tasbih[data-look="jade"]');
+  for (const look of ['water','lanterns','astrolabe','ink','jade','chronometer','steel','pearl','eclipse','polar','forge','jellyfish','water']) {
+    await chooseLook(look);
     await page.waitForSelector('.tasbih[data-look="' + look + '"]');
     assert.equal(await text('.tasbih .az-digits'), '2');
+    if (['chronometer','steel','pearl','eclipse','polar','forge','jellyfish'].includes(look)) {
+      await page.waitForSelector('.tasbih-art[data-numerals]');
+      await tap('.tasbih-pad');
+      assert.equal(await text('.tasbih .az-digits'), '3');
+      await tap('[aria-label="Убавить на один"]');
+      assert.equal(await text('.tasbih .az-digits'), '2');
+    }
   }
   const waterFrame = () => page.locator('.tasbih-art').evaluate(canvas => canvas.toDataURL());
   const still = await waterFrame();
@@ -84,9 +106,9 @@ try {
     const first = await waterFrame();
     await page.waitForTimeout(125);
     assert.ok(first !== await waterFrame(), look + ' should animate undo');
-    if (look !== 'jade') await tap('.tasbih-look');
+    if (look !== 'jade') await chooseLook(({water:'lanterns', lanterns:'astrolabe', astrolabe:'ink', ink:'jade'})[look]);
   }
-  await tap('.tasbih-look');
+  await chooseLook('water');
   await back();
   assert.equal(await text('.az-counter .az-digits'), '1');
 

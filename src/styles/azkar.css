@@ -140,7 +140,7 @@
 .tasbih dialog { padding: 24px; width: min(86vw,360px); border: none; border-radius: 26px; color: var(--ink); background: var(--surface) }
 .tasbih dialog::backdrop { background: #0008 }
 .tasbih dialog form { display: flex; gap: 10px; margin-top: 22px }
-.tasbih dialog button:last-child { color: var(--on-brand); background: var(--brand) }
+.tasbih dialog form button:last-child { color: var(--on-brand); background: var(--brand) }
 .tasbih dialog h2 { font-size: 22px; margin: 0 0 10px }
 @media (prefers-reduced-motion:no-preference) {
   .az-time,.az-counter,.tasbih button { transition: transform .14s ease-out, background-color .18s, color .18s }
@@ -157,3 +157,85 @@
 
 .tasbih[data-look=astrolabe] { --scene-ink: #ffe5ad; --scene-button: #111d36aa; background: #0a122a }
 .tasbih[data-look=ink] { --scene-ink: #163738; --scene-button: #fffaf0bd; background: #f3ebde }
+
+/* The jewellery dials paint their own numerals in the same coordinates as the artwork. */
+.tasbih[data-jewel] { --scene-ink: #ffdfa6; --scene-button: #191311ed; background: #080606 }
+.tasbih[data-jewel] .tasbih-art { background-position: center; background-repeat: no-repeat }
+.tasbih[data-look=chronometer] .tasbih-art { background-image: url('../assets/tasbih-chronometer.webp') }
+.tasbih[data-look=steel] { --scene-ink: #fff5e8; --scene-button: #0f1d33ed; background: #040f23 }
+.tasbih[data-look=steel] .tasbih-art { background-image: url('../assets/tasbih-steel.webp') }
+.tasbih[data-look=pearl] { --scene-ink: #523421; --scene-button: #fff6ede6; background: #f9ead8 }
+.tasbih[data-look=pearl] .tasbih-art { background-image: url('../assets/tasbih-pearl.webp') }
+.tasbih[data-look=eclipse] { --scene-ink: #ffdfb9; --scene-button: #130e0ae6; background: #08090a }
+.tasbih[data-look=polar] { --scene-ink: #d8fff5; --scene-button: #092430ea; background: #031625 }
+.tasbih[data-look=forge] { --scene-ink: #ffe2ac; --scene-button: #29170ced; background: #170903 }
+.tasbih[data-look=jellyfish] { --scene-ink: #d0fcff; --scene-button: #072433e9; background: #021723 }
+.tasbih[data-look=polar] .tasbih-art { background-image: url('../assets/tasbih-polar.webp') }
+.tasbih[data-look=forge] .tasbih-art { background-image: url('../assets/tasbih-forge.webp') }
+.tasbih[data-look=jellyfish] .tasbih-art { background-image: url('../assets/tasbih-jellyfish.webp') }
+.tasbih[data-nature] .tasbih-art { width: min(100%, 54dvh); margin: auto }
+.tasbih[data-nature] .tasbih-head h1 { text-shadow: 0 1px 3px #000, 0 0 9px #000 }
+.tasbih[data-nature] .az-corrections button { box-shadow: 0 2px 7px #0007 }
+.tasbih-art[data-numerals] ~ .tasbih-pad .az-digits { visibility: hidden }
+.tasbih[data-look=steel] .tasbih-head h1 { text-shadow: 0 1px 5px #001029, 0 1px 2px #001029 }
+.tasbih-ripple {
+  position: absolute; pointer-events: none; width: 84px; aspect-ratio: 1; opacity: 0;
+  border-radius: 50%; border: 1px solid currentColor; box-shadow: 0 0 8px #ffcf813d;
+}
+.tasbih[data-look=steel] .tasbih-ripple { color: #16376c }
+.tasbih[data-jewel] .tasbih-head { top: max(4%,calc(env(safe-area-inset-top) + 8px)) }
+.tasbih[data-jewel] .az-corrections { bottom: max(5%,calc(env(safe-area-inset-bottom) + 12px)) }
+.tasbih[data-jewel] .tasbih-head button,
+.tasbih[data-jewel] .az-corrections button { box-shadow: inset 0 1px #ffffff33, 0 3px 10px #0003 }
+.tasbih[data-jewel] .az-corrections button { width: clamp(48px,6.7vh,62px); height: clamp(48px,6.7vh,62px) }
+
+.tasbih dialog.tasbih-picker {
+  position: fixed; inset: auto 0 0; margin: auto auto 0;
+  width: min(100%, 510px); max-width: 100%; max-height: 90vh; max-height: 90dvh;
+  padding: 0; border-radius: 30px 30px 0 0;
+  background: var(--surface); color: var(--ink);
+  border-top: 1px solid rgb(var(--ink-rgb)/.12);
+  overflow: hidden; box-shadow: 0 -12px 44px #0003;
+}
+.tasbih dialog.tasbih-picker[open] { display: flex; flex-direction: column }
+.tasbih .tasbih-picker::backdrop { background: #0009 }
+.tasbih-picker-head {
+  flex: none; display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 14px 10px 21px; touch-action: none;
+}
+.tasbih-picker-head::before {
+  content: ""; position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+  width: 38px; height: 4px; border-radius: 6px; background: rgb(var(--ink-rgb)/.25);
+}
+.tasbih .tasbih-picker h2 { margin: 0; font: 500 28px/1.15 'EB Garamond', serif }
+.tasbih .tasbih-picker-head button { flex: 0 0 44px; height: 44px; color: inherit; padding: 0 }
+.tasbih-picker-head svg { width: 20px; height: 20px }
+.tasbih-options {
+  overflow-y: auto; overscroll-behavior: contain;
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: start;
+  padding: 5px 16px max(24px,calc(env(safe-area-inset-bottom) + 12px));
+  gap: 17px 10px;
+}
+.tasbih .tasbih-options button {
+  flex-direction: column; height: auto; padding: 0; gap: 7px; width: 100%;
+  font-size: clamp(12px,3.5vw,15px); line-height: 1.3; font-weight: 500;
+  border-radius: 16px; background: transparent; color: inherit;
+}
+.tasbih .tasbih-options button:focus-visible { outline-offset: 3px }
+.tasbih-swatch { position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: 16px }
+.tasbih-swatch img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover }
+.tasbih-swatch svg {
+  position: absolute; top: 6px; right: 6px; width: 23px; height: 23px;
+  color: var(--on-brand); background: var(--brand); border-radius: 50%;
+  box-shadow: 0 0 0 1px #ffffff8c, 0 2px 5px #0005;
+}
+.tasbih-options [aria-pressed=true] .tasbih-swatch { outline: 2px solid var(--brand); outline-offset: 2px }
+.tasbih .tasbih-options [aria-pressed=true] { font-weight: 650 }
+@media (prefers-reduced-motion: no-preference) {
+  .tasbih dialog.tasbih-picker[open] { animation: tasbih-sheet-in .24s cubic-bezier(.2,.8,.25,1) }
+  @keyframes tasbih-sheet-in { from { transform: translateY(100%) } }
+}
+@media (max-height: 650px) {
+  .tasbih-picker-head { padding-block: 12px 6px }
+  .tasbih-options { row-gap: 12px }
+}

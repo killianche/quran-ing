@@ -51,6 +51,7 @@ const SurahScreen = lazy(() => loadSurahScreen().then(m => ({ default: m.SurahSc
 const AzkarScreen = lazy(() => import('./screens/AzkarScreen').then(m => ({ default: m.AzkarScreen })));
 const TasbihScreen = lazy(() => import('./screens/TasbihScreen'));
 const AzkarCategoryScreen = lazy(() => import('./screens/AzkarCategoryScreen').then(m => ({ default: m.AzkarCategoryScreen })));
+const Questions = lazy(() => import('./screens/Questions'));
 const Afisha = lazy(() => import('./screens/Afisha'));
 const Podcasts = lazy(() => import('./screens/Podcasts').then(m => ({ default:m.Podcasts })));
 const LessonPlayer = lazy(() => import('./screens/Podcasts').then(m => ({ default:m.LessonPlayer })));
@@ -694,6 +695,11 @@ export default function App() {
               <Podcasts onInlinePlayer={setInlinePlayerVisible} frame={frame} active={isActive && !parked} openPlayer={() => { switchPlayer(true); selectTab('player'); }} />
             </ErrorBoundary>
           )
+          : id === 'questions' ? (
+            <ErrorBoundary name="Questions">
+              <Questions frame={frame} active={isActive && !parked} />
+            </ErrorBoundary>
+          )
           : id === 'afisha' ? (
             <ErrorBoundary name="Afisha">
               <Afisha frame={frame} active={isActive && !parked} />
@@ -730,7 +736,7 @@ export default function App() {
       {/* При свайпе назад видна живая вкладка вместе с мини-плеером.
           Оставляем его в inert-слое и сохраняем отступ списка под ним. */}
       <div
-        data-tab-chrome="quran podcasts afisha azkar"
+        data-tab-chrome="quran podcasts questions afisha azkar"
         data-chrome-off={hideMiniPlayer ? '' : undefined}
         style={{ display: 'contents' }}
       >

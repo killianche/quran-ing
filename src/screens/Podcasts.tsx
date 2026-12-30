@@ -1,6 +1,8 @@
 import { useListens } from '../lib/lectureListens';
 import { periods, listenCount, rankLessons, type Period } from '../lib/listenModel';
-import { GLASS_BLUR } from '../lib/glass';
+import { Button, Sheet } from '../components/LectureSheet';
+import { LectureHome } from './LectureHome';
+import { newestFirst } from '../lib/lectureRecommendations';
 import { PlayerPanel, SettingsSheet } from '../components/ReadingSettings';
 import { useState, useRef, useEffect, useId, useMemo, type ReactNode } from 'react';
 import { SectionTabs, useSectionSwipe } from '../components/SectionTabs';
@@ -34,6 +36,7 @@ import {
   playingRecording,
   useRecordingTime,
   useCurrentLessonId,
+  useLessonFinished,
   usePodcast,
   lecturePreview,
   journal,
@@ -65,62 +68,6 @@ import {
 import { Track } from '../components/PlayerMode';
 import { scrollTabToTop } from '../components/TabPager';
 import '../styles/podcasts.css';
-
-function Button({
-  label,
-  action,
-  children,
-  disabled,
-  kind = '',
-}: {
-  label: string;
-  action: () => void;
-  children: ReactNode;
-  disabled?: boolean;
-  kind?: string;
-}) {
-  return (
-    <button
-      type="button"
-      className={'pod-icon ' + kind}
-      aria-label={label}
-      onClick={action}
-      disabled={disabled}
-    >
-      {children}
-    </button>
-  );
-}
-function Sheet({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const node = ref.current!;
-    node.showModal();
-    return () => node.close();
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      aria-label={title}
-      className="pod-sheet"
-      style={GLASS_BLUR}
-      onCancel={close}
-      onClick={(e) => {
-        if (e.target === ref.current) close();
-      }}
-    >
-      <div>
-        <header>
-          <h2>{title}</h2>
-          <Button label="Закрыть" action={close}>
-            <Close size={22} />
-          </Button>
-        </header>
-        {children}
-      </div>
-    </dialog>
-  );
-}
 
 function Highlight({ text, words }: { text: string; words: string[] }) {
   if (!words.length) return <>{text}</>;
@@ -310,7 +257,7 @@ function CurrentLecture({ item, openPlayer, explore, onVisible }: {
 }
 
 function Recording({
-  period, rank,
+  period, rank, recommendation,
   item,
   explore,
   words,
@@ -318,6 +265,7 @@ function Recording({
 }: {
   period?: Period;
   rank?: number;
+  recommendation?: (close: () => void) => ReactNode;
   item: RecordingItem;
   explore: (section: 'author' | 'topic', title: string) => void;
   words: string[];
@@ -378,6 +326,7 @@ function Recording({
           <button onClick={listen}>{elapsed >= 1 && !done ? 'Продолжить' : 'Слушать'}</button>
           <button onClick={() => openGroup('author')}>Автор · {l.author}</button>
           <button onClick={() => openGroup('topic')}>Тема · {l.topic}</button>
+          {recommendation?.(() => setOptions(false))}
         </Sheet>
       )}
     </div>
@@ -385,13 +334,14 @@ function Recording({
 }
 
 const sections = [
-  { id: 'all', label: 'Все' },
+  { id: 'home', label: 'Главная' },
   { id: 'trends', label: 'Тренды', icon: (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="m2 17 7-7 5 5 8-9m-7 0h7v7" />
     </svg>
   ) },
+  { id: 'new', label: 'Новинки' },
   { id: 'topic', label: 'Темы' },
   { id: 'author', label: 'Авторы' },
 ] as const;
@@ -450,7 +400,7 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
   const { authors, topics, chips, authorTones } = useMemo(() => directories(recordings, searchButtons), [recordings, searchButtons]);
   const [selectedId, select] = useState<string>();
   const selected = podcasts.find(p => p.id === selectedId);
-  const [section, setSection] = useState<Section>('all');
+  const [section, setSection] = useState<Section>('home');
   const [trendPeriod, setTrendPeriod] = useState<Period>('month');
   const period = section === 'trends' ? trendPeriod : undefined;
   const [openTopic, setOpenTopic] = useState<string>();
@@ -482,8 +432,10 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
   }
   useJournalRevision();
   const currentId = useCurrentLessonId();
-  const pinned = section === 'all' && !showSearch && !selected && !quick && !files && !author && !topic && !length && !query
-    && currentId ? recordings.find(({ l }) => l.id === currentId) : undefined;
+  const home = section === 'home' && !showSearch && !selected;
+  const current = home && currentId ? recordings.find(({ l }) => l.id === currentId) : undefined;
+  const finished = useLessonFinished();
+  const pinned = finished ? undefined : current;
   useEffect(() => {
     if (active && pinned) scrollTabToTop('podcasts');
   }, [active, pinned?.l.id]);
@@ -511,7 +463,9 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
   const courses = browsing && section === 'topic' && !searching ? allCourses : [];
   const groups = remainingTopics(directory, courses);
   const selectedRows = openTopic ? directory.find((group) => group.title === openTopic)?.items ?? [] : matches;
-  const feed = period ? rankLessons(selectedRows, counts ?? {}, period) : catalogFeed(selectedRows, searching);
+  const rows = catalogFeed(selectedRows, true);
+  const feed = period ? rankLessons(selectedRows, counts ?? {}, period)
+    : section === 'new' ? newestFirst(rows) : rows;
   function chooseTopic(title?: string) {
     setOpenTopic(title);
     scrollTabToTop('podcasts');
@@ -539,7 +493,7 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
     resetFilters();
     if (next === 'author') {
       const label = quickAuthor(title);
-      setSection('all');
+      setSection('new');
       setOpenTopic(undefined);
       setQuick(chips.find((chip) => chip.field === 'author' && chip.label === label));
       const page = panel.current?.closest<HTMLElement>('[data-tab-scroller]');
@@ -573,18 +527,10 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
       ]} />
       <SectionTabs {...tabs} label="Разделы лекций" panelId={tabsId} />
       <div key={section} ref={panel} role="tabpanel" id={tabsId} aria-labelledby={tabsId + '-' + section} tabIndex={-1}>
-        {section === 'all' && (
+        {section === 'new' && (
           <div className="pod-chips" role="group" aria-label="Быстрые фильтры">
-            {(quick?.field === 'topic' || quick?.field === 'tag') && (
-              <button
-                onClick={() => {
-                  setQuick(undefined);
-                  resetFilters();
-                }}
-              >
-                Сбросить
-              </button>
-            )}
+            {!activeAuthor && <button aria-pressed={!quick && !searching}
+              onClick={() => { setQuick(undefined); search(''); resetFilters(); }}>Все</button>}
             {visibleChips.map((c) => (
               <button
                 key={c.field + ':' + (c.field === 'tag' ? c.query : c.label)}
@@ -701,6 +647,10 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
           </div>
         )}
         {pinned && <CurrentLecture onVisible={onInlinePlayer} key={pinned.l.id} item={pinned} openPlayer={openPlayer} explore={explore} />}
+        {home && <LectureHome active={active} rows={rows} currentId={currentId} finished={finished}
+          renderRow={(item, menu) => <Recording key={item.l.id} item={item} words={[]}
+            openPlayer={openPlayer} explore={explore} recommendation={menu} />}
+          catalog={() => switchSection('new')} />}
         {browsing && directory.length > 0 && (
           <div className={section === 'author' ? 'pod-directory pod-authors' : 'pod-directory'}>
             {courses.map(course => (
@@ -753,7 +703,7 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
               : 'За этот период пока нет прослушиваний.'}
           </p>
         )}
-        {!period && searching && (!browsing || !directory.length) && (
+        {!period && searching && (section !== 'new' || !feed.length) && (!browsing || !directory.length) && (
           <p className="pod-matches" role="status">
             {feed.length
               ? 'Найдено записей: ' + feed.length
@@ -762,12 +712,11 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
                 : 'Ничего не найдено. Попробуйте другие слова или измените фильтры.'}
           </p>
         )}
-        {!browsing && (
+        {!home && !browsing && (
           <div className={searching ? 'pod-hits' : 'pod-feed'}
             role={period ? 'region' : undefined}
             aria-label={period ? 'Топ-10 лекций · ' + periods[period] : undefined}>
-            {feed.map((item, position) =>
-              item.l.id === pinned?.l.id ? null : (
+            {feed.map((item, position) => (
                 <Recording
                   key={item.p.id + '/' + item.l.id}
                   rank={period ? position + 1 : undefined}
@@ -777,8 +726,7 @@ export function Podcasts({ openPlayer, frame, active, onInlinePlayer }: { onInli
                   words={words}
                   openPlayer={openPlayer}
                 />
-              ),
-            )}
+            ))}
           </div>
         )}
         {!podcasts.length && <p className="pod-note">Скоро здесь появятся аудиоуроки на ингушском языке.</p>}

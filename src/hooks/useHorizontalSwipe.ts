@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type MouseEvent, type TouchEvent } from 'react';
 import { keepSwipe, startSwipe, swipeStep, type Start } from '../lib/horizontalSwipe';
 
-const excluded = 'header,dialog,input,select,textarea,a,[role=slider],[data-reading-sheet],.dusk-track,.pod-chips,.pod-periods,.pod-find,.pod-filters';
+const excluded = 'header,dialog,input,select,textarea,a,[role=slider],[data-reading-sheet],.dusk-track,.pod-chips,.pod-periods,.pod-find,.pod-filters,.qa-topics';
 const blocked = () => document.hidden || document.querySelector('[data-reading-sheet],dialog[open],[aria-modal=true]');
 
 // Recognize one step on release. Buttons still receive ordinary taps and keyboard clicks.

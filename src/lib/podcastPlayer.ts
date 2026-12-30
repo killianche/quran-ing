@@ -1,3 +1,4 @@
+import { creditInterest } from './lectureInterests';
 import { makeTrack, nativePlayback, stageRecording, type PlaybackTrack } from './iosPlayback';
 import { breakListen, tickListen } from './lectureListens';
 import { offline, readRecording, restoreFiles } from './podcastFiles';
@@ -232,7 +233,9 @@ function loadLesson(course: Podcast, index: number, start?: number, continuing?:
     a.playbackRate = state.speed;
   };
   const sample = () => {
-    if (current() && state.playing && !state.loading) tickListen(lesson.id, a);
+    if (!current() || !state.playing || state.loading) return;
+    const seconds = tickListen(lesson.id, a);
+    if (!continuing) creditInterest(lesson.id, seconds);
   };
   a.onseeking = () => { if (current()) breakListen(); };
   a.onratechange = a.onvolumechange = () => {
@@ -278,6 +281,7 @@ function loadLesson(course: Podcast, index: number, start?: number, continuing?:
         ? endAction(course.single ? state.singleMode : state.seriesMode, index, course.lessons.length)
         : 'stop';
     update({ playing: false, loading: false, time: state.duration });
+    if (!continuing) creditInterest(lesson.id, 0, true, state.duration);
     save(true);
     update({ revision: state.revision + 1 });
     if (action === 'next') {
@@ -390,6 +394,15 @@ export function useCurrentLessonId() {
   return useSyncExternalStore(subscribe, () =>
     state.preview ? undefined : state.course?.lessons[state.index]?.id,
   );
+}
+
+// A replay remains pinned even when the lesson was completed in an earlier session.
+export function useLessonFinished() {
+  return useSyncExternalStore(subscribe, () => {
+    const p = state.course;
+    return !!p && !state.playing && !state.loading && (state.time === 0 || state.time >= state.duration)
+      && !!journal[keyFor(p, p.lessons[state.index])]?.done;
+  });
 }
 
 export function useRecordingTime(p: Podcast, index: number) {

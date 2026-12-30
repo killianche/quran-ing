@@ -33,6 +33,7 @@ export function readManifest(raw: string): Manifest {
       || !/^[\w-]+\/[\w-]+\.m4a$/.test(l.src.slice(mediaRoot.length))
       || !Number.isSafeInteger(l.bytes) || l.bytes <= 0 || l.bytes > 256_000_000
       || !Number.isFinite(l.seconds) || l.seconds <= 0
+      || (l.addedOrder !== undefined && (!Number.isSafeInteger(l.addedOrder) || l.addedOrder < 1))
       || (l.tags !== undefined && (!Array.isArray(l.tags) || !l.tags.every(text)))
       || (l.alsoStandalone !== undefined && typeof l.alsoStandalone !== 'boolean')
       || !Array.isArray(l.wave) || l.wave.length !== 40 || !l.wave.every(n => Number.isInteger(n) && n >= 1 && n <= 10))

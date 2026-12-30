@@ -51,7 +51,7 @@ try {
   for (const [i,label] of ['Плеер','Лекции'].entries()) {
     await tab(label);
     if (!i) await play.tap();
-    else await page.locator('.pod-result').nth(1).tap();
+    else await page.locator('.pod-home .pod-result').nth(2).tap();
     await page.waitForFunction(n=>window.log.filter(x=>x.action==='start').length===n,i+1);
     const start=await page.evaluate(()=>window.log.filter(x=>x.action==='start').at(-1));
     assert.match(start.src,i ? /^https:/ : /isa-37.m4a$/);

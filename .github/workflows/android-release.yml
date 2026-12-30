@@ -19,7 +19,8 @@
 name: Android release
 
 on:
-  workflow_dispatch:
+  push:
+    branches: ['release/duets-44-23']
 
 concurrency:
   group: android-release
@@ -27,6 +28,9 @@ concurrency:
 
 jobs:
   build:
+    if: github.event.created && github.ref == 'refs/heads/release/duets-44-23'
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -42,6 +46,41 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
+
+      # Ключ расшифровки создаётся на один запуск и остаётся в RUNNER_TEMP.
+      - name: Подготовить получение записи чтеца
+        id: audio
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP"
+          sudo apt-get update -qq
+          sudo apt-get install -y age
+          age-keygen -o recipient.key
+          age-keygen -y recipient.key > recipient.txt
+          echo "recipient=$(cat recipient.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recipient-${{ steps.audio.outputs.recipient }}
+          path: ${{ runner.temp }}/recipient.txt
+          if-no-files-found: error
+          retention-days: 1
+      - name: Проверить и включить запись в тестовую сборку
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/recipient.key"' EXIT
+          ref="refs/heads/testflight-media-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          for n in {1..90}; do
+            if git ls-remote --exit-code origin "$ref" >/dev/null; then break; fi
+            sleep 8
+          done
+          git fetch --no-tags --depth=1 origin "$ref"
+          mkdir -p public/recitations
+          git show FETCH_HEAD:track.age | age -d -i "$RUNNER_TEMP/recipient.key" > public/recitations/isa-37.m4a
+          echo "66bb1b70f6d717f0a3feaddff458705c43b75e7820abf07a42847868cb1d0405  public/recitations/isa-37.m4a" | shasum -a 256 -c -
 
       - name: Установить зависимости
         run: npm ci
@@ -103,12 +142,14 @@ jobs:
           echo "== APK: выравнивание 16 КБ"
           "$BT/zipalign" -c -P 16 -v 4 "$APK" | tail -2 || { echo "выравнивание не 16 КБ" >&2; exit 1; }
 
-      - name: Забрать AAB и APK
-        uses: actions/upload-artifact@v4
+      - name: Encrypt the signed bundle for the release host
+        run: |
+          set -euo pipefail
+          age -r age1kdfffweq4846vt4x8yqsnj2j0ajcgq6ud0xme64vqlp7da3d0v7qm5y9gh -o "$RUNNER_TEMP/bundle.age" android/app/build/outputs/bundle/release/app-release.aab
+      - uses: actions/upload-artifact@v4
         with:
           name: quran-ing-android-release
-          path: |
-            android/app/build/outputs/bundle/release/app-release.aab
-            android/app/build/outputs/apk/release/app-release.apk
+          path: ${{ runner.temp }}/bundle.age
           if-no-files-found: error
-          retention-days: 30
+          compression-level: 0
+          retention-days: 3

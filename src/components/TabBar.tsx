@@ -54,7 +54,7 @@ import {
  *
  * Плеер в центре, лекции слева, афиша справа. При запуске открыт Коран.
  */
-export type TabId = 'player' | 'quran' | 'podcasts' | 'afisha' | 'azkar';
+export type TabId = 'player' | 'quran' | 'podcasts' | 'questions' | 'afisha' | 'azkar';
 
 /** Размер глифа вкладки — ступень `--icon-tab` из общей шкалы.  В JSX
  *  он приходит числом (иконки принимают `size`), поэтому значение здесь
@@ -70,6 +70,13 @@ const TABS: { id: TabId; label: string; icon: (selected: boolean) => ReactNode }
   { id: 'azkar', label: 'Азкары', icon: selected => <TabAzkar size={TAB_ICON} isFilled={selected} /> },
   { id: 'player', label: 'Плеер', icon: selected => <TabPlayer size={TAB_ICON} isFilled={selected} /> },
   { id: 'podcasts', label: 'Лекции', icon: () => <Microphone size={TAB_ICON} /> },
+  { id: 'questions', label: 'Вопрос-ответ', icon: () => (
+    <svg viewBox="0 0 24 24" width={TAB_ICON} height={TAB_ICON} aria-hidden="true" fill="none"
+      stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M7 18H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-7l-5 4z" />
+      <path d="M9.6 8a2.45 2.45 0 1 1 3.8 2.1c-.95.6-1.4.95-1.4 1.7M12 14.5v.1" />
+    </svg>
+  ) },
   { id: 'afisha', label: 'Афиша', icon: () => <TabCalendar size={TAB_ICON} /> },
 ];
 
@@ -109,8 +116,8 @@ const BAR_HEIGHT = WEB_BAR.height;
  * опускает NATIVE_BAR_DROP_PT (lib/nativeTabBar.ts). */
 const TAB_BAR_BOTTOM = WEB_BAR.bottom;
 /* Боковой отступ капсулы. Apple числом его не задаёт (docs/IOS26_DESIGN_
-   GUIDE.md, § 3): 21 — замер сторонних авторов, подобран на глаз. */
-const BAR_SIDE = 21;
+   GUIDE.md, § 3). Девять точек оставляют место для шести разделов. */
+const BAR_SIDE = 9;
 
 /**
  * Место панели снизу СВЕРХ env(safe-area-inset-bottom) — для нижнего
@@ -273,7 +280,7 @@ export function TabBar({ active, onSelect, theme, parked = false }: {
                   // Подложка шире иконки: 42×34 давала почти круг, и
                   // залитый глиф выбранной вкладки читался в нём пятном.
                   // Вытянутая капсула возвращает иконке форму.
-                  width: '52px',
+                  width: 'min(100%, 52px)',
                   height: '28px',
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -296,7 +303,8 @@ export function TabBar({ active, onSelect, theme, parked = false }: {
                   maxWidth: '100%',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
+                  whiteSpace: tab.id === 'questions' ? 'pre-line' : 'nowrap',
+                  textAlign: 'center',
                   // Caption 2 (11/13) — нижняя ступень iOS и одновременно
                   // минимальный кегль, который Apple разрешает в
                   // интерфейсе.  Начертания только те два, что реально
@@ -310,7 +318,7 @@ export function TabBar({ active, onSelect, theme, parked = false }: {
                   letterSpacing: 'var(--tracking-tight)',
                 }}
               >
-                {tab.label}
+                {tab.id === 'questions' ? 'Вопрос-\nответ' : tab.label}
               </span>
             </button>
           );

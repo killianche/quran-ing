@@ -19,6 +19,8 @@ try {
   await page.locator('#launch').waitFor({state:'detached'});
   await page.locator('.ios-tab-item[aria-label="Лекции"]:visible').tap();
   const tab = name=>page.getByRole('tab',{name,exact:true}).tap();
+  await page.locator('.pod-home .pod-result').first().waitFor();
+  await tab('Новинки');
   const titles = page.locator('.pod-feed .pod-result strong');
   await titles.first().waitFor();
   const rows = [...podcasts.flatMap(p=>p.lessons), ...lectures];
@@ -50,7 +52,7 @@ try {
     await button.waitFor();
     await page.waitForFunction(()=>document.activeElement?.matches('.pod-directory .pod-row'));
   }
-  await tab('Все');
+  await tab('Новинки');
   await titles.first().waitFor();
   assert.equal(await titles.count(),expected.size);
   // A fresh install gets these settings from the server. Replay a cached
@@ -74,6 +76,7 @@ try {
   await page.reload();
   await page.locator('#launch').waitFor({state:'detached'});
   await page.locator('.ios-tab-item[aria-label="Лекции"]:visible').tap();
+  await tab('Новинки');
   await titles.first().waitFor();
   assert.equal(await titles.count(),3);
   const filters = page.getByRole('group',{name:'Быстрые фильтры'});

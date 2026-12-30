@@ -65,12 +65,13 @@ const TabBarOffset = registerPlugin<{ apply(o: { y: number }): Promise<void> }>(
  * (HIG, Tab bars). Подписи — те же, что у веб-панели.
  */
 const NATIVE_TABS: { id: TabId; title: string; systemImage: string }[] = [
-  // Порядок — как у веб-панели (TabBar, TABS): плеер по центру. У плагина один
+  // Порядок — как у веб-панели (TabBar, TABS): вопросы перед афишей. У плагина один
   // символ на вкладку, без отдельного для выбранной, поэтому залитый.
   { id: 'quran', title: 'Коран', systemImage: 'book.fill' },
   { id: 'azkar', title: 'Азкары', systemImage: 'moon.fill' },
   { id: 'player', title: 'Плеер', systemImage: 'play.circle.fill' },
   { id: 'podcasts', title: 'Лекции', systemImage: 'mic.fill' },
+  { id: 'questions', title: 'Вопрос-ответ', systemImage: 'bubble.left.and.bubble.right.fill' },
   { id: 'afisha', title: 'Афиша', systemImage: 'calendar' },
 ];
 

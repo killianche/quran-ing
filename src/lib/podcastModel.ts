@@ -1,4 +1,5 @@
 export interface Lesson {
+  addedOrder?: number;
   historyKey?: string;
   /** Also show this linked recording as an independent lecture in the main feed. */
   alsoStandalone?: boolean;

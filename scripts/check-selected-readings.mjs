@@ -72,7 +72,7 @@ try {
   await page.waitForFunction(() => window.track.paused);
   await capture('03-player');
   await tab('Лекции');
-  await page.locator('.pod-result').first().waitFor();
+  await page.locator('.pod-home .pod-result').first().waitFor();
   assert.equal(await page.locator('.isa-entry').count(),0);
   await open();
   assert.match(await names.last().innerText(),/Иса Барахоев/);

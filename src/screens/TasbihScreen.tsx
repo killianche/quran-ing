@@ -4,19 +4,23 @@ import { TasbihScene } from '../components/TasbihScene';
 import { ChevronLeft } from '../components/icons';
 import { syncStatusBarToTheme } from '../lib/nativeStatusBar';
 import type { Theme } from '../hooks/useTheme';
-import { nextLook, lookLabels, insidePad, isTap, loadTasbih, storageKey, type TouchStart } from '../lib/tasbih';
+import { TasbihLookSheet } from '../components/TasbihLookSheet';
+import { isNatureLook, isJewelLook, lookLabels, insidePad, isTap, loadTasbih, storageKey, type TouchStart } from '../lib/tasbih';
 import '../styles/azkar.css';
 
 export default function TasbihScreen({ onBack, theme }: { onBack: () => void; theme: Theme }) {
   const [state, setState] = useState(loadTasbih);
   const { count, vibration, look } = state;
   useEffect(() => {
-    void syncStatusBarToTheme(look === 'jade' || look === 'ink' ? 'light' : 'dark');
+    void syncStatusBarToTheme(look === 'jade' || look === 'ink' || look === 'pearl' ? 'light' : 'dark');
   }, [look]);
   useEffect(() => () => { void syncStatusBarToTheme(theme); }, [theme]);
   const [undo, setUndo] = useState(false);
   const [unsaved, setUnsaved] = useState(false);
   const start = useRef<TouchStart | null>(null);
+  const point = useRef<{x:number;y:number} | null>(null);
+  const ripple = useRef<HTMLSpanElement>(null);
+  const picker = useRef<HTMLDialogElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -37,7 +41,8 @@ export default function TasbihScreen({ onBack, theme }: { onBack: () => void; th
     };
   }, []);
 
-  function increment() {
+  function increment(tap: {x:number;y:number} | null = null) {
+    point.current = tap;
     if (count >= Number.MAX_SAFE_INTEGER) return;
     setUndo(false);
     setState(s => ({ ...s, count: Math.min(Number.MAX_SAFE_INTEGER, s.count + 1) }));
@@ -59,13 +64,24 @@ export default function TasbihScreen({ onBack, theme }: { onBack: () => void; th
       start.current = null;
     } else if (e.type === 'pointerup') {
       start.current = null;
-      increment();
+      const ring = ripple.current;
+      if (ring && count < Number.MAX_SAFE_INTEGER && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const bounds = e.currentTarget.getBoundingClientRect();
+        ring.style.left = e.clientX - bounds.left + 'px';
+        ring.style.top = e.clientY - bounds.top + 'px';
+        ring.getAnimations().forEach(animation => animation.cancel());
+        ring.animate([
+          { opacity: 0.7, transform: 'translate(-50%, -50%) scale(.25)' },
+          { opacity: 0, transform: 'translate(-50%, -50%) scale(1)' },
+        ], { duration: 480, easing: 'ease-out' });
+      }
+      increment({x:e.clientX, y:e.clientY});
     }
   }
 
   return (
-    <main className="tasbih" data-look={look}>
-      <TasbihScene key={look} count={count} look={look} undo={undo} />
+    <main className="tasbih" data-look={look} data-jewel={isJewelLook(look) || undefined} data-nature={isNatureLook(look) || undefined}>
+      <TasbihScene key={look} count={count} look={look} undo={undo} point={point} />
       <header className="tasbih-head">
         <button aria-label="Назад" onClick={onBack}><ChevronLeft size={22} /></button>
         <h1>Тасбих</h1>
@@ -84,14 +100,15 @@ export default function TasbihScreen({ onBack, theme }: { onBack: () => void; th
         onContextMenu={e => e.preventDefault()}
         onKeyDown={e => { if (e.repeat) e.preventDefault(); }}
         onClick={e => { if (e.detail === 0) increment(); }}>
+        {isJewelLook(look) && <span ref={ripple} className="tasbih-ripple" aria-hidden />}
         <span className="az-digits" data-undo={undo} key={count} aria-hidden
           style={{ fontSize: 'min(30vw, 14svh, ' + 135 / String(count).length + 'vw)' }}>{count}</span>
       </button>
       <span role="status" className="az-sr">{lookLabels[look]}, {count}</span>
       {unsaved && <small role="alert">Не удалось сохранить счёт на устройстве</small>}
       <div className="az-corrections">
-        <button className="tasbih-look" aria-label={'Сменить вид на «' + lookLabels[nextLook(look)] + '»'}
-          onClick={() => setState(s => ({ ...s, look: nextLook(s.look) }))}>
+        <button className="tasbih-look" aria-label="Выбрать оформление" aria-haspopup="dialog"
+          onClick={() => picker.current?.showModal()}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden>
             <rect x="2" y="3" width="20" height="18" rx="5" />
             <circle cx="8" cy="9" r="2" />
@@ -113,6 +130,9 @@ export default function TasbihScreen({ onBack, theme }: { onBack: () => void; th
           <svg viewBox="0 0 24 24" aria-hidden><path d="M4 12h16" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
         </button>
       </div>
+      <TasbihLookSheet dialog={picker} selected={look} onSelect={next => {
+        setState(s => ({ ...s, look: next }));
+      }} />
       <dialog ref={dialog} aria-labelledby="tasbih-reset">
         <h2 id="tasbih-reset">Обнулить счёт?</h2>
         <p>Сейчас на счётчике {count}.</p>

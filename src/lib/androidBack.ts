@@ -40,6 +40,11 @@ export function wireAndroidBackButton(): () => void {
   // addListener асинхронный: держим промис, чтобы корректно снять
   // подписку, даже если размонтирование случилось раньше её создания.
   const handle = CapApp.addListener('backButton', () => {
+    const counterDialog = document.querySelector<HTMLDialogElement>('.tasbih dialog[open]');
+    if (counterDialog) {
+      counterDialog.close();
+      return;
+    }
     // Корень — глубина 0. Прежний признак `root` ставился только на самую
     // первую запись истории, а корневым приложение считает любую вкладку;
     // после «вошёл в суру → вышел» метка терялась, и кнопка проваливалась

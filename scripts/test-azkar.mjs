@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readDay, completed, changeCount } from '../src/lib/azkarDay.ts';
-import { isTap, insidePad, loadTasbih, nextLook, storageKey } from '../src/lib/tasbih.ts';
+import { isTap, insidePad, loadTasbih, looks, lookLabels, storageKey } from '../src/lib/tasbih.ts';
 
 const db = new Map();
 let full = false;
@@ -28,11 +28,13 @@ db.set(storageKey, JSON.stringify({count:22, vibration:false, goal:99}));
 assert.deepEqual(loadTasbih(), {count:22, vibration:false, look:'jade'});
 db.set(storageKey, JSON.stringify({count:36, vibration:false, look:'girih'}));
 assert.deepEqual(loadTasbih(), {count:36, vibration:false, look:'jade'});
-assert.equal(nextLook('jade'), 'water');
-assert.equal(nextLook('water'), 'lanterns');
-assert.equal(nextLook('lanterns'), 'astrolabe');
-assert.equal(nextLook('astrolabe'), 'ink');
-assert.equal(nextLook('ink'), 'jade');
+assert.deepEqual(looks, ['jade', 'water', 'lanterns', 'astrolabe', 'ink', 'chronometer', 'steel', 'pearl', 'eclipse', 'polar', 'forge', 'jellyfish']);
+assert.equal(new Set(looks.map(look => lookLabels[look])).size, 12);
+for (const look of looks) {
+  const state = {count: 87, vibration: false, look};
+  db.set(storageKey, JSON.stringify(state));
+  assert.deepEqual(loadTasbih(), state);
+}
 db.set(storageKey, JSON.stringify({count:100, vibration:false, look:'water'}));
 assert.deepEqual(loadTasbih(), {count:100, vibration:false, look:'water'});
 db.set(storageKey, JSON.stringify({count:-2, look:"invalid"}));

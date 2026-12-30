@@ -96,7 +96,7 @@ try {
     }
   };
   await tab('Лекции');
-  await section('.pod-library', ['Все', 'Тренды', 'Темы', 'Авторы']);
+  await section('.pod-library', ['Главная', 'Тренды', 'Новинки', 'Темы', 'Авторы']);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.locator('.pod-library [role=tab]').first().press('ArrowRight');
   assert.equal(await page.locator('.pod-library [aria-selected=true]').textContent(), 'Тренды');
@@ -229,8 +229,8 @@ try {
   console.log('Quran kept playing in both directions');
   await tab('Лекции');
   assert.equal(await page.locator('.pod-current').count(), 0);
-  const title = await page.locator('.pod-result strong').nth(1).textContent();
-  await page.locator('.pod-result').nth(1).tap();
+  const title = await page.locator('.pod-home .pod-result strong').nth(2).textContent();
+  await page.locator('.pod-home .pod-result').nth(2).tap();
   await screen.locator('.dusk-details[data-single=true]').waitFor();
   await live();
   await remember();
@@ -255,8 +255,10 @@ try {
   await page.waitForFunction(() => document.querySelector('.mini-player')?.getAttribute('aria-hidden') === 'true',
     null, { timeout: 3000 });
   const catalog = page.locator('[data-tab-scroller="podcasts"]');
+  await page.setViewportSize({width:393,height:500});
   await catalog.evaluate(el => { el.scrollTop = 520; });
   await page.waitForFunction(() => document.querySelector('.mini-player')?.getAttribute('aria-hidden') === null);
+  await page.setViewportSize({width:393,height:852});
   await catalog.evaluate(el => { el.scrollTop = 0; });
   await page.waitForFunction(() => document.querySelector('.mini-player')?.getAttribute('aria-hidden') === 'true');
   const menu = await pinned.locator('.pod-options').boundingBox();
@@ -276,7 +278,7 @@ try {
   }));
   await pinned.locator('.pod-options').tap();
   await page.locator('.pod-sheet[open] button[aria-label="Закрыть"]').tap();
-  assert.ok(!(await page.locator('.pod-result strong').allTextContents()).includes(title));
+  assert.ok(!(await page.locator('.pod-home .pod-result strong').allTextContents()).includes(title));
   await page.locator('.pod-library [role=tab]').nth(1).tap();
   assert.equal(await pinned.count(), 0);
   assert.equal(await mini.getAttribute('aria-hidden'), null);

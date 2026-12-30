@@ -53,10 +53,9 @@ export function breakListen() {
 }
 
 export function tickListen(lesson: string, audio: PlaybackTrack) {
-  if (!enabled) return;
   const seconds = meter.sample(performance.now(), audio.currentTime, audio.playbackRate,
     !audio.seeking && !audio.paused && !audio.muted && audio.volume > 0 && audio.readyState >= 2);
-  if (!seconds) return;
+  if (!enabled || !seconds) return seconds;
   const now = Date.now();
   const { session, qualified } = credit(data.sessions[lesson], seconds, now);
   data.sessions[lesson] = session;
@@ -67,6 +66,7 @@ export function tickListen(lesson: string, audio: PlaybackTrack) {
     save();
     void flush();
   } else if (now - lastSaved > 5000) save();
+  return seconds;
 }
 
 type Snapshot = { counts?: Counts; unavailable?: boolean; day?: string };

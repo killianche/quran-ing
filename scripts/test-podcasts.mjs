@@ -299,3 +299,33 @@ assert.equal(matchesLecture('истории сподвижников',searchWord
 assert.equal(matchesLecture('истории сподвижников',searchWords('пророк сподвижники')),false);
 assert.equal(matchesLecture(taggedText,searchWords('Саад ибн Муаз')),true);
 console.log('Search-backed collection buttons, inflections, hidden tags and captions passed');
+
+import { recommend, newestFirst, visit, interestScore } from '../src/lib/lectureRecommendations.ts';
+const now = Date.now();
+const heard = (done = false, seconds = 120) => ({ done, seconds, at: now });
+assert.equal(interestScore(heard(false,119),now),0);
+assert.equal(interestScore(heard(),now),1);
+assert.equal(interestScore(heard(true),now),3);
+assert.equal(interestScore(heard(true),now+31*86400000),0);
+const third = visit(visit(visit(undefined,'a'),'b'),'c');
+assert.equal(third.days,3);
+assert.deepEqual(visit(third,'c'),third);
+const rec = (id,topic,author,seconds = 800) => ({l:{id,author,topic,title:id,seconds}});
+const pool = [
+  rec('a','Вера','А'),rec('b','Коран','Б'),rec('c','Семья','В'),
+  rec('d','Вера','А'),rec('e','Коран','Б'),rec('f','Семья','В'),
+  rec('g','Семья','Г'),rec('h','Семья','Д',300),rec('h','Семья','Д',300),
+];
+const options = {now, history:{a:heard(true),b:heard(true),c:heard()}, excluded:['a','b','c']};
+const basic = recommend(pool,options);
+assert.deepEqual(basic.map(p=>p.item.l.id),['d','e','f','g','h']);
+assert.equal(basic[0].score,5);
+const surprise = recommend(pool,{...options,discover:true});
+assert.deepEqual(surprise.map(p=>p.item.l.id),['d','e','h','f','g']);
+assert.equal(surprise[2].discovery,7);
+assert.equal(surprise[2].reason,'Новый автор');
+assert.equal(recommend(pool,{...options,topic:'Семья'}).length,3);
+assert.equal(recommend(pool,{...options,excluded:pool.map(r=>r.l.id)}).length,0);
+assert.equal(recommend(pool,{...options,skip:['f']})[2].item.l.id,'g');
+assert.equal(newestFirst(pool.map((r,i)=>({l:{...r.l,addedOrder:i+1}})))[0].l.id,'h');
+console.log('PASS local interests, day rotation, new author and sorting');

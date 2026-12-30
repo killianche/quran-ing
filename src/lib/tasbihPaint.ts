@@ -1,6 +1,6 @@
 import { createArtwork } from './tasbihArt';
 import { createWater } from './tasbihWater';
-import type { Look, Pulse } from './tasbih';
+import type { Look, Pulse, JewelLook, NatureLook } from './tasbih';
 const { sin, cos, min, max, abs, floor, PI: pi, exp } = Math,
   T = 2 * pi;
 const clamp = (n: number) => min(1, max(0, n)),
@@ -202,7 +202,7 @@ export function createPainter(c: CanvasRenderingContext2D) {
   }
 
   const artwork = createArtwork(c);
-  return (look: Look, count: number, pulses: Pulse[]) => {
+  return (look: Exclude<Look, JewelLook | NatureLook>, count: number, pulses: Pulse[]) => {
     const { width, height } = c.canvas;
     c.resetTransform();
     c.clearRect(0, 0, width, height);
