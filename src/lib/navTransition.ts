@@ -1,3 +1,4 @@
+import { suppressNativeTabBar } from './nativeTabBar';
 /**
  * navTransition — переходы между экранами как в навигации iOS.
  *
@@ -58,6 +59,9 @@ export function runNavTransition(kind: NavKind, update: () => void): boolean {
   }
   const root = document.documentElement;
   root.dataset.nav = kind;
+  // Системный вид находится над снимками WebKit. До конца анимации
+  // показываем панель в составе снимка самой страницы.
+  const restore = suppressNativeTabBar();
   try {
     const transition = document.startViewTransition(() => {
       // Снимок нового состояния делается сразу после колбэка — React
@@ -66,6 +70,7 @@ export function runNavTransition(kind: NavKind, update: () => void): boolean {
       flushSync(update);
     });
     const clear = () => {
+      restore();
       if (root.dataset.nav === kind) delete root.dataset.nav;
     };
     transition.finished.then(clear, clear);
@@ -73,6 +78,7 @@ export function runNavTransition(kind: NavKind, update: () => void): boolean {
     // ошибка: смена экрана всё равно применена.
     transition.ready.catch(() => undefined);
   } catch {
+    restore();
     delete root.dataset.nav;
     update();
     return false;

@@ -262,11 +262,7 @@ export const SeekForward10 = ({ size = ICON_SIZE.md, className, style }: Props) 
   </svg>
 );
 
-/**
- * Закладка.  Единственная иконка, у которой значение по умолчанию —
- * `sm`: она стоит внутри строки аята, рядом с текстом, и на `md`
- * перевешивала бы номер аята.
- */
+/** Закладка. Заливка обозначает сохранённый аят. */
 export const Bookmark = ({ size = ICON_SIZE.sm, isFilled = false, className, style }: SelectableProps) => (
   <svg {...stroke(size, className, style)} fill={isFilled ? 'currentColor' : 'none'}>
     <path d="M6.75 4.75h10.5a1 1 0 0 1 1 1v13.42a.6.6 0 0 1-.95.49L12 15.9l-5.3 3.76a.6.6 0 0 1-.95-.49V5.75a1 1 0 0 1 1-1Z" />

@@ -20,12 +20,12 @@
   overflow-wrap: anywhere;
   color-scheme: var(--af-scheme);
 }
-:is([data-theme='pixels'], [data-theme='tokyo'], [data-theme='neon'], [data-theme='titan'], [data-theme='grove'], [data-theme='dark'], [data-theme='aurora2'], [data-theme='cosmos']) .af {
+:is([data-theme='pixels'], [data-theme='tokyo'], [data-theme='neon'], [data-theme='titan'], [data-theme='grove'], [data-theme='saf'], [data-theme='tide'], [data-theme='carpet'], [data-theme='suzani'], [data-theme='dark'], [data-theme='aurora2'], [data-theme='cosmos']) .af {
   --af-scheme: dark;
   --af-positive: #8ae4ba;
   --af-danger: #ffaaa4;
 }
-:is([data-theme='pixels'], [data-theme='tokyo'], [data-theme='neon'], [data-theme='titan'], [data-theme='grove']) .af {
+:is([data-theme='pixels'], [data-theme='tokyo'], [data-theme='neon'], [data-theme='titan'], [data-theme='grove'], [data-theme='saf'], [data-theme='tide'], [data-theme='carpet'], [data-theme='suzani']) .af {
   background: linear-gradient(var(--brand-soft), transparent 185px), var(--af-bg);
 }
 [data-theme='pixels'] .af :is(.af-card, .af-thumb, header button, dialog) {
@@ -302,7 +302,7 @@
   padding-bottom: 18px;
 }
 
-:is([data-theme="pixels"], [data-theme="tokyo"], [data-theme="neon"], [data-theme="titan"], [data-theme="grove"]) .af-note[role="status"]::before {
+:is([data-theme="pixels"], [data-theme="tokyo"], [data-theme="neon"], [data-theme="titan"], [data-theme="grove"], [data-theme="saf"], [data-theme="tide"], [data-theme="carpet"], [data-theme="suzani"]) .af-note[role="status"]::before {
   content: "";
   display: block;
   width: min(100%, 400px);

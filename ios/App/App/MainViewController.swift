@@ -182,11 +182,20 @@ public class TabBarOffsetPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func apply(_ call: CAPPluginCall) {
         let offset = CGFloat(call.getInt("y") ?? 0)
+        let covered = call.getBool("covered") ?? false
         DispatchQueue.main.async {
             if let window = self.bridge?.viewController?.view.window {
                 for bar in TabBarOffsetPlugin.tabBars(in: window) {
-                    bar.transform = CGAffineTransform(translationX: 0, y: offset)
-                    bar.setNeedsLayout()
+                    // Retain the system bar across modal and detail transitions.
+                    // Its frame also controls the web view's bottom safe area.
+                    UIView.performWithoutAnimation {
+                        let distance = max(window.bounds.width, window.bounds.height)
+                        bar.transform = CGAffineTransform(translationX: 0, y: covered ? distance : offset)
+                        bar.isUserInteractionEnabled = !covered
+                        bar.accessibilityElementsHidden = covered
+                        bar.setNeedsLayout()
+                        bar.layoutIfNeeded()
+                    }
                 }
             }
             call.resolve()

@@ -1,3 +1,4 @@
+import { suppressNativeTabBar } from '../lib/nativeTabBar';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Close } from './icons';
 import { GLASS_BLUR } from '../lib/glass';
@@ -32,7 +33,8 @@ export function Sheet({ title, close, children }: { title: string; close: () => 
   useEffect(() => {
     const node = ref.current!;
     node.showModal();
-    return () => node.close();
+    const restore = suppressNativeTabBar();
+    return () => { node.close(); restore(); };
   }, []);
   return (
     <dialog

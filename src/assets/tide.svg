@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="live" viewBox="0 0 720 264" preserveAspectRatio="xMidYMid slice">
+  <style>
+    /* The full-sized landscape opts into motion via #live. The preview stays still. */
+    :target .cloud { animation: glide 29s ease-in-out alternate infinite }
+    :target .birds { animation: glide 12s ease-in-out alternate-reverse infinite }
+    :target .wing { animation: flap 1.9s ease-in-out infinite }
+    :target .sun { animation: sink 20s ease-in-out alternate infinite }
+    :target .halo { animation: breathe 5s ease-in-out alternate infinite }
+    :target .passage { animation: sail 19s ease-in-out alternate infinite }
+    :target .hull { animation: bob 2.4s ease-in-out alternate infinite }
+    :target .cloth { animation: wind 3.7s ease-in-out alternate infinite }
+    :target .flag { animation: wind .8s ease-in-out alternate-reverse infinite }
+    :target .wake { animation: trail 2.8s ease-out infinite }
+    :target .wave { animation: flow 4.6s ease-in-out alternate infinite }
+    :target .foam { animation: flow 3.2s ease-in-out alternate-reverse infinite }
+    :target .flicker { animation: glint 1.5s ease-in-out alternate infinite }
+    :target .sweep { animation: beacon 7.4s ease-in-out infinite }
+    :target .lamp { animation: breathe 1.8s ease-in-out alternate infinite }
+    @keyframes glide { from { transform:translate(-48px,4px) } to { transform:translate(54px,-7px) } }
+    @keyframes flap { 0%,55%,100% { transform:scaleY(1) } 25% { transform:scaleY(-.3) } }
+    @keyframes sink { from { transform:translateY(-5px) } to { transform:translateY(12px) } }
+    @keyframes breathe { from { opacity:.48 } to { opacity:1 } }
+    @keyframes sail { from { transform:translate(-42px,0) } to { transform:translate(72px,-4px) } }
+    @keyframes bob { from { transform:translateY(-2px) rotate(-3deg) } to { transform:translateY(2px) rotate(3deg) } }
+    @keyframes wind { from { transform:scaleX(.82) } to { transform:scaleX(1.04) } }
+    @keyframes trail { 0% { opacity:0;transform:scaleX(.55) } 32% { opacity:.9 } 100% { opacity:0;transform:scaleX(1.28) translateY(6px) } }
+    @keyframes flow { from { transform:translate(-24px,-2px) } to { transform:translate(21px,3px) } }
+    @keyframes glint { from { opacity:.27;transform:translate(-7px,-1px) } to { opacity:1;transform:translate(6px,2px) } }
+    @keyframes beacon { 0%,100% { opacity:0;transform:rotate(-10deg) scaleX(.3) } 50% { opacity:.85;transform:rotate(4deg) scaleX(1) } }
+  </style>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#040e29"/><stop offset=".33" stop-color="#19376b"/><stop offset=".66" stop-color="#526396"/><stop offset=".89" stop-color="#dd8871"/><stop offset="1" stop-color="#ffbd81"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#ffdb87"/><stop offset=".31" stop-color="#ff9d5d" stop-opacity=".85"/><stop offset="1" stop-color="#ff7564" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="disc" x2="0" y2="1">
+      <stop stop-color="#fffce2"/><stop offset="1" stop-color="#ffc579"/>
+    </linearGradient>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#ffa36a"/><stop offset=".05" stop-color="#887798"/><stop offset=".21" stop-color="#334d85"/><stop offset=".48" stop-color="#15386e"/><stop offset=".8" stop-color="#0a2147"/><stop offset="1" stop-color="#03091c"/>
+    </linearGradient>
+    <radialGradient id="mirror" cx=".5" cy="0" r=".5" gradientTransform="scale(1 1.85)">
+      <stop stop-color="#ffe9a6"/><stop offset=".27" stop-color="#ff9c69" stop-opacity=".88"/><stop offset="1" stop-color="#c66366" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beam">
+      <stop stop-color="#ffe5ac" stop-opacity=".05"/><stop offset="1" stop-color="#fff1bc"/>
+    </linearGradient>
+    <linearGradient id="canvas" x2=".8" y2=".4">
+      <stop stop-color="#a1afcc"/><stop offset=".78" stop-color="#fff1d0"/><stop offset="1" stop-color="#ffc485"/>
+    </linearGradient>
+    <g id="gull" stroke="#050f28" stroke-width="2" stroke-linecap="round" fill="none">
+      <path class="wing" d="M-10-5Q-3-5 0 0Q3-6 9-7"/>
+    </g>
+    <path id="ripple" d="M-50 0q80-4 152-1t125 0h28l-60 3q-84-4-148 0zm328 1q41-4 76 0zm115-3h34l-51 2zm46 0q50-5 124 0t163-1l31 4q-52-4-115-1t-103-2z"/>
+    <path id="gold" d="M400 0l52-2 34 2-24 1zm-29 6 73-1-28 2zm76 3 61-1-20 2zm-31 5 53-2 9 2zm-25 4 38-1-22 3zm47 4 63-3-28 3z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h720v146H0z"/>
+  <ellipse cx="438" cy="125" rx="253" ry="130" fill="url(#glow)" opacity=".7"/>
+  <circle class="halo" cx="438" cy="121" r="110" fill="url(#glow)"/>
+  <circle class="sun" cx="438" cy="113" r="44" fill="url(#disc)"/>
+  <g class="cloud" fill="#a7c7ff" opacity=".26">
+    <path d="M-90 57Q13 50 85 53T247 35Q136 63-90 62M135 66l203-16-125 14zM506 34q64-10 110-8t176-18l-8 8q-120 16-278 18M-74 18Q127 35 287 4Q187 41-80 29M330 35l189-17-135 17zM467 50l327-19-6 8z"/>
+  </g>
+  <g class="cloud" style="animation-direction:alternate-reverse;animation-duration:18s" fill="#ffc79c" opacity=".63">
+    <path d="M43 92L314 76L244 85ZM320 105Q372 102 445 105L358 107ZM449 91L636 73L552 85ZM369 60L518 52L487 57ZM220 114L413 110L318 115Z"/>
+  </g>
+  <path fill="#66527a" d="M0 97L94 86L153 112L234 94L312 123L353 119L410 144H0M720 78L625 86L588 110L556 107L488 144H720"/>
+  <path fill="#253764" d="M0 76L54 68L153 113L184 108L210 117L247 115L346 144H0M720 45L654 75L603 114L582 112L522 144H720"/>
+  <path fill="#0e204b" d="M0 41L41 62L95 70L155 122L182 120L256 144H0M720 63L668 92L628 103L607 124L559 144H720"/>
+  <path fill="#070f26" d="M0 65L55 93L77 95L96 113L171 130L200 144H0M720 88L687 111L619 124L570 144H720"/>
+  <g transform="translate(638 87)">
+    <path d="M-7 33L-4 6H4L8 33ZM-7 5H7V8H-7ZM-7-4L0-10L7-4Z" fill="#070e23"/>
+    <path d="M-4 6L-7 33L-3 32L-1 6Z" fill="#d69b77"/>
+    <path class="sweep" d="M0-2L-144-21V14L0 2Z" fill="url(#beam)"/>
+    <circle class="lamp" r="20" fill="url(#glow)"/>
+    <path fill="#fff7bd" d="M-4-3H4V4H-4Z"/>
+  </g>
+  <g class="birds">
+    <use href="#gull" transform="translate(291 66) scale(1.25)"/>
+    <use href="#gull" transform="translate(324 50) scale(.83)"/>
+    <use href="#gull" transform="translate(346 72) scale(.59)"/>
+  </g>
+  <path fill="url(#water)" d="M0 143h720v121H0z"/>
+  <path fill="url(#mirror)" d="M283 143H593V264H283Z"/>
+  <g class="wave" fill="#081e4d" opacity=".65">
+    <use href="#ripple" y="149"/><use href="#ripple" y="160"/><use href="#ripple" y="175"/>
+    <use href="#ripple" transform="translate(745 184) scale(-1.12 1.2)"/><use href="#ripple" y="206"/>
+    <path d="M-36 175Q56 160 137 173T327 174Q244 195 110 186T-31 192ZM779 166Q699 156 629 171L502 181Q558 193 632 177T777 173Z"/>
+  </g>
+  <g fill="#ffe4aa">
+    <use href="#gold" y="145"/>
+    <g class="flicker"><use href="#gold" y="151"/><use href="#gold" y="179" opacity=".63"/></g>
+    <g class="flicker" style="animation-delay:-1s;animation-duration:1.1s">
+      <use href="#gold" transform="translate(881 165) scale(-1 1.55)"/>
+      <use href="#gold" transform="translate(-143 202) scale(1.35 1.9)" opacity=".5"/>
+    </g>
+    <path class="foam" opacity=".68" d="M322 158L407 156L363 159ZM458 173L540 170L475 174ZM392 196L470 195L438 198ZM397 223L455 221L424 224Z"/>
+  </g>
+  <g class="passage">
+    <g transform="translate(250 193)">
+      <g fill="#d2e1ff">
+        <path class="wake" d="M-24 0L-150 4L-105 6ZM-33 6L-113 10L-68 10Z"/>
+        <path class="wake" style="animation-delay:-1.4s" d="M-25 2L-105 6L-66 7ZM-30 5L-75 11L-71 12Z"/>
+      </g>
+      <g class="hull">
+        <path fill="#040b22" d="M-33-8Q-4-5 37-10L21 1H-21ZM0-9V-85H2V-9Z"/>
+        <path fill="#ffc881" d="M-29-7L35-10L29-8L-25-5Z"/>
+        <g transform="translate(0 -84)"><path class="flag" fill="#ff774a" d="M0 0L-19 5L0 7Z"/></g>
+        <g class="cloth">
+          <path fill="url(#canvas)" d="M-3-78Q-32-49-33-15L-3-11Z"/>
+          <path fill="#bd7d65" d="M-4-19L-33-15L-4-11Z"/>
+          <path fill="none" stroke="#97736e" opacity=".64" d="M-3-76Q-22-51-25-16M-22-48L-3-45M-31-26L-3-24"/>
+        </g>
+        <path fill="#ed854e" d="M5-62Q14-24 33-14L5-12Z"/>
+        <path fill="#ffe4a0" d="M5-62L31-14Q14-26 5-62Z"/>
+      </g>
+      <path fill="#030e27" opacity=".8" d="M-27 3H29L9 6L32 10L-30 9L-4 6ZM-30 15L4 11L19 15Z"/>
+      <path class="flicker" fill="#efbc93" d="M-29 12H-4L-18 15ZM-20 18H6L-8 20ZM6 15H26L9 17ZM-16 24H0L-11 26Z"/>
+    </g>
+  </g>
+  <g fill="#2f5595" class="foam">
+    <path d="M-44 228Q50 204 132 216T321 220Q242 233 132 220T-42 239M765 187Q670 211 609 208T505 211Q641 227 760 198Z"/>
+    <use href="#ripple" y="225"/><use href="#ripple" y="247"/>
+    <path d="M-44 244Q101 211 215 240T464 242Q342 276 186 247T-37 261M763 210Q722 241 633 234T487 249Q546 226 625 227T752 209"/>
+  </g>
+  <path class="wave" fill="#83b3ed" opacity=".75" d="M-40 200Q47 185 147 202Q60 192-40 207M-40 246Q34 223 149 239Q50 230-40 250M539 216Q635 211 770 180Q616 224 539 216M95 171L154 169L138 171ZM196 234L238 236L220 237Z"/>
+  <path fill="#02091c" d="M0 243Q74 225 166 253L300 264H0M720 226Q666 246 609 243L498 264H720"/>
+</svg>

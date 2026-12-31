@@ -179,7 +179,7 @@ export function SettingsSheet({
 
   // Системная панель вкладок iOS 26 лежит над веб-вью и закрыла бы низ
   // шторки — на время шторки она уходит (lib/nativeTabBar.ts).
-  useEffect(() => suppressNativeTabBar(), []);
+  useLayoutEffect(() => suppressNativeTabBar(), []);
 
   // Esc — для десктопа и внешней клавиатуры.
   useEffect(() => {
@@ -723,7 +723,7 @@ function AuroraColourCard({ variant }: { variant: AuroraVariant }) {
   );
 }
 
-/** Все десять тем. Однотонные карточки показывают контраст текста,
+/** Все темы. Однотонные карточки показывают контраст текста,
  *  пейзажные используют те же изображения, что и фон приложения. */
 const THEME_PREVIEW: Record<Theme,
   { canvas: string; ink: string; glow?: string; glowSize?: string }> = {
@@ -732,6 +732,10 @@ const THEME_PREVIEW: Record<Theme,
   pixels: { canvas: '#0c1729', ink: '#86efcf', glow: 'var(--pixels-scene)', glowSize: 'cover' },
   neon:  { canvas: '#051813', ink: '#53ffa2', glow: 'var(--neon-scene)', glowSize: 'cover' },
   titan:  { canvas: '#090a0d', ink: '#ff606a', glow: 'var(--titan-scene)', glowSize: 'cover' },
+  saf:    { canvas: '#0b0b0c', ink: '#edc584', glow: 'var(--saf-scene)', glowSize: 'cover' },
+  carpet: { canvas: '#3f111c', ink: '#ffcd7d', glow: 'var(--carpet-scene)', glowSize: '100% 100%' },
+  suzani: { canvas: '#102f29', ink: '#ffa994', glow: 'var(--suzani-scene)', glowSize: '100% 100%' },
+  tide:   { canvas: '#030818', ink: '#accfff', glow: 'var(--tide-scene)', glowSize: 'cover' },
   grove:  { canvas: '#061f20', ink: '#ffd471', glow: 'var(--grove-scene)', glowSize: 'cover' },
   tokyo:  { canvas: '#191322', ink: '#ffaccb', glow: 'var(--tokyo-scene)', glowSize: 'cover' },
   aurora: {

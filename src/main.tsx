@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App.tsx';
 import './styles/reading-glass.css';
+import './styles/textile.css';
 import { AudioProvider } from './hooks/AudioProvider';
 import { initSentry } from './lib/sentry';
 import { initGlobalErrorHandlers } from './lib/globalErrors';

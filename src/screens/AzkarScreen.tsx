@@ -1,4 +1,5 @@
 import { completed, useAzkarDay } from '../hooks/useAzkarDay';
+import { textileTheme } from '../lib/textile';
 import { loadTasbih } from '../lib/tasbih';
 import '../styles/azkar.css';
 import { useEffect, useRef, useState } from 'react';
@@ -68,7 +69,19 @@ export function AzkarScreen({ theme, setTheme, onOpenCategory, onOpenTasbih, act
       )}
 
       <div className="az-hero">
-        <div key={theme} className="az-panorama" aria-hidden />
+        <div key={theme} className="az-panorama" aria-hidden>
+          {textileTheme(theme) && total > 0 && (
+            <svg className="az-thread" viewBox="-50 -50 100 100">
+              {Array.from({ length: total }, (_, i) => (
+                <circle key={i} cx="0" cy="-43" r="2.8"
+                  transform={`rotate(${i * 360 / total})`}
+                  fill={i < done ? 'var(--brand)' : 'var(--hairline-strong)'} />
+              ))}
+              <text y="1" textAnchor="middle" dominantBaseline="central" fill="var(--thread)"
+                fontSize="28" className="display-serif">{Math.round(100 * done / total)}%</text>
+            </svg>
+          )}
+        </div>
         <LargeTitleHeader
           active={active}
           frame={frame}

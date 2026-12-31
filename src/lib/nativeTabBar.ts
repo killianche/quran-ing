@@ -41,6 +41,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Device } from '@capacitor/device';
 import { TabBar as NativeBar } from '@capawesome/capacitor-tab-bar';
+import type { Textile } from './textile';
 import type { TabId } from '../components/TabBar';
 import { themeMode, type Theme } from '../hooks/useTheme';
 
@@ -57,7 +58,7 @@ const MIN_IOS_MAJOR = 26;
  * (MainViewController.swift); 0 оставляет вызов безвредным.
  */
 const NATIVE_BAR_DROP_PT = 0;
-const TabBarOffset = registerPlugin<{ apply(o: { y: number }): Promise<void> }>('TabBarOffset');
+const TabBarOffset = registerPlugin<{ apply(o: { y: number; covered?: boolean }): Promise<void> }>('TabBarOffset');
 
 /**
  * Вкладки системной панели. Символы — SF Symbols в залитом варианте:
@@ -80,7 +81,7 @@ const NATIVE_TABS: { id: TabId; title: string; systemImage: string }[] = [
  * (светлые темы / тёмные). Плагин принимает только #RRGGBB, а CSS-переменную
  * с нативной стороны не прочитать.
  */
-export const BRAND_HEX = { light: '#7c6340', dark: '#dcc5a3', pixels: '#86efcf', tokyo: '#ffaccb', neon: '#53ffa2', titan: '#ff606a', grove: '#ffd471' } as const;
+export const BRAND_HEX = { light: '#7c6340', dark: '#dcc5a3', pixels: '#86efcf', tokyo: '#ffaccb', neon: '#53ffa2', titan: '#ff606a', grove: '#ffd471', saf: '#edc584', tide: '#accfff', carpet: '#ffcd7d', suzani: '#ffa994' } as const;
 
 /** Геометрия веб-капсулы: высота содержимого, зазор и подрезка зоны. */
 export const WEB_BAR = {
@@ -94,7 +95,14 @@ export const WEB_BAR = {
 
 // Состояние показа — см. «Показ и скрытие» ниже.
 let wanted = false;
+let mounted = false;
 let shown = false;
+
+/** При закрытии окна меню уже видно вместе с подложкой, пока UIKit
+ * возвращает управление системным кнопкам. */
+export function needsTabPreview(): boolean {
+  return mode === 'native' && launchDone && (!shown || !effectiveWanted());
+}
 let launchDone = false;
 let running = false;
 let pumpTimer = 0;
@@ -105,6 +113,11 @@ let suppressed = 0;
 
 let mode: TabBarMode = Capacitor.getPlatform() === 'ios' ? 'pending' : 'web';
 const listeners = new Set<() => void>();
+const previewListeners = new Set<() => void>();
+export function subscribeTabPreview(fn: () => void) {
+  previewListeners.add(fn);
+  return () => { previewListeners.delete(fn); };
+}
 
 function applyGeometry(): void {
   invalidateTop();
@@ -128,8 +141,8 @@ function setMode(next: TabBarMode): void {
   listeners.forEach(fn => fn());
   // Ушли в веб-режим после сбоя — нативную панель, если она успела
   // показаться, убираем, иначе внизу оказались бы две панели.
-  if (next === 'web' && shown) {
-    shown = false;
+  if (next === 'web' && mounted) {
+    mounted = shown = false;
     void NativeBar.hide().catch(() => undefined);
   }
 }
@@ -153,16 +166,19 @@ export function setNativeTabSelectHandler(fn: ((id: TabId) => void) | null): voi
 }
 
 let started = false;
+let iconSet: Textile | undefined;
 let visibleIds: readonly TabId[] = [];
 
 async function applyTabs() {
-  const tabs = NATIVE_TABS.filter(tab => visibleIds.includes(tab.id));
+  const tabs = NATIVE_TABS.filter(tab => visibleIds.includes(tab.id))
+    .map(tab => iconSet ? { id: tab.id, title: tab.title, image: iconSet + '-' + tab.id } : tab);
   // Без selectedTabId плагин сохраняет активный раздел или выбирает первый.
   await NativeBar.setTabs({ tabs });
 }
 
-export async function syncNativeTabs(order: readonly TabId[]): Promise<void> {
+export async function syncNativeTabs(order: readonly TabId[], icons?: Textile): Promise<void> {
   if (mode === 'web') return;
+  iconSet = icons;
   visibleIds = order;
   if (!started) return initNativeTabBar();
   if (mode === 'native') {
@@ -191,13 +207,14 @@ async function initNativeTabBar(): Promise<void> {
       return;
     }
     const initial = visibleIds;
+    const initialIcons = iconSet;
     await applyTabs();
     await NativeBar.addListener('tabSelected', event => {
       const id = event.id as TabId;
-      if (visibleIds.includes(id)) onSelect?.(id);
+      if (suppressed === 0 && visibleIds.includes(id)) onSelect?.(id);
     });
     setMode('native');
-    if (initial !== visibleIds) await applyTabs();
+    if (initial !== visibleIds || initialIcons !== iconSet) await applyTabs();
     schedulePump();
   } catch {
     setMode('web');
@@ -214,7 +231,7 @@ let lastTint = '';
 /** Цвет выбранной вкладки под тему приложения. */
 export function tintNativeTabBar(theme: Theme): void {
   if (mode !== 'native') return;
-  const hex = theme === 'pixels' || theme === 'tokyo' || theme === 'neon' || theme === 'titan' || theme === 'grove'
+  const hex = theme !== 'aurora' && theme !== 'aurora2' && theme !== 'cosmos'
     ? BRAND_HEX[theme]
     : themeMode(theme) === 'light' ? BRAND_HEX.light : BRAND_HEX.dark;
   if (hex === lastTint) return;
@@ -231,6 +248,7 @@ export function tintNativeTabBar(theme: Theme): void {
 // следующей задаче и только если желаемое расходится с показанным.
 
 function schedulePump(): void {
+  previewListeners.forEach(fn => fn());
   if (pumpTimer) return;
   // setTimeout, а не rAF: в скрытой вкладке rAF не тикает (CLAUDE.md,
   // грабли № 5).
@@ -291,14 +309,18 @@ async function pump(): Promise<void> {
       // растворения (markLaunchFaded).
       if (target && !launchDone) break;
       if (!target) holdInset();
-      await (target ? NativeBar.show() : NativeBar.hide());
+      if (!mounted) {
+        await NativeBar.show();
+        mounted = true;
+        await TabBarOffset.apply({ y: NATIVE_BAR_DROP_PT });
+      } else {
+        // Не удаляем UITabBar из окна: это перезапускает анимацию стекла.
+        await TabBarOffset.apply({ y: NATIVE_BAR_DROP_PT, covered: !target });
+      }
       shown = target;
       if (target) waitForInset();
       invalidateTop();
-      // Сдвиг ставится на каждый показ: панель — тот же объект, но так не
-      // зависит от того, сохранил ли плагин его между показами. Старая
-      // сборка без плагина ответит отказом — панель тогда на штатном месте.
-      if (target) void TabBarOffset.apply({ y: NATIVE_BAR_DROP_PT }).catch(() => undefined);
+      previewListeners.forEach(fn => fn());
     }
   } catch {
     setMode('web');

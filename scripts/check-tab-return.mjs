@@ -32,14 +32,17 @@ try {
       PluginHeaders: [
         plugin('Haptics',['impact','vibrate','notification','selectionStart','selectionChanged','selectionEnd']),
         plugin('App',['addListener','getState']),plugin('ScreenOrientation',['lock','addListener','unlock']),plugin('Device',['getInfo']),
-        plugin('TabBar',['show','hide','setTabs','setColors','selectTabById','addListener'])],
+        plugin('TabBarOffset',['apply']), plugin('TabBar',['show','hide','setTabs','setColors','selectTabById','addListener'])],
       nativeCallback(_, method, options, fn) {
         if (options.eventName === 'tabSelected') window.chooseTab = id => fn({id});
       },
-      async nativePromise(_, method) {
+      async nativePromise(plugin, method, options) {
         if (method === 'getInfo') return { osVersion:'26.1' };
         if (method === 'show' || method === 'hide') {
-          const visible = method === 'show';
+          (window.mounts ??= []).push(method);
+        }
+        if (method === 'show' || method === 'hide' || (plugin === 'TabBarOffset' && options.covered != null)) {
+          const visible = method === 'show' || options?.covered === false;
           setTimeout(async () => {
             await window.simulateInset(visible ? 94 : 34);
             window.barVisible = visible;
@@ -65,6 +68,36 @@ try {
     await cdp.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
   };
   const results = {};
+  const preview = page.locator('nav[aria-label="Разделы"][inert][aria-hidden=true]');
+  const checkBackground = async () => {
+    assert.equal(await preview.count(), 1, 'Одна неактивная панель на странице под окном или подэкраном');
+    const box = await preview.boundingBox();
+    assert.ok(box && Math.abs(box.y - 758) < 1, 'Положение панели при перекрытии');
+  };
+  // В плеере лекций список «Уроки» закрывается кнопкой и жестом.
+  await page.evaluate(() => window.chooseTab('player'));
+  const modes = page.getByRole('group', { name: 'Режим плеера' });
+  await modes.getByRole('button', { name: 'Лекции' }).tap();
+  const lessons = page.locator('.dusk-page[aria-hidden=false] .dusk-list');
+  await lessons.waitFor();
+  await page.waitForTimeout(500);
+  for (const method of ['кнопка', 'свайп']) {
+    const before = await lessons.boundingBox();
+    await lessons.tap();
+    await bar(false);
+    const dialog = page.getByRole('dialog', { name: 'Уроки' });
+    await dialog.waitFor();
+    await page.waitForTimeout(500);
+    await checkBackground();
+    if (method === 'кнопка') await dialog.getByRole('button', { name: 'Закрыть' }).tap();
+    else await drag(170, (await dialog.boundingBox()).y + 10, 0, 360);
+    await bar(true);
+    await page.waitForTimeout(500);
+    assert.deepEqual(await lessons.boundingBox(), before, 'Уроки · ' + method);
+    assert.equal(await preview.count(), 0);
+    console.log('Уроки OK', method);
+  }
+  await modes.getByRole('button', { name: 'Коран' }).tap();
   for (const label of ['Суры','Чтец','Азкары']) {
     const azkar = label === 'Азкары';
     await page.evaluate(id => window.chooseTab(id), azkar ? 'azkar' : 'player');
@@ -77,6 +110,7 @@ try {
     else await target.locator('button').nth(label === 'Суры' ? 0 : 1).tap();
     await bar(false);
     await page.waitForTimeout(410);
+    await checkBackground();
     const hidden = await top();
     await target.evaluate(el => {
       window.positions = [];
@@ -111,7 +145,7 @@ try {
   };
   // Sample the live background during the gesture, including the frames
   // between the plugin response and the change to WebKit's safe area.
-  async function check(label, id, enter, leave = back, nativeHide = true) {
+  async function check(label, id, enter, leave = back) {
     console.log('Testing', label);
     await scroller(id).evaluate(el => {
       const marker = el.querySelector('.az-day,.dusk-names,[data-surah="114"]');
@@ -126,8 +160,9 @@ try {
       measure();
     });
     await enter();
-    if (nativeHide) await bar(false);
+    await bar(false);
     await settle();
+    await checkBackground();
     if (await page.locator('#global-error-overlay').count()) throw new Error(await page.locator('#global-error-overlay').innerText());
     await leave();
     await bar(true);
@@ -174,11 +209,11 @@ try {
   await select('podcasts');
   await bottom('podcasts');
   await check('Лекции · действия','podcasts',()=>page.locator('.pod-options').last().tap(),
-    ()=>tap('.pod-sheet[open] button[aria-label="Закрыть"]'),false);
+    ()=>tap('.pod-sheet[open] button[aria-label="Закрыть"]'));
   await select('afisha');
   await bottom('afisha');
   await check('Афиша · карточка','afisha',()=>page.locator('.af-card').last().tap(),
-    ()=>tap('.af-close'),false);
+    ()=>tap('.af-close'));
   await check('Афиша · редактор','afisha',()=>action('Управление афишей'),()=>tap('#logout'));
   await select('player');
   await tap('.dusk-page[aria-hidden=false] .dusk-names button:last-child');
@@ -199,6 +234,8 @@ try {
   await check('Чтение · мини-плеер','quran',()=>tap('[aria-label^="114. "]'));
   assert.equal(await page.locator('#global-error-overlay').count(), 0);
   assert.deepEqual(errors, []);
+  assert.deepEqual(await page.evaluate(() => window.mounts), ['show']);
+  assert.equal(await preview.count(), 0);
   console.log(results);
   for (const [label, positions] of Object.entries(results))
     assert.ok(Math.max(...positions) - Math.min(...positions) < 1, label);

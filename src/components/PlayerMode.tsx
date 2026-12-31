@@ -6,6 +6,53 @@ import '../styles/dusk.css';
 export const InPlayer = createContext(false);
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// A fast tap after a fling can end without a synthetic click in Chromium.
+// Commit only a stationary tap on the active play button. Leave swipes,
+// multi-touch, keyboard activation and clicks from assistive tools alone.
+function usePlaybackTap(active: boolean) {
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!active || !el) return;
+    let tap: { button: HTMLButtonElement; x: number; y: number; time: number } | undefined;
+    const cancel = () => { tap = undefined; };
+    const start = (event: TouchEvent) => {
+      cancel();
+      if (event.touches.length !== 1 || !(event.target instanceof Element)) return;
+      const button = event.target.closest<HTMLButtonElement>('.dusk-page[aria-hidden=false] button.dusk-play:enabled');
+      if (!button) return;
+      const { clientX: x, clientY: y } = event.touches[0];
+      tap = { button, x, y, time: event.timeStamp };
+    };
+    const near = (p: Touch) => tap && Math.hypot(p.clientX - tap.x, p.clientY - tap.y) < 9;
+    const move = (event: TouchEvent) => {
+      if (event.touches.length !== 1 || !near(event.touches[0])) cancel();
+    };
+    const end = (event: TouchEvent) => {
+      const press = tap;
+      const valid = press && event.changedTouches.length === 1 && near(event.changedTouches[0]);
+      cancel();
+      if (!press || !valid || event.touches.length || event.defaultPrevented ||
+          !event.cancelable || event.timeStamp - press.time > 500) return;
+      const p = event.changedTouches[0];
+      if (!press.button.contains(document.elementFromPoint(p.clientX, p.clientY))) return;
+      event.preventDefault();
+      press.button.click();
+    };
+    el.addEventListener('touchstart', start, { passive: true });
+    el.addEventListener('touchmove', move, { passive: true });
+    el.addEventListener('touchcancel', cancel);
+    el.addEventListener('touchend', end, { passive: false });
+    return () => {
+      el.removeEventListener('touchstart', start);
+      el.removeEventListener('touchmove', move);
+      el.removeEventListener('touchcancel', cancel);
+      el.removeEventListener('touchend', end);
+    };
+  }, [active]);
+  return root;
+}
+
 // Keep the outgoing page mounted only while the selected mode animates in.
 export function PlayerMode({ podcast, active, onSwitch, quran, lectures }: {
   podcast: boolean;
@@ -14,6 +61,7 @@ export function PlayerMode({ podcast, active, onSwitch, quran, lectures }: {
   quran: ReactNode;
   lectures: ReactNode;
 }) {
+  const root = usePlaybackTap(active);
   const modes = useRef<HTMLDivElement>(null);
   const [moving, setMoving] = useState(false);
   const timer = useRef<number>();
@@ -42,7 +90,7 @@ export function PlayerMode({ podcast, active, onSwitch, quran, lectures }: {
 
   return (
     <InPlayer.Provider value>
-      <div className="dusk" data-lectures={podcast} {...swipe}>
+      <div ref={root} className="dusk" data-lectures={podcast} {...swipe}>
         <div className="dusk-switch" ref={modes} role="group" aria-label="Режим плеера">
           <span className="dusk-thumb" aria-hidden="true" />
           <button aria-pressed={!podcast} onClick={() => select(false)}><BookOpen size={18} /> Коран</button>

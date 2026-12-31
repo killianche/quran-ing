@@ -22,13 +22,7 @@
  *
  * ── Поиск ─────────────────────────────────────────────────────────────
  *
- * Ищет и суры, и текст перевода (см. lib/search.ts).  Результаты по
- * аятам показываются фрагментом с подсвеченным совпадением; тап
- * открывает суру сразу на нужном аяте.
- *
- * Поиск по переводу считается в `useDeferredValue`: набор текста
- * остаётся отзывчивым, а тяжёлый проход по 6236 аятам React выполняет
- * в фоне и не блокирует ввод.
+ * Поле открывает QuranSearchScreen. Главная остаётся в исходной позиции.
  *
  * ── Иллюстрация и вид списка (владелец 15.11.2026) ────────────────────
  *
@@ -51,14 +45,12 @@
  * (--space-hair), чтобы номер суры стоял ровно под словом «Суры».
  */
 
-import { useState, useMemo, useRef, useDeferredValue, useLayoutEffect, useEffect, useCallback, memo } from 'react';
+import { useState, useMemo, useRef, useEffect, useCallback, memo } from 'react';
 import { FastScrubber } from '../components/FastScrubber';
 import { FAST_SCROLL } from '../lib/fastScroll';
 import { SURAHS, SURAH_BY_NUMBER, type SurahMeta } from '../content/surahs';
 import { readRecents } from '../lib/recents';
-import { AYAH_LANG_LABEL, search, snippet, visibleSearchLangs, warmSearchIndex, type AyahHit } from '../lib/search';
-import { useQuranSources } from '../content/quran-sources-lazy';
-import { Appearance, Search, Close, Bookmark as BookmarkIcon, Person, TabPrayer, ICON_SIZE, Play, Pause } from '../components/icons';
+import { Appearance, Search, Bookmark as BookmarkIcon, Person, TabPrayer, ICON_SIZE, Play, Pause } from '../components/icons';
 import { ThemeSettings } from '../components/ReadingSettings';
 import { useAudioActions, useAudioState } from '../hooks/AudioProvider';
 import { reciterHasSurah } from '../lib/reciters';
@@ -69,25 +61,11 @@ import type { Theme } from '../hooks/useTheme';
 import { HitArea } from '../components/HitArea';
 import { LargeTitleHeader, type HeaderAction } from '../components/ScreenHeader';
 import type { TabFrame } from '../components/TabPager';
+import { textileTheme } from '../lib/textile';
 import { HomeScene } from '../components/HomeScene';
 
-/**
- * Единственная форма капс-подзаголовка на экране: «Продолжить чтение»
- * и заголовки секций выдачи.
- *
- * В шкале нет трекинга для прописных — `--tracking-loose` (0.01em)
- * рассчитан на мелкий строчный текст.  На капсе 11px он слипается,
- * поэтому разряд задан явно, одним значением на весь файл.
- */
-const CAP_LABEL: React.CSSProperties = {
-  fontSize: 'var(--font-caption2)',
-  lineHeight: 'var(--leading-caption2)',
-  fontWeight: 'var(--weight-semibold)',
-  letterSpacing: '0.1em',
-  textTransform: 'uppercase',
-};
-
 type Props = {
+  onSearch: () => void;
   onSelectSurah: (number: number, ayah?: number) => void;
   onBookmarks?: () => void;
   /** Время намаза — кнопкой в шапке (в нижнем меню его больше нет). */
@@ -147,28 +125,9 @@ function usePressPrefetch(surah: number) {
   };
 }
 
-export function SurahPicker({ onSelectSurah, onBookmarks, onPrayer, onAccount, theme, setTheme, active = true, frame }: Props) {
-  const [query, setQuery] = useState('');
+export function SurahPicker({ onSelectSurah, onSearch, onBookmarks, onPrayer, onAccount, theme, setTheme, active = true, frame }: Props) {
   const [themeOpen, setThemeOpen] = useState(false);
   const themeBtnRef = useRef<HTMLButtonElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  // Поиск по 6236 переводам — работа заметная.  useDeferredValue
-  // отдаёт вводу приоритет: буквы появляются сразу, список
-  // догоняет следующим кадром.
-  const deferredQuery = useDeferredValue(query);
-  const searching = query.trim().length > 0;
-  // Словарь переводов лежит отдельным чанком, чтобы не задерживать старт.
-  // Начинаем тянуть его при первом же вводе; обычно он уже прогрет в простое
-  // (см. warmQuranSources в App.tsx), и ждать не приходится.
-  const sourcesReady = useQuranSources(searching) != null;
-  const results = useMemo(
-    () => search(deferredQuery, { langs: visibleSearchLangs() }),
-    // sourcesReady в зависимостях намеренно: как только словарь доехал,
-    // выдачу нужно пересчитать — сам запрос при этом не менялся.
-    [deferredQuery, sourcesReady],
-  );
-
   // Перечитываются при возврате на главную: она больше не монтируется
   // заново после суры (паркуется), а прочитанное только что должно стать
   // первой карточкой.
@@ -185,8 +144,7 @@ export function SurahPicker({ onSelectSurah, onBookmarks, onPrayer, onAccount, t
   // Попап оформления — портал в body: у припаркованной главной он остался
   // бы висеть над сурой.
   useEffect(() => { if (!active) setThemeOpen(false); }, [active]);
-  const searchRef = useRef<HTMLDivElement>(null);
-
+  const textile = textileTheme(theme);
   const actions: HeaderAction[] = [
     ...(onPrayer ? [{ key: 'prayer', label: 'Намаз', icon: <TabPrayer size={ICON_SIZE.md} />, onClick: onPrayer }] : []),
     ...(onBookmarks ? [{ key: 'bookmarks', label: 'Закладки', icon: <BookmarkIcon size={ICON_SIZE.md} />, onClick: onBookmarks }] : []),
@@ -206,35 +164,6 @@ export function SurahPicker({ onSelectSurah, onBookmarks, onPrayer, onAccount, t
   const barRef = useRef<HTMLElement | null>(null);
   /** Нижняя кромка панели в координатах окна. */
   const barBottom = () => barRef.current?.getBoundingClientRect().bottom ?? 0;
-
-  /**
-   * Поднять поле поиска к панели: клавиатура закроет половину экрана, а
-   * поле стоит под заголовком и «Недавними» — выдача должна быть видна над
-   * клавиатурой, как в системных списках iOS.
-   */
-  const raiseSearch = (smooth: boolean) => {
-    const field = searchRef.current;
-    if (!field) return;
-    // Прокручивается страница вкладки (TabPager), а не окно; без неё —
-    // окно, как прежде.
-    const scroller = frame?.scroller;
-    const current = scroller ? scroller.scrollTop : window.scrollY;
-    const top = field.getBoundingClientRect().top + current - barBottom() - 8;
-    if (Math.abs(current - top) < 1) return;
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    (scroller ?? window).scrollTo({ top, behavior: smooth && !reduce ? 'smooth' : 'auto' });
-  };
-
-  /**
-   * Первая буква убирает «Недавние» и список сур — документ укорачивается,
-   * и браузер срезал бы прокрутку до нуля: поле уехало бы обратно под
-   * заголовок, под клавиатуру. Поэтому у блока выдачи минимальная высота в
-   * экран (ниже), а здесь поле возвращается к панели сразу, до кадра.
-   */
-  useLayoutEffect(() => {
-    if (searching) raiseSearch(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searching]);
 
   return (
     <div style={{ position: 'relative', zIndex: 1, minHeight: '100dvh' }}>
@@ -257,120 +186,53 @@ export function SurahPicker({ onSelectSurah, onBookmarks, onPrayer, onAccount, t
         <LargeTitleHeader
           frame={frame}
           title="Коран"
-          actionGroups={[actions, accountGroup]}
+          actionGroups={textile ? [actions.slice(0, -1), [...actions.slice(-1), ...accountGroup]] : [actions, accountGroup]}
           headerRef={barRef}
           active={active}
         />
-        {/* Иллюстрация — только на полном экране: при поиске выдаче нужно
-            всё место над клавиатурой. */}
-        {!searching && <HomeScene />}
-        {!searching && recents.length > 0 && (
+        {textile ? (
+          <div aria-hidden className="home-scene textile-heading display-serif">Коран</div>
+        ) : <HomeScene />}
+        {recents.length > 0 && (
           <Recents
             recents={recents}
             onOpen={(surah, ayah) => onSelectSurah(surah, ayah)}
           />
         )}
 
-        {/* ── Поиск ─────────────────────────────────────────────────────── */}
-        <div
-          ref={searchRef}
-          style={{
-            display: 'flex', alignItems: 'center', gap: 'var(--space-snug)',
-            height: 'calc(var(--hit-min) + var(--space-tight))',
-            padding: '0 var(--space-cozy)',
-            // Капсула, а не скруглённый прямоугольник: в iOS 26 поле поиска
-            // именно пилюля, той же формы, что и плавающие панели.
-            borderRadius: 'var(--radius-pill)',
-            background: 'rgb(var(--ink-rgb) / 0.06)',
-            marginTop: searching ? 'var(--space-section)' : 0,
-            marginBottom: 'var(--space-margin)',
-          }}
-        >
-          <span aria-hidden style={{ color: 'var(--text-tertiary)', display: 'inline-flex', flexShrink: 0 }}>
-            <Search size={ICON_SIZE.md} />
-          </span>
-          <input
-            ref={inputRef}
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            // Фокус — сигнал, что сейчас будут искать: готовим поисковый
-            // словарь порциями, пока человек набирает первые буквы.
-            onFocus={() => { warmSearchIndex(); raiseSearch(true); }}
-            placeholder="Сура, номер или слово из перевода"
-            aria-label="Поиск"
-            enterKeyHint="search"
-            style={{
-              flex: 1, minWidth: 0,
-              border: 'none', outline: 'none', background: 'transparent',
-              color: 'var(--text-primary)',
-              fontFamily: 'inherit',
-              // 17 px: Body — и заодно меньше 16 iOS увеличила бы страницу
-              // при фокусе.
-              fontSize: 'var(--font-body)',
-              lineHeight: 'var(--leading-body)',
-              letterSpacing: 'var(--tracking-tight)',
-            }}
-          />
-          {query && (
-            <button
-              onClick={() => { setQuery(''); inputRef.current?.focus(); }}
-              aria-label="Очистить"
-              className="icon-btn"
-              style={{
-                position: 'relative',
-                width: '30px', height: '30px', flexShrink: 0,
-                color: 'var(--text-tertiary)',
-              }}
-            >
-              <Close size={ICON_SIZE.sm} />
-              <HitArea />
-            </button>
-          )}
-        </div>
+        <button type="button" aria-label="Поиск" onClick={onSearch} className="qs-launch">
+          <Search size={ICON_SIZE.md} />
+          <span>Сура, номер или слово</span>
+        </button>
 
-        {searching
-          ? (
-            // Высота в экран: короткая выдача не должна укорачивать документ
-            // так, что поле съедет вниз (см. эффект подъёма поиска выше).
-            <div style={{ minHeight: 'calc(100dvh - env(safe-area-inset-top) - 140px)' }}>
-              <SearchResults results={results} onOpen={onSelectSurah} />
-            </div>
-          )
-          : (
-            <>
-              <SurahList surahs={SURAHS} onSelect={onSelectSurah} readAyah={readAyah} />
-              {/* Быстрая прокрутка: удержание на номере суры и протяжка
-                  вверх-вниз. Только при полном списке — в результатах поиска номера
-                  идут вразбивку, и прокрутка по ним была бы бессмыслицей. */}
-              <FastScrubber
-                // Припаркованная главная слушала бы касания экрана суры.
-                enabled={FAST_SCROLL.surahList && active}
-                count={SURAHS.length}
-                // Полоса захвата — от самого края экрана до начала названия
-                // суры (владелец 2026-10-04: «от края до главной буквы, чтобы
-                // большую площадь занимал»). Прежде 10…54 px — у самого края
-                // палец промахивался мимо полосы.
-                left={0}
-                width={scrubWidth}
-                // От нижней кромки закреплённой панели: строка под стеклом
-                // не должна запускать прокрутку.
-                topInset={() => barBottom() + 8}
-                // Функция: высота системной панели iOS 26 известна только
-                // по факту, её меряют в момент жеста.
-                bottomInset={() => tabBarTopPx() + 24}
-                startAt={сураПодПальцем}
-                onScrub={n => кСуре(n, frame?.scroller)}
-                // Только со строки суры. Полоса по координатам ловила и мини-плеер
-                // над панелью вкладок, и шапку, и заголовки джузов (ревью 10.09.2026);
-                // владелец просил именно «удержание на номере».
-                // Касание — на строке суры. У края под пальцем поле
-                // колонки, а не строка, поэтому строку ищем и по высоте
-                // касания: иначе у самого края жест не начинался.
-                canStart={(t, _x, y) => !!t?.closest('[data-surah]') || сураНаВысоте(y) !== null}
-                label={n => ({ big: String(n), small: SURAH_BY_NUMBER[n]?.transliteration })}
-              />
-            </>
-          )}
+        <SurahList surahs={SURAHS} onSelect={onSelectSurah} readAyah={readAyah} />
+        <FastScrubber
+          // Припаркованная главная слушала бы касания экрана суры.
+          enabled={FAST_SCROLL.surahList && active}
+          count={SURAHS.length}
+          // Полоса захвата — от самого края экрана до начала названия
+          // суры (владелец 2026-10-04: «от края до главной буквы, чтобы
+          // большую площадь занимал»). Прежде 10…54 px — у самого края
+          // палец промахивался мимо полосы.
+          left={0}
+          width={scrubWidth}
+          // От нижней кромки закреплённой панели: строка под стеклом
+          // не должна запускать прокрутку.
+          topInset={() => barBottom() + 8}
+          // Функция: высота системной панели iOS 26 известна только
+          // по факту, её меряют в момент жеста.
+          bottomInset={() => tabBarTopPx() + 24}
+          startAt={сураПодПальцем}
+          onScrub={n => кСуре(n, frame?.scroller)}
+          // Только со строки суры. Полоса по координатам ловила и мини-плеер
+          // над панелью вкладок, и шапку, и заголовки джузов (ревью 10.09.2026);
+          // владелец просил именно «удержание на номере».
+          // Касание — на строке суры. У края под пальцем поле
+          // колонки, а не строка, поэтому строку ищем и по высоте
+          // касания: иначе у самого края жест не начинался.
+          canStart={(t, _x, y) => !!t?.closest('[data-surah]') || сураНаВысоте(y) !== null}
+          label={n => ({ big: String(n), small: SURAH_BY_NUMBER[n]?.transliteration })}
+        />
       </div>
     </div>
   );
@@ -608,25 +470,6 @@ function SurahList({ surahs, onSelect, readAyah }: {
   );
 }
 
-/** Заголовок раздела в результатах поиска. */
-function SectionHeading({ text }: { text: string }) {
-  return (
-    <div style={{
-      display: 'flex', alignItems: 'center', gap: 'var(--space-cozy)',
-      padding: 'var(--space-section) var(--space-hair) var(--space-snug)',
-    }}>
-      <span style={{
-        ...CAP_LABEL,
-        color: 'var(--text-tertiary)',
-        flexShrink: 0,
-      }}>
-        {text}
-      </span>
-      <span aria-hidden style={{ flex: 1, height: '1px', background: 'var(--hairline)' }} />
-    </div>
-  );
-}
-
 /**
  * Не больше двух строк — и перенос, а не многоточие.
  *
@@ -704,7 +547,7 @@ function ListenButton({ meta, sounding, hasRecording, size }: {
         : hasRecording
           ? `Слушать суру ${meta.transliteration} целиком`
           : `${meta.transliteration}: у выбранного чтеца нет записи`}
-      className="icon-btn"
+      className="icon-btn surah-listen"
       style={{
         position: 'relative', flexShrink: 0,
         width: `${size}px`, height: `${size}px`, borderRadius: '50%',
@@ -790,7 +633,7 @@ const SurahRow = memo(function SurahRow({
           fontFamily: 'inherit', color: 'inherit', WebkitTapHighlightColor: 'transparent',
         }}
       >
-        <span style={{ flex: 1, minWidth: 0, display: 'grid', gap: '1px' }}>
+        <span className="surah-summary" style={{ flex: 1, minWidth: 0, display: 'grid', gap: '1px' }}>
           <span aria-hidden data-surah-num="" style={{
             justifySelf: 'start',
             display: 'inline-flex', alignItems: 'center', gap: '6px',
@@ -799,7 +642,7 @@ const SurahRow = memo(function SurahRow({
             fontVariantNumeric: 'tabular-nums',
           }}>
             {sounding && <SoundingBars />}
-            Сура {meta.number}
+            <span><span className="surah-prefix">Сура </span>{meta.number}</span>
           </span>
           <span data-surah-title="" style={{
             fontSize: 'var(--font-body)', lineHeight: 'var(--leading-body)',
@@ -847,145 +690,3 @@ const SurahRow = memo(function SurahRow({
     </div>
   );
 });
-
-// ─── Результаты поиска ───────────────────────────────────────────────────
-
-function SearchResults({ results, onOpen }: {
-  results: ReturnType<typeof search>;
-  onOpen: (surah: number, ayah?: number) => void;
-}) {
-  const { surahs, ayahs, truncated, tooShortForText, notReady } = results;
-  const nothing = surahs.length === 0 && ayahs.length === 0;
-
-  if (nothing) {
-    return (
-      <p style={{
-        textAlign: 'center',
-        padding: 'calc(var(--space-section) * 2) var(--space-margin)',
-        fontSize: 'var(--font-subhead)',
-        lineHeight: 'var(--leading-subhead)',
-        color: 'var(--text-tertiary)',
-      }}>
-        {notReady
-          ? 'Готовим перевод…'
-          : tooShortForText
-            ? 'Введите хотя бы три буквы, чтобы искать по переводу'
-            : 'Ничего не найдено'}
-      </p>
-    );
-  }
-
-  return (
-    <div>
-      {surahs.length > 0 && (
-        <>
-          <SectionHeading text={`Суры · ${surahs.length}`} />
-          <SurahList surahs={surahs} onSelect={onOpen} />
-        </>
-      )}
-
-      {ayahs.length > 0 && (
-        <>
-          <SectionHeading
-            text={`В переводе · ${ayahs.length}${truncated ? '+' : ''}`}
-          />
-          {ayahs.map(h => (
-            <AyahHitRow
-              key={`${h.surah}:${h.ayah}`}
-              hit={h}
-              onClick={() => onOpen(h.surah, h.ayah)}
-            />
-          ))}
-          {truncated && (
-            <p style={{
-              padding: 'var(--space-cozy) var(--space-hair) 0',
-              fontSize: 'var(--font-caption1)',
-              lineHeight: 'var(--leading-caption1)',
-              color: 'var(--text-tertiary)',
-            }}>
-              Показаны первые {ayahs.length}. Уточните запрос, чтобы
-              совпадений стало меньше.
-            </p>
-          )}
-        </>
-      )}
-
-      {tooShortForText && surahs.length > 0 && (
-        <p style={{
-          padding: 'var(--space-margin) var(--space-hair) 0',
-          fontSize: 'var(--font-caption1)',
-          lineHeight: 'var(--leading-caption1)',
-          color: 'var(--text-tertiary)',
-        }}>
-          Для поиска по переводу введите хотя бы три буквы.
-        </p>
-      )}
-    </div>
-  );
-}
-
-function AyahHitRow({ hit, onClick }: { hit: AyahHit; onClick: () => void }) {
-  const [pressed, setPressed] = useState(false);
-  const s = snippet(hit);
-  return (
-    <button
-      onClick={onClick}
-      onPointerDown={() => setPressed(true)}
-      onPointerUp={() => setPressed(false)}
-      onPointerLeave={() => setPressed(false)}
-      onPointerCancel={() => setPressed(false)}
-      style={{
-        display: 'block', width: '100%', textAlign: 'left',
-        padding: 'var(--space-cozy) var(--space-hair)',
-        border: 'none',
-        borderBottom: '1px solid var(--hairline-soft, var(--hairline))',
-        background: pressed
-          ? 'rgb(var(--ink-rgb) / 0.05)'
-          : 'transparent',
-        cursor: 'pointer', fontFamily: 'inherit', color: 'inherit',
-        transition: 'background var(--dur-fast) var(--ease-standard)',
-      }}
-    >
-      <span style={{
-        display: 'inline-block', marginBottom: 'var(--space-snug)',
-        padding: 'var(--space-tight) var(--space-snug)',
-        borderRadius: 'var(--radius-pill)',
-        border: '1px solid var(--hairline)',
-        fontSize: 'var(--font-caption2)',
-        fontWeight: 'var(--weight-regular)',
-        lineHeight: 1,
-        color: 'var(--text-tertiary)',
-        fontVariantNumeric: 'tabular-nums',
-      }}>
-        {hit.surahTitle} · {hit.surah}:{hit.ayah} · {AYAH_LANG_LABEL[hit.lang]}
-      </span>
-      <span lang={hit.lang} style={{
-        display: 'block',
-        fontSize: 'var(--font-subhead)',
-        lineHeight: 'var(--leading-subhead)',
-        color: 'var(--text-secondary)',
-        letterSpacing: 'var(--tracking-tight)',
-      }}>
-        {s.before}
-        {/* Подсветка совпадения — фоном, а не цветом текста: цвет уже
-            занят под караоке-подсветку в чтении, и два разных смысла
-            одного приёма путали бы.
-
-            Скругление 3px намеренно вне шкалы радиусов: она начинается
-            с --radius-chip (8px), а это не плашка, а подложка под два-три
-            слова внутри строки — на восьми пикселях она превращается в
-            капсулу и рвёт строку на куски. */}
-        <mark style={{
-          background: 'rgb(var(--ink-rgb) / 0.14)',
-          color: 'var(--text-primary)',
-          borderRadius: '3px',
-          padding: '0 var(--space-hair)',
-          fontWeight: 'var(--weight-semibold)',
-        }}>
-          {s.match}
-        </mark>
-        {s.after}
-      </span>
-    </button>
-  );
-}

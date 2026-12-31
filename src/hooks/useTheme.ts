@@ -18,10 +18,10 @@ import { useState, useEffect } from 'react';
 
 export type ThemeMode = 'light' | 'dark' | 'cosmic';
 
-export type Theme = 'light' | 'dark' | 'aurora' | 'aurora2' | 'cosmos' | 'pixels' | 'tokyo' | 'neon' | 'titan' | 'grove';
+export type Theme = 'light' | 'dark' | 'aurora' | 'aurora2' | 'cosmos' | 'pixels' | 'tokyo' | 'neon' | 'titan' | 'grove' | 'saf' | 'tide' | 'carpet' | 'suzani';
 
 /** Допустимые темы. Порядок в настройках не определяет тему первого запуска. */
-export const ALL_THEMES: Theme[] = ['aurora', 'aurora2', 'cosmos', 'dark', 'light', 'pixels', 'tokyo', 'neon', 'titan', 'grove'];
+export const ALL_THEMES: Theme[] = ['aurora', 'aurora2', 'cosmos', 'dark', 'light', 'pixels', 'tokyo', 'neon', 'titan', 'grove', 'saf', 'tide', 'carpet', 'suzani'];
 
 export const THEME_LABELS: Record<Theme, string> = {
   light:  'Светлая',
@@ -40,6 +40,10 @@ export const THEME_LABELS: Record<Theme, string> = {
   neon: 'Неон',
   titan: 'Титан',
   grove: 'Чаща',
+  saf: 'Ряды',
+  tide: 'Прилив',
+  carpet: 'Ковёр',
+  suzani: 'Сюзане',
 };
 
 /** Синхронно с FIRST_RUN в index.html, до первого кадра React. */
@@ -77,7 +81,7 @@ export function themeMode(t: Theme): ThemeMode {
 }
 
 /** Светлая ли тема по существу.  Отдельная функция, потому что
- *  светлых тем две (light, aurora) и сравнение `t === 'light'` то и дело
+ *  светлых тем несколько и сравнение `t === 'light'` то и дело
  *  оказывалось бы неполным — именно так и появлялись бы баги вида
  *  «на Бежевой подсветка ведёт себя как на тёмной». */
 export function isLightTheme(t: Theme): boolean {

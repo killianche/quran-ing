@@ -620,10 +620,10 @@
   outline-offset: -2px;
 }
 
-:is([data-theme="pixels"], [data-theme="tokyo"], [data-theme="neon"], [data-theme="titan"], [data-theme="grove"]) .pod-library {
+:is([data-theme="pixels"], [data-theme="tokyo"], [data-theme="neon"], [data-theme="titan"], [data-theme="grove"], [data-theme="saf"], [data-theme="tide"], [data-theme="carpet"], [data-theme="suzani"]) .pod-library {
   background: linear-gradient(var(--brand-soft), transparent 185px), var(--canvas);
 }
-:is([data-theme="pixels"], [data-theme="tokyo"], [data-theme="neon"], [data-theme="titan"], [data-theme="grove"]) :is(.pod-seal) {
+:is([data-theme="pixels"], [data-theme="tokyo"], [data-theme="neon"], [data-theme="titan"], [data-theme="grove"], [data-theme="saf"], [data-theme="tide"], [data-theme="carpet"], [data-theme="suzani"]) :is(.pod-seal) {
   color: var(--brand);
 }
 [data-theme="pixels"] :is(.pod-author, .pod-chips button::before, .pod-preview, .pod-stack-back, .pod-find label) {

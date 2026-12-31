@@ -48,12 +48,13 @@ const MAX_AYAH_HITS = 60;
  *  буквах совпадёт половина Корана — это не результат, а шум. */
 const MIN_QUERY_FOR_TEXT = 3;
 
-export type AyahLang = 'inh' | 'ru';
+export type AyahLang = 'inh' | 'ru' | 'ar';
 
 /** Подпись перевода в выдаче поиска. */
 export const AYAH_LANG_LABEL: Record<AyahLang, string> = {
   inh: 'ингушский',
   ru: 'русский',
+  ar: 'арабский',
 };
 
 export type AyahHit = {
@@ -154,6 +155,8 @@ function foldChar(s: string, i: number): string {
     const b = base.charCodeAt(0);
     if ((b >= 0x61 && b <= 0x7a) || (b >= 0x41 && b <= 0x5a)) return foldLatin(base, s, i);
   }
+  if (code === 0x671) return 'ا'; // алиф васла в поисковой копии
+  if (code === 0x640) return '';
   if (COMBINING.test(ch)) return '';
   const lower = ch.toLowerCase();
   return WORD_CHAR.test(lower) ? lower : ' ';
@@ -404,25 +407,7 @@ export function search(raw: string, opts: SearchOptions = {}): SearchResult {
     if (at === -1) continue;
     lastHitKey = p.key;
     total++;
-    // Конец совпадения в оригинале: берём позицию последнего символа
-    // и добавляем единицу.  map хранит начало каждого символа, поэтому
-    // для конца смотрим следующий индекс, а на границе — длину строки.
-    const startOrig = p.map[at];
-    const lastIdx = at + norm.length - 1;
-    const endOrig = lastIdx + 1 < p.norm.length
-      ? p.map[lastIdx + 1]
-      : p.original.length;
-
-    const hit: AyahHit = {
-      surah: p.surah,
-      ayah: p.ayah,
-      lang: p.lang,
-      surahTitle: SURAH_BY_NUMBER[p.surah]?.transliteration ?? `Сура ${p.surah}`,
-      text: p.original,
-      matchStart: startOrig,
-      matchEnd: endOrig,
-    };
-    hits.push(hit);
+    hits.push(makeHit(p, at, norm.length));
     // Лимит теперь на общее число найденного, а не на одну из двух
     // корзин — иначе при обрыве терялись бы уже собранные совпадения.
     if (hits.length >= MAX_AYAH_HITS) { stoppedEarly = true; break; }
@@ -436,6 +421,179 @@ export function search(raw: string, opts: SearchOptions = {}): SearchResult {
     tooShortForText: false,
     notReady: false,
   };
+}
+
+/** Группы на главной. Для старой панели внутри суры оставляем search()
+ * с её лимитом. Здесь лимит применяется только при показе, после отбора. */
+export type QuranSearchResults = {
+  surahs: SurahMeta[];
+  address?: { surah: number; ayah: number };
+  invalidAddress?: boolean;
+  exact: AyahHit[];
+  forms: AyahHit[];
+  partial: AyahHit[];
+  notReady?: boolean;
+  tooShort?: boolean;
+};
+
+// Только известные формы русских слов. Общая отсечка окончаний смешивает
+// «долг» и «долгий», а для ингушского перевода даёт ложные совпадения.
+const families = [
+  'долг долга долгу долгом долге долги долгов долгам долгами долгах',
+  'свет света свету светом свете',
+  'мир мира миру миром мире миры миров мирам мирами мирах',
+  'милость милости милостью милостей милостям милостями милостях',
+  'намаз намаза намазу намазом намазе намазы намазов намазам намазами намазах',
+  'молитва молитвы молитве молитву молитвой молитвою молитв молитвам молитвами молитвах',
+  'терпение терпения терпению терпением терпении',
+  'прощение прощения прощению прощением прощении',
+  'покаяние покаяния покаянию покаянием покаянии',
+  'помощь помощи помощью',
+  'страх страха страху страхом страхе страхи страхов страхами',
+  'вера веры вере веру верой верою',
+  'сердце сердца сердцу сердцем сердцах сердцами сердцам сердец',
+  'вода воды воде воду водой водою вод водам водами водах',
+  'рай рая раю раем', 'ад ада аду адом аде',
+  'огонь огня огню огнем огне',
+  'солнце солнца солнцу солнцем', 'луна луны луне луну луной луною',
+  'земля земли земле землю землей землею земель землям землями землях',
+  'небо неба небу небом небе небеса небес небесам небесами небесах',
+  'гора горы горе гору горой горою гор горам горами горах',
+  'корова коровы корове корову коровой коров коровам коровами коровах',
+  'книга книги книге книгу книгой книгою книг книгам книгами книгах',
+  'коран корана корану кораном коране',
+  'аллах аллаха аллаху аллахом аллахе',
+  'господь господа господу господом господе',
+  'пророк пророка пророку пророком пророке пророки пророков пророкам пророками пророках',
+  'посланник посланника посланнику посланником посланнике посланники посланников посланникам посланниками посланниках',
+  'родитель родители родителей родителям родителями родителях родителя родителю родителем родителе',
+  'мать матери матерью матерей матерям матерями матерях',
+  'отец отца отцу отцом отце отцы отцов отцам отцами отцах',
+  'пост поста посту постом посте посты постов',
+  'смерть смерти смертью', 'жизнь жизни жизнью',
+  'день дня дню днем дне дни дней дням днями днях',
+  'ночь ночи ночью ночей ночам ночами ночах',
+  'раб раба рабу рабом рабе рабы рабов рабам рабами рабах',
+].map(line => line.split(' '));
+
+function surahKey(value: string) {
+  return normalise(value).replace(/^сура /, '').replace(/ /g, '');
+}
+
+const titles = SURAHS.map(meta => {
+  const name = surahKey(meta.transliteration);
+  const short = surahKey(meta.transliteration.replace(/^А[лнртзсшд]ь?-/, ''));
+  const keys = [name, short, surahKey(meta.russian), surahKey(meta.arabic)];
+  if (meta.number === 2) keys.push('бакра', 'albaqarah', 'albaqara', 'baqarah');
+  return { meta, keys };
+});
+
+function matchSurahs(value: string, exactOnly = false): SurahMeta[] {
+  const key = surahKey(value);
+  if (!key) return [];
+  if (/^\d+$/.test(key)) {
+    const s = SURAH_BY_NUMBER[Number(key)];
+    return s ? [s] : [];
+  }
+  const exact = titles.filter(s => s.keys.includes(key));
+  if (exact.length || exactOnly) return exact.map(s => s.meta);
+  return titles.filter(s => s.keys.some(k => k.includes(key))).map(s => s.meta);
+}
+
+let arabicRows: Prepared[] | undefined;
+function prepareArabic(sources: NonNullable<ReturnType<typeof getQuranSources>>) {
+  if (!arabicRows) {
+    arabicRows = Object.entries(sources).map<Prepared>(([key, { surah, ayah, arabic }]) =>
+      ({ key, surah, ayah, lang: 'ar', original: arabic, ...fold(arabic) }));
+    arabicRows.sort((a, b) => globalAyahNumber(a.surah, a.ayah) - globalAyahNumber(b.surah, b.ayah));
+  }
+  return arabicRows;
+}
+
+function wholeWord(text: string, query: string, first: number): number {
+  for (let i = first; i >= 0; i = text.indexOf(query, i + 1)) {
+    const end = i + query.length;
+    if ((!i || text[i - 1] === ' ') && (end === text.length || text[end] === ' ')) return i;
+  }
+  return -1;
+}
+
+function makeHit(p: Prepared, at: number, length: number): AyahHit {
+  // За последней буквой сохраняем огласовки, но не знак конца предложения.
+  let end = p.map[at + length - 1] + 1;
+  while (end < p.original.length && COMBINING.test(p.original[end])) end++;
+  return {
+    surah: p.surah, ayah: p.ayah, lang: p.lang, text: p.original,
+    surahTitle: SURAH_BY_NUMBER[p.surah].transliteration,
+    matchStart: p.map[at],
+    matchEnd: end,
+  };
+}
+
+export function searchQuran(raw: string, langs: AyahLang[] = ['inh', 'ru']): QuranSearchResults {
+  const result: QuranSearchResults = { surahs: [], exact: [], forms: [], partial: [] };
+  const q = raw.trim().replace(/[٠-٩۰-۹]/g, ch => String(ch.charCodeAt(0) & 15));
+  const ref = q.match(/^(.+?)(?:\s*[:：]\s*|\s+)(\d+)$/);
+  if (ref) {
+    const matches = matchSurahs(ref[1], true);
+    const ayah = Number(ref[2]);
+    if (matches.length === 1 && ayah >= 1 && ayah <= matches[0].ayahs) {
+      result.address = { surah: matches[0].number, ayah };
+    } else {
+      result.invalidAddress = true;
+    }
+    return result;
+  }
+  const query = normalise(q);
+  if (!query) return result;
+  const direct = matchSurahs(q, true);
+  result.surahs = direct.length ? direct : matchSurahs(q);
+  if (/^(?:сура )?\d+$/i.test(query)) {
+    result.invalidAddress = !direct.length;
+    return result;
+  }
+  const arabic = /[\u0621-\u064a]/.test(query);
+  if (query.replace(/ /g, '').length < (arabic || query === 'ад' ? 2 : MIN_QUERY_FOR_TEXT)) {
+    result.tooShort = true;
+    return result;
+  }
+  const sources = getQuranSources();
+  if (!sources) return { ...result, notReady: true };
+  const candidates = arabic ? prepareArabic(sources) : prepare(sources);
+  // Словарь состоит из литералов, пользовательский ввод в RegExp не попадает.
+  const family = families.find(words => words.includes(query));
+  const forms = family && new RegExp('(?:^| )(' + family.join('|') + ')(?= |$)');
+  const groups = [result.exact, result.forms, result.partial];
+  // Оба перевода одного аята стоят рядом. Сначала сравним их, только
+  // потом сохраним одно лучшее совпадение, не нарушая порядок аятов.
+  for (let i = 0; i < candidates.length;) {
+    const key = candidates[i].key;
+    let best = groups.length;
+    let hit: AyahHit | undefined;
+    while (i < candidates.length && candidates[i].key === key) {
+      const p = candidates[i++];
+      if (best === 0 || (!arabic && !langs.includes(p.lang))) continue;
+      const first = p.norm.indexOf(query);
+      const at = wholeWord(p.norm, query, first);
+      if (at >= 0) {
+        best = 0;
+        hit = makeHit(p, at, query.length);
+        continue;
+      }
+      const form = best > 1 && p.lang === 'ru' && forms?.exec(p.norm);
+      if (form) {
+        best = 1;
+        hit = makeHit(p, form.index + form[0].length - form[1].length, form[1].length);
+      } else if (first >= 0 && best > 2) {
+        best = 2;
+        hit = makeHit(p, first, query.length);
+      }
+    }
+    if (hit) groups[best].push(hit);
+  }
+  // Совпадение внутри названия суры не должно вытеснять точный аят.
+  if (!direct.length && (result.exact.length || result.forms.length)) result.surahs = [];
+  return result;
 }
 
 /**

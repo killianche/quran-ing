@@ -558,7 +558,7 @@ export function CollapsingNavBar({
         )}
         {groups.length > 0
           ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-tight)', flexShrink: 0 }}>
+            <div className="header-action-groups" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-tight)', flexShrink: 0 }}>
               {groups.map(g => <HeaderActionGroup key={g.map(a => a.key).join('+')} actions={g} />)}
             </div>
           )

@@ -85,7 +85,7 @@ try {
   await dialog.waitFor({ state: 'detached' });
   await page.getByRole('button', { name: 'Оформление', exact: true }).click();
   await dialog.waitFor();
-  assert.equal(await dialog.locator('.ink-themes button').count(), 10);
+  assert.equal(await dialog.locator('.ink-themes button').count(), 14);
   assert.deepEqual(errors, []);
   console.log('PASS reading controls, reciter, resizing, glyph order, keyboard, history and limits');
 } finally {

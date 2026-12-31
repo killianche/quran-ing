@@ -18,6 +18,7 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { textileAssets } from './textile-assets.mjs';
 import { runInNewContext } from 'node:vm';
 import { register } from 'node:module';
 import { resolve, dirname } from 'node:path';
@@ -63,8 +64,8 @@ async function fresh(setup) {
 }
 
 const ids = ['quran', 'azkar', 'player', 'podcasts', 'questions', 'afisha'];
+for (const [file, body] of textileAssets()) same(file.pathname, readFileSync(file, 'utf8'), body);
 const TABS_CALL = 'setTabs:"quran=book.fill,azkar=moon.fill,player=play.circle.fill,podcasts=mic.fill,questions=bubble.left.and.bubble.right.fill,afisha=calendar"';
-
 // 1. iOS 26: системная панель, показ только после заставки.
 {
   const m = await fresh();
@@ -90,26 +91,32 @@ const TABS_CALL = 'setTabs:"quran=book.fill,azkar=moon.fill,player=play.circle.f
   await settle();
   same('скрыть+показать подряд не доходит до плагина', __nativeMock.calls, []);
 
-  // Уход на суру и возврат.
+  // Возврат сохраняет ту же панель и не запускает повторный show.
+  const cover = 'TabBarOffset.apply:{"y":0,"covered":true}';
+  const restore = 'TabBarOffset.apply:{"y":0,"covered":false}';
+  __nativeMock.local.length = 0;
   m.setNativeTabBarVisible(false);
   await settle();
   m.setNativeTabBarVisible(true);
   await settle();
-  same('уход и возврат — hide, затем show', __nativeMock.calls, ['hide', 'show']);
+  same('возврат без пересоздания панели', __nativeMock.calls, []);
+  same('панель остаётся в иерархии', __nativeMock.local, [cover, restore]);
+  __nativeMock.local.length = 0;
 
   // Нижняя шторка поверх экрана вкладок: панель уходит и возвращается.
   __nativeMock.calls.length = 0;
   const release = m.suppressNativeTabBar();
   await settle();
-  same('шторка открыта — панель спрятана', __nativeMock.calls, ['hide']);
+  same('шторка открыта — панель спрятана', __nativeMock.local, [cover]);
   const releaseSecond = m.suppressNativeTabBar();
   release();
   release();
   await settle();
-  same('одна из двух шторок закрыта (и дважды) — панель ещё спрятана', __nativeMock.calls, ['hide']);
+  same('одна из двух шторок закрыта (и дважды) — панель ещё спрятана', __nativeMock.local, [cover]);
   releaseSecond();
   await settle();
-  same('все шторки закрыты — панель вернулась', __nativeMock.calls, ['hide', 'show']);
+  same('все шторки закрыты — панель вернулась', __nativeMock.local, [cover, restore]);
+  same('окна без повторного монтажа панели', __nativeMock.calls, []);
 
   // Тап по системной панели доходит до обработчика.
   const taps = [];
@@ -135,12 +142,23 @@ const TABS_CALL = 'setTabs:"quran=book.fill,azkar=moon.fill,player=play.circle.f
   m.tintNativeTabBar('tokyo');
   same('Цвета новых тем', __nativeMock.calls.slice(-2), ['colors:"#86efcf"', 'colors:"#ffaccb"']);
 
-  for (const id of ['neon', 'titan', 'grove']) {
+  for (const id of ['neon', 'titan', 'grove', 'saf', 'tide', 'carpet', 'suzani']) {
     m.tintNativeTabBar(id);
     same('Нативный акцент ' + id, __nativeMock.calls.at(-1), 'colors:"' + m.BRAND_HEX[id] + '"');
   }
   m.selectNativeTab('azkar');
   same('выбор вкладки уходит в плагин', __nativeMock.calls.at(-1), 'select:"azkar"');
+}
+
+{
+  const m = await fresh();
+  for (const theme of ['carpet', 'suzani']) {
+    await m.syncNativeTabs(['quran','player'], theme);
+    same('Значки выбранных разделов ' + theme, __nativeMock.calls.filter(x => x.startsWith('setTabs')).at(-1),
+      'setTabs:"quran=' + theme + '-quran,player=' + theme + '-player"');
+  }
+  await m.syncNativeTabs(ids);
+  same('Стандартные системные значки после смены темы', __nativeMock.calls.at(-1), TABS_CALL);
 }
 
 // Меню аккаунта. Проверяем и запоздалые нажатия на уже скрытые разделы.
@@ -238,9 +256,11 @@ const TABS_CALL = 'setTabs:"quran=book.fill,azkar=moon.fill,player=play.circle.f
   }
   same('Титан до загрузки React', initialTheme(null), 'titan');
   same('Неизвестное оформление', initialTheme('unknown'), FIRST_RUN_DEFAULT);
+  same('Отложенная тема на первом кадре', initialTheme('notion'), FIRST_RUN_DEFAULT);
+  check('Блокнот отделён от доступных тем', !ALL_THEMES.includes('notion'));
   same('Сохранённые темы на первом кадре', ALL_THEMES.map(initialTheme), ALL_THEMES);
   same('Старая светлая тема', initialTheme('light-ivory'), 'light');
-  for (const id of ['pixels', 'tokyo', 'neon', 'titan', 'grove']) {
+  for (const id of ['pixels', 'tokyo', 'neon', 'titan', 'grove', 'saf', 'tide', 'carpet', 'suzani']) {
     check(id + ' в настройках', ALL_THEMES.includes(id) && THEME_LABELS[id]);
     same('Режим ' + id, themeMode(id), 'dark');
     same('Цвет ' + id, brandOf([id]), m.BRAND_HEX[id]);

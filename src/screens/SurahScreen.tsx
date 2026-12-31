@@ -12,7 +12,7 @@
  *   │                                          │
  *   │   ﴿ 1 ﴾  بِسْمِ ٱللَّهِ … ﴾١﴿              │  ← QcfAyahLine
  *   │   Во имя Аллаха, Милостивого…           │  ← Russian
- *   │   [1:1] [bookmark] [play]                │  ← action row
+ *   │   [1:1] [tafsir] [bookmark] [play]       │  ← action row
  *   │   ─────────────────────────────          │
  *   │                                          │
  *   │   ﴿ 2 ﴾  ٱلْحَمْدُ لِلَّهِ … ﴾٢﴿              │
@@ -1303,7 +1303,7 @@ function SurahTitleBlock({ meta, decor }: {
     meta.number !== 1 && !!decor && decor.basmala.length > 0;
 
   return (
-    <div style={{ textAlign: 'center', padding: '4px 0 24px' }}>
+    <div className="surah-intro" style={{ textAlign: 'center', padding: '4px 0 24px' }}>
       <div
         className="display-serif"
         style={{
@@ -1503,9 +1503,9 @@ const AyahRow = memo(function AyahRow({
         </p>
       )}
 
-      <div style={{
+      <div className="ayah-actions" style={{
         display: 'flex', alignItems: 'center',
-        gap: '8px', marginTop: '12px',
+        gap: '4px', marginTop: '12px',
       }}>
         <span style={{
           fontSize: 'var(--font-caption1)', fontWeight: 'var(--weight-regular)',
@@ -1528,9 +1528,9 @@ const AyahRow = memo(function AyahRow({
           стр.&nbsp;{entry.pageNum}
         </span>
 
-        <BookmarkBtn surah={entry.surah} ayah={entry.ayah} />
-
         <TafsirBtn verseKey={entry.verseKey} onOpen={() => onTafsir(entry.surah, entry.ayah)} />
+
+        <BookmarkBtn surah={entry.surah} ayah={entry.ayah} />
 
         <PlayBtn
           isActive={isActive}
@@ -1573,21 +1573,26 @@ function AyahFeedSkeleton() {
   );
 }
 
+const ayahActionSize = {
+  width: 'var(--hit-min)', height: 'var(--hit-min)', flexShrink: 0,
+};
+
 /** Bookmark button — manages its own local state */
 function BookmarkBtn({ surah, ayah }: { surah: number; ayah: number }) {
   const [marked, setMarked] = useState(() => isBookmarked(surah, ayah));
   return (
     <button
-      aria-label={marked ? 'Убрать из закладок' : 'В закладки'}
+      type="button"
+      aria-label={`Закладка аята ${surah}:${ayah}`}
+      aria-pressed={marked}
       onClick={e => { e.stopPropagation(); setMarked(toggleBookmark(surah, ayah)); }}
       className="icon-btn"
-      data-active={marked}
       style={{
-        width: '40px', height: '40px', marginInlineStart: 'auto',
-        color: marked ? 'var(--text-primary)' : 'var(--text-tertiary)',
+        ...ayahActionSize,
+        color: marked ? 'var(--brand)' : 'var(--text-tertiary)',
       }}
     >
-      <BookmarkIcon isFilled={marked} />
+      <BookmarkIcon size={ICON_SIZE.md} isFilled={marked} />
     </button>
   );
 }
@@ -1603,7 +1608,7 @@ function TafsirBtn({ verseKey, onOpen }: { verseKey: string; onOpen: () => void 
       onClick={e => { e.stopPropagation(); onOpen(); }}
       className="icon-btn"
       style={{
-        width: '40px', height: '40px',
+        ...ayahActionSize, marginInlineStart: 'auto',
         color: 'var(--text-tertiary)',
       }}
     >
@@ -1648,7 +1653,7 @@ function PlayBtn({
       data-active={engaged}
       aria-disabled={loading || undefined}
       style={{
-        width: '40px', height: '40px',
+        ...ayahActionSize,
         color: engaged ? 'var(--text-primary)' : 'var(--text-tertiary)',
         cursor: loading ? 'wait' : 'pointer',
       }}

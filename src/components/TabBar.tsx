@@ -26,14 +26,17 @@ import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { Microphone, TabCalendar, TabPlayer, TabQuran, TabAzkar } from './icons';
 import { GLASS_BLUR } from '../lib/glass';
+import { textileTheme, textileIcons } from '../lib/textile';
 import type { Theme } from '../hooks/useTheme';
 import {
   WEB_BAR,
   getTabBarMode,
+  needsTabPreview,
   selectNativeTab,
   setNativeTabBarVisible,
   setNativeTabSelectHandler,
   subscribeTabBarMode,
+  subscribeTabPreview,
   tintNativeTabBar,
 } from '../lib/nativeTabBar';
 
@@ -177,6 +180,8 @@ export function TabBar({ order, active, onSelect, theme, parked = false }: {
   parked?: boolean;
 }) {
   const mode = useSyncExternalStore(subscribeTabBarMode, getTabBarMode, getTabBarMode);
+  const preview = useSyncExternalStore(subscribeTabPreview, needsTabPreview, needsTabPreview);
+  const textile = textileTheme(theme);
   const handleTap = useTabTap(active, onSelect, mode !== 'native');
 
   // Системная панель живёт столько же, сколько экран вкладок: ушли на
@@ -202,14 +207,15 @@ export function TabBar({ order, active, onSelect, theme, parked = false }: {
   // pending — режим ещё выясняется (первые миллисекунды на iOS, под
   // заставкой): лучше без панели, чем веб-капсула, сменённая системной.
   if (mode === 'pending') return null;
-  // Системная панель рисуется UIKit; от страницы — только кромка под ней.
-  if (mode === 'native') return <TabBarEdge player={active === 'player'} />;
+  // Под шторкой и при свайпе назад кнопки движутся вместе со страницей.
+  if (mode === 'native' && !preview && !parked) return <TabBarEdge player={active === 'player'} />;
 
   return (
     <>
     <TabBarEdge player={active === 'player'} />
     <nav
       aria-label="Разделы"
+      {...(mode === 'native' ? { inert: '', 'aria-hidden': true } : {})}
       className="liquid-glass" data-player-nav={active === "player" || undefined}
       style={{
         ...GLASS_BLUR,
@@ -227,7 +233,7 @@ export function TabBar({ order, active, onSelect, theme, parked = false }: {
         position: 'fixed',
         left: `${BAR_SIDE}px`,
         right: `${BAR_SIDE}px`,
-        bottom: TAB_BAR_BOTTOM,
+        bottom: mode === 'native' ? `max(6px, calc(var(--tabbar-top) - ${BAR_HEIGHT}px))` : TAB_BAR_BOTTOM,
         zIndex: 40,
         height: `${BAR_HEIGHT}px`,
         boxSizing: 'border-box',
@@ -308,7 +314,13 @@ export function TabBar({ order, active, onSelect, theme, parked = false }: {
                     + ' transform var(--dur-slow) var(--ease-panel)',
                 }}
               >
-                {tab.icon(selected)}
+                {textile ? (
+                  <svg aria-hidden width={TAB_ICON} height={TAB_ICON} viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" strokeLinecap="round"
+                    strokeLinejoin={textileIcons[textile].join} strokeWidth={textileIcons[textile].weight}>
+                    <path d={textileIcons[textile].paths[tab.id]} />
+                  </svg>
+                ) : tab.icon(selected)}
               </span>
               <span
                 style={{

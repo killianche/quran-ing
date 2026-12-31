@@ -1,3 +1,4 @@
+import { suppressNativeTabBar } from '../lib/nativeTabBar';
 import { GLASS_BLUR } from '../lib/glass';
 import { SectionTabs, useSectionSwipe } from '../components/SectionTabs';
 import { LargeTitleHeader } from '../components/ScreenHeader';
@@ -54,7 +55,8 @@ function Details({ event: e, day, close }: { event: Listing; day: string; close:
   useEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
-    return () => dialog.close();
+    const restore = suppressNativeTabBar();
+    return () => { dialog.close(); restore(); };
   }, []);
   const where = [e.city, e.address, e.place].filter(Boolean).join(', ');
   return (

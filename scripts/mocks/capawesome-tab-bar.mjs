@@ -7,7 +7,7 @@ const call = (name, arg) => {
   return Promise.resolve();
 };
 export const TabBar = {
-  setTabs: opts => call('setTabs', opts.tabs.map(t => `${t.id}=${t.systemImage}`).join(',')),
+  setTabs: opts => call('setTabs', opts.tabs.map(t => `${t.id}=${t.systemImage ?? t.image}`).join(',')),
   show: () => call('show'),
   hide: () => call('hide'),
   selectTabById: opts => call('select', opts.id),

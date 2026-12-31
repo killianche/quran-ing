@@ -244,3 +244,32 @@
   .tasbih-picker-head { padding-block: 12px 6px }
   .tasbih-options { row-gap: 12px }
 }
+
+[data-theme=saf] .az-home {
+  --az-art: url('../assets/saf-azkar.jpg');
+  --az-morning: #edc584;
+  --az-evening: #f1b0ab;
+}
+[data-theme=tide] .az-home {
+  --az-morning: #ffba87;
+  --az-evening: #accfff;
+}
+:is([data-theme=saf], [data-theme=tide]) .az-home .az-panorama {
+  top: 22%;
+  background-image: linear-gradient(var(--canvas), transparent 30%), var(--az-art);
+  background-position: center, center 44%;
+}
+[data-theme=tide] .az-panorama { --az-art: var(--panorama); }
+[data-theme=saf] .az-day {
+  background: linear-gradient(115deg,#302520,#191617 65%);
+  border: 1px solid #edc5844d;
+}
+[data-theme=saf] .az-home .az-panorama {
+  background-image: linear-gradient(var(--canvas) 2%, transparent 36%, #190b0b1a 65%, var(--canvas)), var(--az-art);
+  background-position: center, center 41%;
+}
+[data-theme=saf] .az-scale i { border-radius: 50% 50% 2px 2px / 30% 30% 2px 2px; }
+[data-theme=tide] .az-home .az-panorama {
+  top: max(22%, 100% - 52vw);
+  background-position: center, 70% 44%;
+}

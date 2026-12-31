@@ -8,6 +8,8 @@ import {
 } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { useTheme, themeMode } from './hooks/useTheme';
+import { flushSync } from 'react-dom';
+import { QuranSearchScreen, type SearchPosition } from './screens/QuranSearchScreen';
 import { SurahPicker } from './screens/SurahPicker';
 import type { DocumentId } from './screens/DocumentScreen';
 
@@ -27,6 +29,7 @@ import { applyPaletteToDocument } from './lib/tajweedPalette';
 import { syncStatusBarToTheme } from './lib/nativeStatusBar';
 import { runLaunchReveal } from './lib/launchReveal';
 import { onProfileChange, readTabPreference } from './lib/profile';
+import { textileTheme } from './lib/textile';
 import { syncNativeTabs } from './lib/nativeTabBar';
 import { runNavTransition } from './lib/navTransition';
 import { wireAndroidBackButton } from './lib/androidBack';
@@ -76,6 +79,7 @@ type Screen =
   | { name: 'tabs'; tab: TabId }
   | { name: 'azkar-category'; category: AzkarCategoryId; resume?: boolean }
   | { name: 'tasbih' }
+  | { name: 'quran-search' }
   | { name: 'bookmarks' }
   | { name: 'account' }
   | { name: 'surah'; number: number; initialAyah?: number }
@@ -149,6 +153,7 @@ export default function App() {
    */
   const [stack, setStack] = useState<Screen[]>([INITIAL_SCREEN]);
   const screen = stack[stack.length - 1];
+  const searchPosition = useRef<SearchPosition | null>(null);
   /**
    * Синхронное зеркало стека.
    *
@@ -221,9 +226,7 @@ export default function App() {
     // всегда — и выход из суры к списку тратил длинную синхронную задачу
     // ровно в кадре перехода, копируя сотни статей с span'ом на каждое
     // слово. Это и ощущалось как рывок при нажатии «назад».
-    // Поле поиска главной остаётся в DOM (вкладка паркуется, а не
-    // размонтируется): без явного снятия фокуса клавиатура iOS могла бы
-    // остаться открытой поверх суры.
+    // Снять фокус с клавиатуры перед открытием чтения.
     const focused = document.activeElement;
     if (focused instanceof HTMLElement && focused !== document.body) focused.blur();
 
@@ -236,9 +239,8 @@ export default function App() {
     // `content-visibility: hidden`, и WebKit рисовал их заново. Теперь
     // вкладки паркуются за краем экрана (Shell ниже) и на время жеста
     // выезжают из-под уходящего экрана сами — со своей прокруткой, шапкой и
-    // меню. Сура всегда возвращает к вкладкам (goQuranHome), поэтому и ей —
-    // живые вкладки, даже если под ней лежат закладки.
-    const returnsToTabs = screen.name === 'tabs' || next.name === 'surah';
+    // меню. Из поиска возвращаемся к выдаче, из остальных мест — к вкладкам.
+    const returnsToTabs = screen.name === 'tabs' || (next.name === 'surah' && screen.name !== 'quran-search');
     const needsPreview = next.name !== 'tabs' && !returnsToTabs;
     const node = needsPreview
       ? document.querySelector<HTMLElement>('[data-app-screen="current"]')
@@ -254,6 +256,9 @@ export default function App() {
       // пальцем гас до 72% и проявлялся. Тот самый дефект, от которого
       // избавились на самом экране, переезжал в его копию.
       clone.classList.remove('app-screen-enter');
+      // cloneNode не переносит прокрутку вложенного списка.
+      const hits = clone.querySelector<HTMLElement>('.qs-content');
+      if (hits) hits.style.transform = `translateY(-${node.querySelector('.qs-results')?.scrollTop ?? 0}px)`;
       captured = { node: clone, scrollY: window.scrollY };
     }
     setBackPreview(captured);
@@ -272,7 +277,7 @@ export default function App() {
     // В колбэке — текущее зеркало, а не замкнутое значение: если до
     // колбэка успел прийти popstate, побеждает самое свежее состояние,
     // в каком бы порядке браузер ни вызвал колбэки.
-    const animated = runNavTransition(next.name === 'tabs' ? 'none' : 'push', () => {
+    const animated = runNavTransition(next.name === 'tabs' || next.name === 'quran-search' ? 'none' : 'push', () => {
       setAnimateEnter(false);
       setStack(stackRef.current);
     });
@@ -311,6 +316,10 @@ export default function App() {
       return;
     }
     // Обратный цикл, а не findLastIndex: цель сборки — ES2020, где его нет.
+    if (stackRef.current[stackRef.current.length - 2]?.name === 'quran-search') {
+      goBack();
+      return;
+    }
     const steps = stepsToQuranHome(stackRef.current);
     if (steps > 0) {
       history.go(-steps);
@@ -394,7 +403,8 @@ export default function App() {
 
   // Системная панель вкладок iOS 26 (lib/nativeTabBar.ts): выяснить режим и
   // подготовить вкладки, пока экран закрыт заставкой.
-  useEffect(() => { void syncNativeTabs(tabOrder); }, [tabOrder]);
+  const tabIcons = textileTheme(theme);
+  useEffect(() => { void syncNativeTabs(tabOrder, tabIcons); }, [tabOrder, tabIcons]);
 
   // Прогрев чтения (2026-10-04, плавность открытия суры). Замер: первое
   // открытие Аль-Бакары — 835 мс до первого аята, повторное — 203: разница
@@ -474,6 +484,24 @@ export default function App() {
   // Экран «поверх» рисуется НАД припаркованной вкладкой (см. ниже), а не
   // вместо неё.
   let overlay: ReactNode = null;
+  if (screen.name === 'quran-search') {
+    overlay = (
+      <Shell key="quran-search" fullBleed isCosmic={isCosmic} isDotted={isDotted}
+        onEdgeBack={edgeBack} edgeBackPreview={{ live: liveTabsScreen, parkedTransform: PARKED_SHIFT }}>
+        <ErrorBoundary name="QuranSearchScreen" onReset={goBack}>
+          <QuranSearchScreen
+            initial={searchPosition.current}
+            onCancel={goBack}
+            onOpen={(number, initialAyah, position) => {
+              searchPosition.current = position;
+              navigate({ name: 'surah', number, initialAyah });
+            }}
+          />
+        </ErrorBoundary>
+      </Shell>
+    );
+  }
+
   if (screen.name === 'surah') {
     overlay = (
       <Shell key="surah" isCosmic={isCosmic} isDotted={isDotted} animateEnter={animateEnter} onEdgeBack={edgeQuranHome} edgeBackPreview={backPreview}>
@@ -578,12 +606,10 @@ export default function App() {
 
   if (screen.name === 'bookmarks') {
     overlay = (
-      <Shell key="bookmarks" isCosmic={isCosmic} isDotted={isDotted} animateEnter={animateEnter} onEdgeBack={edgeBack} edgeBackPreview={backPreview}>
+      <Shell key="bookmarks" fullBleed isCosmic={isCosmic} isDotted={isDotted} animateEnter={animateEnter} onEdgeBack={edgeBack} edgeBackPreview={backPreview}>
         <Suspense fallback={<ScreenFallback />}>
         <ErrorBoundary name="BookmarksScreen" onReset={goBack}>
           <BookmarksScreen
-            theme={theme}
-            setTheme={setTheme}
             onBack={goBack}
             onOpen={(number, ayah) => navigate({ name: 'surah', number, initialAyah: ayah })}
           />
@@ -632,8 +658,7 @@ export default function App() {
   // процессора, ×4 — 330). Теперь вкладка остаётся в DOM и паркуется за
   // краем экрана (Shell, PARKED_SHIFT; до 2026-10-05 — `content-visibility:
   // hidden`, почему ушли от него — там же): браузер её не рисует, но хранит
-  // раскладку, и возврат — это снять сдвиг. Заодно сохраняются запрос в
-  // поиске и лента недавних (они обновляются при возврате).
+  // раскладку, и возврат — это снять сдвиг. Лента недавних обновляется при возврате.
   //
   // Что припаркованная вкладка НЕ держит: мини-плеер и плашку звука (у
   // экранов «поверх» свои). Слой космической темы у неё и не свой — он
@@ -715,6 +740,11 @@ export default function App() {
               <SurahPicker
                 frame={frame}
                 active={isActive && !parked}
+                onSearch={() => {
+                  // WebKit открывает клавиатуру в рамках исходного касания.
+                  searchPosition.current = null;
+                  flushSync(() => navigate({ name: 'quran-search' }));
+                }}
                 onSelectSurah={(n, ayah) => navigate({ name: 'surah', number: n, initialAyah: ayah })}
                 onBookmarks={() => navigate({ name: 'bookmarks' })}
                 onPrayer={() => navigate({ name: 'prayer' })}
@@ -747,11 +777,7 @@ export default function App() {
         <MiniPlayer onOpen={() => {switchPlayer(podcastActive);selectTab('player');}} hidden={hideMiniPlayer} />
       </div>
       {!parked && <AudioErrorPlate />}
-      {/* Панель есть и у
-          припаркованных вкладок: жест «назад» выводит их из-под экрана
-          «поверх» вместе с веб-панелью. Системную панель iOS 26 при
-          парковке она прячет (`parked`), и под жестом той нет — она над
-          веб-вью; появляется после возврата. */}
+      {/* Под шторкой и во время возврата веб-панель остаётся частью вкладок. */}
       <TabBar
         order={tabOrder}
         active={tab}

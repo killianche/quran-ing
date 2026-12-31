@@ -79,9 +79,17 @@ try {
         const lectures = root === '.pod-library';
         const panel = page.locator(root + ' [role=tabpanel]');
         const initial = await panel.boundingBox();
-        await touch('touchStart', [[x, 302]]);
+        let y = 302;
+        // Horizontal tag lists own their touches. They may move as the catalogue changes.
+        if (lectures && await page.evaluate(x => !!document.elementFromPoint(x, 302)?.closest('.pod-chips'), x)) {
+          await swipe(x, y, x - direction * 126, y);
+          assert.equal(await page.locator(root + ' [role=tab][aria-selected=true]').textContent(), labels[direction === 1 ? i - 1 : labels.length - i]);
+          assert.equal((await panel.boundingBox()).x, initial.x);
+          y = 450;
+        }
+        await touch('touchStart', [[x, y]]);
         for (let n = 1; n <= 6; n++) {
-          await touch('touchMove', [[x - direction * n * 21, 307]]);
+          await touch('touchMove', [[x - direction * n * 21, y + 5]]);
           await page.waitForTimeout(20);
         }
         if (lectures) {

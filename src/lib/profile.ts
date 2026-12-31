@@ -71,7 +71,7 @@ export const LOCAL_DATA_KEYS: readonly string[] = [
   // Кто я
   NAME_KEY, HIDDEN_TABS_KEY,
   // Что читал
-  'recentReads', 'ayahBookmarks', 'bookmarks',
+  'recentReads', 'ayahBookmarks', 'ayahBookmarkTimes', 'bookmarks',
   // `mushaf.page` / `mushaf.font` — наследие: полноэкранного мусхафа в
   // Quran Ing нет, но установка поверх an-Nur (пока bundle ID общий)
   // принесёт эти ключи, и «удалить мои данные» обязано вычистить и их.

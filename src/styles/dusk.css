@@ -9,14 +9,14 @@
 }
 .dusk {
   --bar: var(--tabbar-top, 80px);
-  --controls-space: 512px;
   --room: calc(100dvh - var(--top) - var(--bar));
   --side: clamp(14px, 6.6vw, 28px);
   --top: max(24px, calc(env(safe-area-inset-top) + 4px));
   --gap: clamp(12px, 2.5dvh, 24px);
   position: relative;
   isolation: isolate;
-  min-height: 100dvh;
+  height: 100dvh;
+  touch-action: pinch-zoom;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -50,7 +50,7 @@
   background-blend-mode: screen;
 }
 [data-theme="cosmos"] .dusk::before { filter: hue-rotate(32deg); }
-:is([data-theme="pixels"], [data-theme="tokyo"], [data-theme="neon"], [data-theme="titan"], [data-theme="grove"]) .dusk::before {
+:is([data-theme="pixels"], [data-theme="tokyo"], [data-theme="neon"], [data-theme="titan"], [data-theme="grove"], [data-theme="saf"], [data-theme="tide"]) .dusk::before {
   top: calc(var(--top) + 54px);
   height: clamp(115px, calc(var(--room) - 490px), 222px);
   width: min(100%, 500px);
@@ -84,6 +84,7 @@
   outline-offset: 2px;
 }
 .dusk-switch {
+  flex: none;
   max-width: 255px;
   padding: 3px;
   display: grid;
@@ -184,7 +185,7 @@
 .dusk-empty, .dusk [role=alert] { text-align: center; color: var(--pale); margin-top: 20px; }
 .dusk [role=alert] button { color: var(--gold); margin: auto; }
 @media (max-height: 740px) {
-  .dusk { --controls-space: 468px; --gap: 14px; --top: max(12px, env(safe-area-inset-top)); }
+  .dusk { --gap: 14px; --top: max(12px, env(safe-area-inset-top)); }
   .dusk-names button { min-height: 46px; }
   .dusk-tools { margin-top: 28px; }
 }
@@ -253,9 +254,13 @@ nav[data-player-nav] [aria-current=page]::before {
 .dusk .dusk-window {
   width: calc(100% + 2 * var(--side));
   max-width: calc(448px + 2 * var(--side));
+  flex: 1;
+  min-height: 0;
+  max-height: 776px;
   overflow: hidden;
 }
 .dusk-strip {
+  height: 100%;
   display: flex;
   align-items: flex-start;
   transform: translate3d(0, 0, 0);
@@ -264,18 +269,47 @@ nav[data-player-nav] [aria-current=page]::before {
 .dusk-page {
   flex: 0 0 100%;
   min-width: 0;
-  /* Subtract the mode switch. Keep the rest flexible for larger text. */
-  min-height: min(776px, calc(var(--room) - 52px));
-  padding: 0 var(--side) clamp(14px, 5dvh - 13px, 34px);
+  height: 100%;
+  padding: 0 var(--side) clamp(12px, 4dvh - 16px, 28px);
   display: flex;
   flex-direction: column;
   align-items: center;
 }
-.dusk-page[aria-hidden=true] { min-height: 0; height: min(776px, calc(var(--room) - 52px)); pointer-events: none; }
+.dusk-page[aria-hidden=true] { pointer-events: none; }
 .dusk-page > * { width: 100%; flex-shrink: 0; }
+/* Let the cover take only the space left by the live title, stats and controls. */
+.dusk-page > .dusk-hero { flex: 1 1 0; min-height: 0; }
 .dusk-hero > .dusk-art {
+  position: relative;
   align-self: center;
-  width: min(100%, calc(clamp(64px, var(--room) - var(--controls-space), 252px) * 16 / 9));
+  min-height: 0;
+  height: 252px;
+  max-width: 100%;
+  flex-shrink: 1;
+}
+.dusk-hero > .dusk-art img { position: absolute; inset: 0; }
+.dusk-hero .dusk-details { flex: none; width: 100%; }
+.dusk-details h1 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.dusk-page:has(.dusk-details) .dusk-tools { margin-top: clamp(16px, 4dvh - 5px, 36px); }
+@media (max-height: 760px) {
+  .dusk-page .dusk-details { padding-top: 6px; font-size: .92rem; }
+  .dusk-page .dusk-details h1 { font-size: 1.38rem; margin: 3px 0; }
+  .dusk-page .dusk-track { margin-top: 4px; }
+  .dusk-page .dusk-hero { padding-top: 8px; }
+  .dusk-page .dusk-names { gap: 0; }
+  .dusk-page .dusk-names button:first-child { font-size: 1.6rem; }
+}
+@media (max-height: 620px) {
+  .dusk-page .dusk-details h1 { font-size: 1.12rem; line-height: 1.13; }
+  .dusk-page .dusk-details { font-size: .85rem; }
+  .dusk-page .dusk-details small { font-size: .77rem; }
+  .dusk-page .dusk-controls { margin-top: 8px; }
+  .dusk-page:has(.dusk-details) .dusk-tools { margin-top: 13px; }
 }
 .dusk-page .dusk-controls { width: calc(100% + 16px); }
 .dusk-page .dusk-tools[data-single=true] { width: min(100%, 208px); }
@@ -327,7 +361,7 @@ nav[data-player-nav] [aria-current=page]::before {
 }
 [data-theme="pixels"] .dusk-time { font-family: ui-monospace, monospace; }
 
-:is([data-theme="neon"], [data-theme="titan"], [data-theme="grove"]) .dusk-arabic {
+:is([data-theme="neon"], [data-theme="titan"], [data-theme="grove"], [data-theme="saf"], [data-theme="tide"]) .dusk-arabic {
   text-shadow: 0 1px 3px #061013, 0 0 14px #071014, 0 0 28px #071014;
 }
 [data-theme="neon"] .dusk-controls .dusk-play {

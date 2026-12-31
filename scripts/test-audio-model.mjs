@@ -659,6 +659,43 @@ group('Поиск по русскому переводу', () => {
     new Set(dup.ayahs.map(a => a.surah + ':' + a.ayah)).size, dup.ayahs.length);
 });
 
+group('Основной поиск Корана', () => {
+  const { searchQuran, snippet, normalise } = searchMod;
+  const light = searchQuran('свет');
+  check('«Свет» — точное название 24-й суры', light.surahs.map(s => s.number), [24]);
+  check('целое слово отдельно от рассвета и светильника', light.exact.length, 18);
+  check('первое совпадение', light.exact[0].ayah, 174);
+  check('точка за границей подсветки', snippet(light.exact[0]).match, 'свет');
+  check('включая аят с более ранним вхождением внутри слова',
+    light.exact.every(h => normalise(snippet(h).match) === 'свет'), true);
+  check('формы слова на русском отдельно', light.forms.length, 18);
+  check('светло-жёлтый — только внутри слова',
+    light.partial.some(h => h.surah === 2 && h.ayah === 69), true);
+  const debt = searchQuran('долг');
+  check('договор о долге выше «долгая»', debt.forms[0]?.ayah, 282);
+  check('русские окончания не применяются к ингушскому', debt.forms.every(h => h.lang === 'ru'), true);
+  check('точные совпадения после первых 60 вхождений не пропадают', searchQuran('мир').exact.length, 35);
+  check('пробелы и запятые не мешают фразе', searchQuran('Господу,  миров').exact.length, 12);
+  check('соблюдаем выбранный перевод', searchQuran('Господу миров', ['inh']).exact.length, 0);
+  check('ингушское написание', searchQuran('Ц1ена ва мулк').exact[0]?.surah, 67);
+  for (const q of ['2:255', '٢:٢٥٥', '2 255', 'Бакара 255', 'Аль-Бакара:255']) {
+    check(q, searchQuran(q).address, { surah: 2, ayah: 255 });
+  }
+  check('вне диапазона', searchQuran('2:287').invalidAddress, true);
+  check('не склеивать цифры с названием при проверке номера', searchQuran('115').surahs.length, 0);
+  check('без дефиса', searchQuran('альбакара').surahs[0]?.number, 2);
+  check('огласовки в названии', searchQuran('الفَاتِحَة').surahs[0]?.number, 1);
+  const arabic = searchQuran('الله');
+  check('арабский текст с огласовками', arabic.exact[0]?.lang, 'ar');
+  check('подсветка сохраняет оригинал', snippet(arabic.exact[0]).match, 'ٱللَّهِ');
+  for (const q of ['Аллах', 'свет', 'мир', 'терпение', 'раб', 'الله']) {
+    const r = searchQuran(q);
+    const ids = [r.exact, r.forms, r.partial].map(a => a.map(h => globalAyahNumber(h.surah, h.ayah)));
+    check(q + ' — порядок внутри групп', ids.every(a => a.every((n, i) => !i || a[i - 1] < n)), true);
+    check(q + ' — один аят в одной группе', new Set(ids.flat()).size, ids.flat().length);
+  }
+});
+
 // ─── Ингушский перевод ────────────────────────────────────────────────
 //
 // Что показывается под аятом и как его найти.  Сам текст перевода
@@ -958,6 +995,39 @@ globalThis.window = {
   addEventListener() {}, removeEventListener() {}, dispatchEvent() { return true; },
 };
 globalThis.Event = class { constructor(type) { this.type = type; } };
+
+const diary = await import(pathToFileURL(resolve(ROOT, 'src/lib/bookmarks.ts')).href);
+const { wipeLocalData } = await import(pathToFileURL(resolve(ROOT, 'src/lib/profile.ts')).href);
+group('Дневник закладок', () => {
+  localStorage.clear();
+  localStorage.setItem('ayahBookmarks', JSON.stringify(['1:5', '1:5', '0:1', '2:287', '1:2', null, 'foo']));
+  const late = new Date(2026, 11, 31, 23, 59).getTime();
+  const early = new Date(2027, 0, 1, 0, 1).getTime();
+  diary.toggleBookmark(55, 60, late);
+  diary.toggleBookmark(94, 5, early);
+  diary.toggleBookmark(93, 5, early + 1000);
+  check('метка времени сохранена', JSON.parse(localStorage.getItem('ayahBookmarkTimes') ?? '{}')['94:5'], early);
+  check('модель дневника доступна', typeof diary.readDiary, 'function');
+  if (!diary.readDiary) return;
+  const entries = diary.readDiary();
+  check('по времени, затем прежние в порядке Корана', entries.map(e => e.key), ['93:5', '94:5', '55:60', '1:2', '1:5']);
+  const groups = diary.groupBookmarks(entries, new Date(early));
+  check('граница года', groups.map(g => g.title), ['Сегодня', 'Вчера', 'Без даты']);
+  check('счётчики', groups.map(g => g.items.length), [2, 1, 2]);
+  check('время устройства', groups[0].items[1].time, '00:01');
+  check('старым не приписываем время', groups[2].items[0].time, '');
+  check('прошлый год виден', diary.groupBookmarks(entries, new Date(2027, 0, 5))[1].title.includes('2026'), true);
+  check('старую отметку можно снять', diary.toggleBookmark(1, 2), false);
+  check('снятие новой отметки', diary.toggleBookmark(94, 5), false);
+  check('время удалено', Object.hasOwn(JSON.parse(localStorage.getItem('ayahBookmarkTimes')), '94:5'), false);
+  diary.toggleBookmark(94, 5, early + 120000);
+  check('повторная отметка в начале', diary.readDiary()[0].key, '94:5');
+  localStorage.setItem('ayahBookmarkTimes', '{bad');
+  check('без дат адреса доступны', diary.readDiary().map(e => e.key), ['1:5', '55:60', '93:5', '94:5']);
+  wipeLocalData();
+  check('очистка адресов', localStorage.getItem('ayahBookmarks'), null);
+  check('очистка времени', localStorage.getItem('ayahBookmarkTimes'), null);
+});
 
 const citiesMod = await import(pathToFileURL(resolve(ROOT, 'src/lib/prayerCities.ts')).href);
 const {

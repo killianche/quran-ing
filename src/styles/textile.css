@@ -1,0 +1,201 @@
+/* The weave is confined to the list. Reading text stays on a flat canvas. */
+:is([data-theme=carpet], [data-theme=suzani]) {
+  --stitch: color-mix(in srgb, var(--thread) 64%, transparent);
+  --woven: repeating-linear-gradient(90deg,#caa76807 0 1px,transparent 1px 3px),
+    repeating-linear-gradient(0deg,#0001 0 1px,transparent 1px 3px);
+}
+
+:is([data-theme=carpet], [data-theme=suzani]) [data-tab-scroller=quran] {
+  background: var(--woven), var(--canvas);
+}
+:is([data-theme=carpet], [data-theme=suzani]) [data-tab-page=quran] .screen-header h1 {
+  /* Keep the accessible page title, with the visible title in the embroidery. */
+  clip-path: inset(50%);
+}
+:is([data-theme=carpet], [data-theme=suzani]) [data-tab-page=quran] .header-action-groups {
+  display: contents !important;
+}
+:is([data-theme=carpet], [data-theme=suzani]) [data-tab-page=quran] .header-action-groups > :first-child {
+  order: -1;
+}
+:is([data-theme=carpet], [data-theme=suzani]) .home-scene.textile-heading {
+  margin: 0 calc(-1 * var(--space-margin)) 16px;
+  background: var(--panorama) center / 100% 100% no-repeat;
+  aspect-ratio: 10 / 3;
+  display: grid;
+  place-items: center;
+  color: var(--thread);
+  font-size: clamp(34px, 12.5vw, 66px);
+  line-height: 1;
+  letter-spacing: -.045em;
+  padding-bottom: .12em;
+}
+:is([data-theme=carpet], [data-theme=suzani]) .liquid-glass {
+  color: var(--thread);
+  box-shadow: none;
+  border-color: rgb(var(--brand-rgb) / .25);
+}
+:is([data-theme=carpet], [data-theme=suzani]) .surah-summary {
+  grid-template-columns: auto minmax(0,1fr);
+  align-items: center;
+  column-gap: 10px !important;
+}
+:is([data-theme=carpet], [data-theme=suzani]) .surah-prefix { display: none; }
+:is([data-theme=carpet], [data-theme=suzani]) [data-surah-num] {
+  grid-row: 1 / span 3;
+  justify-content: center;
+  min-width: 35px;
+  min-height: 35px;
+  border: 1px dashed var(--brand);
+  padding: 2px;
+}
+:is([data-theme=carpet], [data-theme=suzani]) [data-surah-title] {
+  font-family: 'EB Garamond', 'Alice', serif;
+  font-size: 21px !important;
+  line-height: 1.12 !important;
+}
+:is([data-theme=carpet], [data-theme=suzani]) [data-surah] [lang=ar] { color: var(--thread) !important; }
+:is([data-theme=carpet], [data-theme=suzani]) .qs-launch {
+  background: var(--surface-strong);
+  color: var(--ink);
+  border: 1px solid var(--hairline);
+  border-radius: var(--scene-radius);
+  box-shadow: none;
+}
+:is([data-theme=carpet], [data-theme=suzani]) :is(.surah-listen, .qs-launch) svg { color: var(--brand); }
+[data-theme=carpet] :is(.surah-listen, [data-surah-num]) { border-radius: 3px !important; }
+[data-theme=suzani] [data-surah-num] { border: 2px dotted var(--brand); border-radius: 50%; }
+:is([data-theme=carpet], [data-theme=suzani]) :is(.az-day, .mini-player, .bm-bundle) {
+  background: var(--embroidered);
+  outline: 1px dashed var(--stitch);
+  outline-offset: -5px;
+  box-shadow: none;
+  border-radius: var(--scene-radius);
+}
+:is([data-theme=carpet], [data-theme=suzani]) .az-home {
+  --az-morning: var(--brand);
+  --az-evening: var(--thread);
+  --az-panel: var(--embroidered);
+}
+:is([data-theme=carpet], [data-theme=suzani]) .az-home .az-panorama {
+  inset: max(60px, calc(env(safe-area-inset-top) + 52px)) 0 0;
+  display: grid;
+  place-items: center;
+  max-width: 680px;
+  margin-inline: auto;
+  background: var(--panorama) center / 100% auto no-repeat;
+  mask-image: none;
+}
+[data-theme=suzani] .az-scale i { border-radius: 50% 50% 50% 0; }
+/* Keep the motif in the free space between the track name and controls.
+   The speaker's cover occupies that space in lecture mode. */
+:is([data-theme=carpet], [data-theme=suzani]) .dusk::before {
+  content: none;
+}
+:is([data-theme=carpet], [data-theme=suzani]) .dusk-hero:has(.dusk-arabic)::after {
+  content: "";
+  flex: 1 1 0;
+  min-height: 0;
+  background: var(--panorama) center / contain no-repeat;
+  margin-block: 6px;
+}
+:is([data-theme=carpet], [data-theme=suzani]) .dusk-hero .dusk-names {
+  order: 1;
+}
+:is([data-theme=carpet], [data-theme=suzani]) :is(.ink-sheet, dialog.pod-sheet, .af-details, .pulldown-menu) {
+  background: var(--woven), var(--surface) !important;
+  outline: 1px dashed var(--stitch);
+  outline-offset: -6px;
+  box-shadow: none !important;
+}
+:is([data-theme=carpet], [data-theme=suzani]) .ink-sheet .ink-close {
+  color: var(--thread);
+  border: 1px solid var(--stitch);
+}
+:is([data-theme=carpet], [data-theme=suzani]) .surah-intro > .display-serif {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--thread) !important;
+}
+:is([data-theme=carpet], [data-theme=suzani]) .surah-intro > .display-serif::before,
+:is([data-theme=carpet], [data-theme=suzani]) .surah-intro > .display-serif::after {
+  content: "";
+  flex: 0 1 min(20%, 80px);
+  aspect-ratio: 1;
+  background: var(--panorama) left center / 333% auto no-repeat;
+}
+:is([data-theme=carpet], [data-theme=suzani]) .surah-intro > .display-serif::after {
+  transform: scaleX(-1);
+}
+:is([data-theme=carpet], [data-theme=suzani]) .ayah-actions > span:first-child {
+  border: 1px dashed var(--stitch) !important;
+  color: var(--thread) !important;
+  font-variant-numeric: tabular-nums;
+}
+:is([data-theme=carpet], [data-theme=suzani]) .ayah-actions button[aria-pressed=true] {
+  background: var(--embroidered);
+  outline: 1px dashed var(--stitch);
+  outline-offset: -3px;
+  color: var(--brand);
+}
+[data-theme=carpet] .ayah-actions > span:first-child { border-radius: 4px !important; }
+.az-thread {
+  display: block;
+  width: min(21vw, 135px);
+}
+:is([data-theme=carpet], [data-theme=suzani]) .ink-sheet:has(.ink-themes) {
+  padding-block: 0 18px !important;
+}
+:is([data-theme=carpet], [data-theme=suzani]) .ink-sheet:has(.ink-themes) .ink-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 13px 3px 9px;
+  margin: 0 -4px 5px;
+  background: var(--surface);
+  border-bottom: 1px dashed var(--stitch);
+}
+:is([data-theme=carpet], [data-theme=suzani]) .ink-sheet .ink-head h2 {
+  font-family: 'EB Garamond', 'Alice', serif !important;
+  font-size: 25px !important;
+  color: var(--thread);
+}
+:is([data-theme=carpet], [data-theme=suzani]) .ink-themes .ink-tile {
+  height: clamp(51px, 7.5dvh, 88px);
+}
+:is([data-theme=carpet], [data-theme=suzani]) .dusk-arabic:empty {
+  margin: 12px auto;
+  width: min(18vw, 80px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--embroidered);
+  border: 1px dashed var(--thread);
+  display: grid;
+  place-items: center;
+}
+:is([data-theme=carpet], [data-theme=suzani]) .dusk-arabic:empty::after {
+  content: "";
+  width: 40%;
+  height: 40%;
+  background: var(--thread);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 12v1m4-7v12M12 2v20m5-16v12m4-7v2' stroke='black' stroke-linecap='round' stroke-width='2'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+:is([data-theme=carpet], [data-theme=suzani]) .ink-preview {
+  background: var(--embroidered);
+  text-shadow: none;
+  color: var(--ink);
+  box-shadow: none;
+  outline: 1px dashed var(--stitch);
+  outline-offset: -4px;
+}
+:is([data-theme=carpet], [data-theme=suzani]) .dusk .dusk-arabic {
+  text-shadow: none;
+  position: relative;
+  overflow-wrap: anywhere;
+}
+:is([data-theme=carpet], [data-theme=suzani]) .dusk .dusk-arabic:not(:empty) {
+  color: var(--thread);
+}
+[data-theme=carpet] .az-thread { width: min(16vw, 110px); }

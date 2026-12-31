@@ -263,8 +263,8 @@ button.ink-toggle { padding: 0 5px; min-height: 53px; text-align: left; font-siz
 .ink-themes button { display: grid; gap: 7px; font-size: 14px; border-radius: 17px; }
 .ink-paper { grid-column: span 2; }
 .ink-land { grid-column: span 3; }
-/* Three paper themes, two pairs of scenes, then the three scenes added in 1.4. */
-.ink-land:nth-child(n+8) { grid-column: span 2; }
+/* Neon, Titan and Grove share a row. Rows and Tide form a full-width pair. */
+.ink-land:nth-child(n+8):nth-child(-n+10) { grid-column: span 2; }
 .ink-tile {
   position: relative;
   display: grid;
@@ -467,4 +467,13 @@ dialog.pod-sheet > div > button:first-of-type {
   :is(.ink-sheet,dialog.pod-sheet,.ink-account .ink-card,.pulldown-menu,.af-details) {
     background: rgb(var(--rg-paper)) !important;
   }
+}
+
+:root:is([data-theme="saf"], [data-theme="tide"], [data-theme="carpet"], [data-theme="suzani"]) {
+  --rg-accent: var(--brand);
+  --rg-tint: var(--brand-rgb);
+  --rg-fg: var(--on-brand);
+  --rg-paper: var(--surface-rgb);
+  --rg-ink: var(--ink-rgb);
+  --rg-muted: var(--muted);
 }
