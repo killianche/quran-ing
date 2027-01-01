@@ -2063,27 +2063,27 @@ body {
 [data-theme="suzani"] {
   --brand: #ffa994;
   --brand-rgb: 255 169 148;
-  --brand-soft: #47362d;
+  --brand-soft: #3d3025;
   --on-brand: #411e17;
-  --canvas: #102f29;
-  --canvas-soft: #153530;
-  --surface: #102f29;
-  --surface-rgb: 16 47 41;
-  --surface-strong: #20483b;
+  --canvas: #041e17;
+  --canvas-soft: #08291f;
+  --surface: #041e17;
+  --surface-rgb: 4 30 23;
+  --surface-strong: #10382b;
   --ink: #fff3d1;
   --ink-rgb: 255 243 209;
   --ink-soft: #f7edd3;
   --ink-soft-rgb: 247 237 211;
   --body: #e8ebd6;
-  --muted: #bcd4c2;
-  --muted-soft: #a7c2b2;
-  --hairline: #476456;
-  --hairline-soft: #345045;
-  --hairline-strong: #749384;
+  --muted: #c0d4c3;
+  --muted-soft: #a6c0ae;
+  --hairline: #365646;
+  --hairline-soft: #213f33;
+  --hairline-strong: #729380;
   --panorama: var(--suzani-scene);
   --scene-radius: 22px;
   --thread: #ffdfa9;
-  --embroidered: #20483b;
+  --embroidered: #10382b;
 }
 
 .reader-background {

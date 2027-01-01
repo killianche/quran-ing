@@ -83,7 +83,7 @@
 }
 .az-reader:is([data-az-theme=titan],[data-az-theme=pixels],[data-az-theme=neon],[data-az-theme=suzani]) .az-mark[aria-pressed=true] svg {background:transparent;color:inherit}
 .az-reader[data-az-theme=suzani] {
-  --jewel:#107461;--shine:#8bf1b2;--unread:#082e28;--wire:#d7a459;
+  --jewel:#0d6147;--shine:#9dd9af;--unread:#08291f;--wire:#d7a459;
   --az-action:#f3d49b;--az-on:#392310;
 }
 [data-az-theme=suzani] .az-strand {height:min(17cqw,95px);aspect-ratio:auto;--art:url('../assets/azkar/jade.svg')}

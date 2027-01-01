@@ -389,7 +389,10 @@ group('iOS: основной штрих цветного таджвида сле
 });
 
 group('Готовые расписания намаза для Назрани', () => {
-  check('по умолчанию первым открывается Назрань 1',
+  check('без личного выбора основной источник — вторая таблица', DEFAULT_PRIMARY_PRAYER_SOURCE, 'nazran-2');
+  check('название основной таблицы', timetableMod.TIMETABLE_META['nazran-2'].label, 'Ингушетия');
+  check('название первой таблицы', timetableMod.TIMETABLE_META['nazran-1'].label, 'Добавленное');
+  check('на первом запуске открывается основной источник',
     normalisePrimaryPrayerSource(null), DEFAULT_PRIMARY_PRAYER_SOURCE);
   check('выбранное основное расписание сохраняет допустимый источник',
     ['nazran-1', 'nazran-2', 'calculated'].map(normalisePrimaryPrayerSource),
@@ -432,8 +435,8 @@ group('Готовые расписания намаза для Назрани', 
   check('исправлена распознанная иша 8 декабря', timetableRow('nazran-1', 12, 8)?.isha, '18:02');
   check('в «Назрань 1» нет отсутствующего в источнике 29 февраля', timetableRow('nazran-1', 2, 29), null);
   check('в «Назрань 2» нет отсутствующего в источнике 31 марта', timetableRow('nazran-2', 3, 31), null);
-  check('новая Назрань по умолчанию открывает первое готовое расписание',
-    settingsForNewPrayerPlace({ lat: 43.2256, lon: 44.7642 }).source, 'nazran-1');
+  check('новая Назрань по умолчанию открывает второе готовое расписание',
+    settingsForNewPrayerPlace({ lat: 43.2256, lon: 44.7642 }).source, 'nazran-2');
   check('другой новый город остаётся в режиме расчёта',
     settingsForNewPrayerPlace({ lat: 55.7558, lon: 37.6173 }).source, 'calculated');
 });
@@ -460,6 +463,25 @@ group('Отдельные напоминания о намазах', () => {
     occurrences.map(item => item.key), PRAYER_ALARM_KEYS);
   check('идентификаторы напоминаний не пересекаются',
     new Set(occurrences.map(item => item.id)).size, occurrences.length);
+});
+
+group('Звуки напоминаний о намазе', () => {
+  const { normalisePrayerSounds, PRAYER_SOUNDS } = prayerNotificationsMod;
+  const initial = normalisePrayerSounds(null, normalisePrayerAlarms({ fajr: true }));
+  check('включённый ранее Фаджр сохраняет стандартный сигнал', initial.fajr, 'standard');
+  check('для нового напоминания выбран аль-Афаси', initial.isha, 'alafasy');
+  const selected = normalisePrayerSounds({
+    fajr: 'minshawi', dhuhr: 'standard', sunrise: 'alafasy', asr: 'zahrani',
+    maghrib: 'unknown', isha: '__proto__',
+  });
+  check('только допустимые голоса и пять намазов', selected, {
+    fajr: 'minshawi', dhuhr: 'standard', asr: 'zahrani', maghrib: 'alafasy', isha: 'alafasy',
+  });
+  check('три азана и прежний сигнал', Object.values(PRAYER_SOUNDS).map(s => s.file).sort(),
+    ['adhan_alafasy.wav', 'adhan_minshawi.wav', 'adhan_zahrani.wav', 'prayer_reminder.wav']);
+  check('разные звуки получают разные каналы Android',
+    new Set(Object.values(PRAYER_SOUNDS).map(s => s.channel)).size, 4);
+  check('исходный канал не меняется', PRAYER_SOUNDS.standard.channel, 'prayer-times-v1');
 });
 
 // ─── Сквозная нумерация ───────────────────────────────────────────────

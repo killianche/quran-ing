@@ -1,0 +1,51 @@
+.prayer-sound {
+  padding: 0 16px 16px;
+  color: rgb(var(--rg-ink));
+  font-size: 15px;
+  line-height: 1.3;
+}
+.prayer-sound label, .prayer-voice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.prayer-sound label { flex: 1; min-height: 54px; cursor: pointer; }
+.prayer-sound input { margin: 0; width: 19px; height: 19px; flex: none; accent-color: var(--rg-accent); }
+.prayer-voice {
+  padding: 5px 9px 5px 13px;
+  margin-bottom: 7px;
+  background: rgb(var(--rg-ink) / .045);
+  border: 1px solid transparent;
+  border-radius: 18px;
+  font-weight: 550;
+}
+.prayer-voice:has(:checked) {
+  border-color: rgb(var(--rg-tint) / .7);
+  background: rgb(var(--rg-tint) / .09);
+}
+.prayer-voice small {
+  display: block;
+  color: var(--rg-muted);
+  margin-top: 3px;
+  font-size: 13px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.prayer-voice button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--rg-accent);
+  background: rgb(var(--rg-tint) / .14);
+}
+.prayer-sound > button {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 16px;
+  font-weight: 600;
+  color: var(--rg-fg);
+  background: var(--rg-accent);
+}

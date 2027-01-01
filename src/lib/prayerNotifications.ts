@@ -40,7 +40,40 @@ export const DEFAULT_PRAYER_ALARMS: PrayerAlarmPreferences = {
 const ALARMS_KEY = 'prayer.alarms.v1';
 const ALARMS_EVENT = 'prayer-alarms-changed';
 const CHANNEL_ID = 'prayer-times-v1';
-const SOUND_FILE = 'prayer_reminder.wav';
+const SOUNDS_KEY = 'prayer.sounds.v1';
+export const PRAYER_SOUNDS = {
+  alafasy: { name: 'Мишари аль-Афаси', short: 'Аль-Афаси', file: 'adhan_alafasy.wav', channel: 'prayer-alafasy-v1', duration: '0:17' },
+  zahrani: { name: 'Мансур аз-Захрани', short: 'Аз-Захрани', file: 'adhan_zahrani.wav', channel: 'prayer-zahrani-v1', duration: '0:12' },
+  minshawi: { name: 'Мухаммад аль-Миншави', short: 'Аль-Миншави', file: 'adhan_minshawi.wav', channel: 'prayer-minshawi-v1', duration: '0:14' },
+  standard: { name: 'Стандартный сигнал', short: 'Стандартный', file: 'prayer_reminder.wav', channel: CHANNEL_ID, duration: '0:01' },
+} as const;
+
+export type PrayerSound = keyof typeof PRAYER_SOUNDS;
+export type PrayerSounds = Record<PrayerAlarmKey, PrayerSound>;
+
+export function normalisePrayerSounds(value: unknown, enabled = DEFAULT_PRAYER_ALARMS): PrayerSounds {
+  const raw = value && typeof value === 'object' ? value as Record<string, unknown> : {};
+  return Object.fromEntries(PRAYER_ALARM_KEYS.map(key => {
+    const id = raw[key];
+    const fallback = enabled[key] ? 'standard' : 'alafasy';
+    return [key, typeof id === 'string' && Object.prototype.hasOwnProperty.call(PRAYER_SOUNDS, id) ? id : fallback];
+  })) as PrayerSounds;
+}
+
+export function readPrayerSounds(): PrayerSounds {
+  const enabled = readPrayerAlarms();
+  try {
+    return normalisePrayerSounds(JSON.parse(localStorage.getItem(SOUNDS_KEY) ?? 'null'), enabled);
+  } catch {
+    return normalisePrayerSounds(null, enabled);
+  }
+}
+
+export function writePrayerSounds(sounds: PrayerSounds) {
+  localStorage.setItem(SOUNDS_KEY, JSON.stringify(normalisePrayerSounds(sounds)));
+  window.dispatchEvent(new Event(ALARMS_EVENT));
+}
+
 const NOTIFICATION_KIND = 'prayer-alarm';
 
 export type PrayerAlarmOccurrence = {
@@ -83,6 +116,8 @@ export function readPrayerAlarms(): PrayerAlarmPreferences {
 
 export function writePrayerAlarms(value: PrayerAlarmPreferences): void {
   if (typeof window === 'undefined') return;
+  // Freeze pre-upgrade choices before changing which alarms are enabled.
+  if (!localStorage.getItem(SOUNDS_KEY)) localStorage.setItem(SOUNDS_KEY, JSON.stringify(readPrayerSounds()));
   localStorage.setItem(ALARMS_KEY, JSON.stringify(normalisePrayerAlarms(value)));
   window.dispatchEvent(new Event(ALARMS_EVENT));
 }
@@ -155,7 +190,21 @@ export async function requestExactPrayerAlarms(): Promise<boolean> {
   }
 }
 
-export async function syncPrayerAlarms(
+// A resume and a settings change can overlap. Finish the previous
+// cancellation/schedule pair before replacing the pending queue again.
+let syncing: Promise<PrayerAlarmSyncResult> | undefined;
+
+export function syncPrayerAlarms(
+  city: PrayerCity,
+  enabled = readPrayerAlarms(),
+  now = new Date(),
+): Promise<PrayerAlarmSyncResult> {
+  const run = () => replacePrayerAlarms(city, enabled, now);
+  syncing = syncing ? syncing.then(run, run) : run();
+  return syncing;
+}
+
+async function replacePrayerAlarms(
   city: PrayerCity,
   enabled = readPrayerAlarms(),
   now = new Date(),
@@ -177,16 +226,22 @@ export async function syncPrayerAlarms(
     }
 
     const platform = Capacitor.getPlatform();
+    const sounds = readPrayerSounds();
     if (platform === 'android') {
-      await LocalNotifications.createChannel({
-        id: CHANNEL_ID,
-        name: 'Время намаза',
-        description: 'Звуковые напоминания в установленное время намаза',
-        sound: SOUND_FILE,
-        importance: 4,
-        visibility: 1,
-        vibration: true,
-      });
+      // Android 8+ keeps the first sound assigned to a channel.
+      const used = new Set(PRAYER_ALARM_KEYS.filter(key => enabled[key]).map(key => sounds[key]));
+      for (const id of used) {
+        const sound = PRAYER_SOUNDS[id];
+        await LocalNotifications.createChannel({
+          id: sound.channel,
+          name: id === 'standard' ? 'Время намаза' : 'Азан · ' + sound.short,
+          description: 'Звуковые напоминания в установленное время намаза',
+          sound: sound.file,
+          importance: 4,
+          visibility: 1,
+          vibration: true,
+        });
+      }
     }
 
     const days = platform === 'ios' ? 12 : platform === 'android' ? 30 : 12;
@@ -197,8 +252,8 @@ export async function syncPrayerAlarms(
       title: `Время намаза — ${PRAYER_LABELS[item.key]}`,
       body: `${PRAYER_LABELS[item.key]} наступил в ${formatAlarmTime(item.at)}.`,
       schedule: { at: item.at, allowWhileIdle: true },
-      sound: SOUND_FILE,
-      channelId: CHANNEL_ID,
+      sound: PRAYER_SOUNDS[sounds[item.key]].file,
+      channelId: PRAYER_SOUNDS[sounds[item.key]].channel,
       threadIdentifier: CHANNEL_ID,
       interruptionLevel: 'active',
       extra: {

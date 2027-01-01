@@ -37,7 +37,7 @@ name: iOS release
 
 on:
   push:
-    branches: ['release/shorts-50-29']
+    branches: ['release/reader-51-30']
   workflow_dispatch:
     inputs:
       upload:
@@ -57,7 +57,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.event_name == 'push' && github.event.created && github.ref == 'refs/heads/release/shorts-50-29'
+    if: github.event_name == 'push' && github.event.created && github.ref == 'refs/heads/release/reader-51-30'
     permissions:
       contents: read
     runs-on: macos-15-intel
@@ -118,8 +118,20 @@ jobs:
           done
           git fetch --no-tags --depth=1 origin "$ref"
           mkdir -p public/recitations
-          git show FETCH_HEAD:track.age | "$RUNNER_TEMP/age/age" -d -i "$RUNNER_TEMP/recipient.key" > public/recitations/isa-37.m4a
+          git show FETCH_HEAD:track.age | "$RUNNER_TEMP/age/age" -d -i "$RUNNER_TEMP/recipient.key" > "$RUNNER_TEMP/assets.tar"
+          echo "4aa1647fa600ddb3ba38b715815a962a66a52be6e4caff897a5fc6c2e4bba697  $RUNNER_TEMP/assets.tar" | shasum -a 256 -c -
+          tar -xf "$RUNNER_TEMP/assets.tar"
           echo "66bb1b70f6d717f0a3feaddff458705c43b75e7820abf07a42847868cb1d0405  public/recitations/isa-37.m4a" | shasum -a 256 -c -
+          echo "e53beef78c63f950fa6cd45b054edbad17101f1e6af4b0966914adc9c9b5bc2c  android/app/src/main/res/raw/adhan_alafasy.wav" | shasum -a 256 -c -
+          echo "40d899d9933bf8fd298a547e81ab3fd41631576ff5ad261e137fe290d3dcd8f0  android/app/src/main/res/raw/adhan_minshawi.wav" | shasum -a 256 -c -
+          echo "9fa82a379cd49b52248ca4e4106d4c32fc91abf220c988418b1136feb28515fb  android/app/src/main/res/raw/adhan_zahrani.wav" | shasum -a 256 -c -
+          echo "e53beef78c63f950fa6cd45b054edbad17101f1e6af4b0966914adc9c9b5bc2c  ios/App/App/adhan_alafasy.wav" | shasum -a 256 -c -
+          echo "40d899d9933bf8fd298a547e81ab3fd41631576ff5ad261e137fe290d3dcd8f0  ios/App/App/adhan_minshawi.wav" | shasum -a 256 -c -
+          echo "9fa82a379cd49b52248ca4e4106d4c32fc91abf220c988418b1136feb28515fb  ios/App/App/adhan_zahrani.wav" | shasum -a 256 -c -
+          echo "4e07b13e9c07939cdc0caa7e42f116792ac4bda91525da57033d250e6e909897  public/prayer-sounds/adhan_alafasy.mp3" | shasum -a 256 -c -
+          echo "eafd85db6ab8315fa5885c64d0e6f941f41d51a78ed7bb98eeb69793315a37e8  public/prayer-sounds/adhan_minshawi.mp3" | shasum -a 256 -c -
+          echo "9b3f2cd45fc015b2ddbac9194ef760503be85afc619170954fed5800c2dc0459  public/prayer-sounds/adhan_zahrani.mp3" | shasum -a 256 -c -
+          echo "3fc70a87b814eb1e778f8ed3dafa9e5028dc441426cceee142df1c3aadaecd43  public/prayer-sounds/prayer_reminder.wav" | shasum -a 256 -c -
 
       - name: Установить зависимости
         run: npm ci
@@ -170,7 +182,7 @@ jobs:
       # Раньше шага здесь не было потому, что проверке нужен ключ Apple, а он
       # готовится ниже; теперь она стоит сразу после подготовки ключа.
       - name: Поезд версии свободен
-        if: ${{ inputs.upload || (github.event_name == 'push' && github.event.created && github.ref == 'refs/heads/release/shorts-50-29') }}
+        if: ${{ inputs.upload || (github.event_name == 'push' && github.event.created && github.ref == 'refs/heads/release/reader-51-30') }}
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -255,16 +267,19 @@ jobs:
           set -euo pipefail
           app="$RUNNER_TEMP/QuranIng.xcarchive/Products/Applications/App.app"
           test "$(plutil -extract CFBundleIdentifier raw -o - "$app/Info.plist")" = ing.quran.app
-          test "$(plutil -extract CFBundleVersion raw -o - "$app/Info.plist")" = 50
-          test "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Info.plist")" = 1.4.3
+          test "$(plutil -extract CFBundleVersion raw -o - "$app/Info.plist")" = 51
+          test "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Info.plist")" = 1.4.4
           echo "66bb1b70f6d717f0a3feaddff458705c43b75e7820abf07a42847868cb1d0405  $app/public/recitations/isa-37.m4a" | shasum -a 256 -c -
+          echo "e53beef78c63f950fa6cd45b054edbad17101f1e6af4b0966914adc9c9b5bc2c  $app/adhan_alafasy.wav" | shasum -a 256 -c -
+          echo "40d899d9933bf8fd298a547e81ab3fd41631576ff5ad261e137fe290d3dcd8f0  $app/adhan_minshawi.wav" | shasum -a 256 -c -
+          echo "9fa82a379cd49b52248ca4e4106d4c32fc91abf220c988418b1136feb28515fb  $app/adhan_zahrani.wav" | shasum -a 256 -c -
           codesign --verify --deep --strict "$app"
 
       # В ExportOptions-AppStore.plist стоит destination=upload, поэтому этот
       # шаг и собирает .ipa, и отправляет его в App Store Connect. Отдельный
       # вызов altool не нужен — тем лучше, он у Apple объявлен устаревшим.
       - name: Экспорт и выгрузка
-        if: ${{ inputs.upload || (github.event_name == 'push' && github.event.created && github.ref == 'refs/heads/release/shorts-50-29') }}
+        if: ${{ inputs.upload || (github.event_name == 'push' && github.event.created && github.ref == 'refs/heads/release/reader-51-30') }}
         run: |
           set -euo pipefail
           xcodebuild -exportArchive \

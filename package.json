@@ -1,9 +1,9 @@
 {
   "name": "quran-ing",
   "private": true,
-  "version": "1.4.3",
-  "iosBuild": 50,
-  "androidBuild": 29,
+  "version": "1.4.4",
+  "iosBuild": 51,
+  "androidBuild": 30,
   "type": "module",
   "scripts": {
     "brand:generate": "python3 scripts/generate-brand-assets.py",

@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { SURAH_BY_NUMBER } from '../content/surahs';
 import { ChevronDown } from './icons';
 import { ayahWord } from './SurahPickerSheet';
@@ -14,6 +14,9 @@ export function SurahPull({ current, onPick, onList }: {
   const next = SURAH_BY_NUMBER[current + 1];
   const drag = useRef<{id: number; x: number; y: number} | null>(null);
   const moved = useRef(false);
+  const pendingTap = useRef<number | undefined>(undefined);
+  const cancelTap = () => window.clearTimeout(pendingTap.current);
+  useEffect(() => cancelTap, [current]);
   const [ready, setReady] = useState(false);
   const open = () => next ? onPick(next.number) : onList();
 
@@ -41,6 +44,7 @@ export function SurahPull({ current, onPick, onList }: {
     aria-label={next ? `Следующая сура, ${next.number}. ${next.transliteration}` : 'Открыть все суры'}
     onPointerDown={e => {
       if (!e.isPrimary || e.button !== 0) return;
+      cancelTap();
       moved.current = false;
       drag.current = {id:e.pointerId, x:e.clientX, y:e.clientY};
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -50,12 +54,22 @@ export function SurahPull({ current, onPick, onList }: {
     onPointerCancel={reset}
     onLostPointerCapture={reset}
     onPointerUp={e => {
+      if (drag.current?.id !== e.pointerId) return;
       const commit = move(e);
+      // A fast tap just after a swipe can deliver pointerup without click.
+      const tap = e.pointerType === 'touch' && !moved.current;
       reset(e);
       if (commit) open();
+      // Let click handle normal taps first. Opening a sheet during
+      // pointerup would send that click to the new backdrop instead.
+      if (tap) pendingTap.current = window.setTimeout(() => {
+        moved.current = true;
+        open();
+      }, 350);
     }}
     onClick={e => {
-      // A drag can still produce a synthetic click. Keep keyboard activation.
+      cancelTap();
+      // Keep keyboard and assistive activation independent of pointer gestures.
       if (!moved.current || e.detail === 0) open();
     }}>
     <span>{next ? `Следующая сура · ${next.number}` : 'Последняя сура'}</span>

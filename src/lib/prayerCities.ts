@@ -27,6 +27,7 @@ import {
   CITIES, DEFAULT_PLACE, readPlace,
   type Coords, type Place, type PlaceSource,
 } from './location';
+import { DEFAULT_PRIMARY_PRAYER_SOURCE } from './prayerPreferences';
 import { DEFAULT_SETTINGS, readSettings, type PrayerSettings } from './prayerTimes';
 
 export type PrayerCity = Coords & {
@@ -74,11 +75,11 @@ function isNazranSpot(place: Coords): boolean {
     && Math.abs(place.lon - DEFAULT_PLACE.lon) < 0.005;
 }
 
-/** Fresh installs open the first exact timetable. Existing stored settings
+/** Fresh installs open the default exact timetable. Existing stored settings
  * are preserved because only the shared untouched default is promoted. */
 export function settingsForNewPrayerPlace(place: Coords): PrayerSettings {
   return isNazranSpot(place)
-    ? { ...DEFAULT_SETTINGS, source: 'nazran-1' }
+    ? { ...DEFAULT_SETTINGS, source: DEFAULT_PRIMARY_PRAYER_SOURCE }
     : DEFAULT_SETTINGS;
 }
 

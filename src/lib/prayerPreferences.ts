@@ -10,7 +10,7 @@ import type { PrayerTimeSource } from './prayerTimes';
 
 const PRIMARY_SOURCE_KEY = 'prayer.primary-source.v1';
 
-export const DEFAULT_PRIMARY_PRAYER_SOURCE: PrayerTimeSource = 'nazran-1';
+export const DEFAULT_PRIMARY_PRAYER_SOURCE: PrayerTimeSource = 'nazran-2';
 
 export function normalisePrimaryPrayerSource(value: unknown): PrayerTimeSource {
   return value === 'nazran-1' || value === 'nazran-2' || value === 'calculated'

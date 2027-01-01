@@ -16,8 +16,8 @@ export type PrayerTimetableId = 'nazran-1' | 'nazran-2';
 export type TimetableRow = Readonly<Record<PrayerKey, string>>;
 
 export const TIMETABLE_META: Record<PrayerTimetableId, { label: string; source: string }> = {
-  'nazran-1': { label: 'Назрань 1', source: 'папка «Назрань 1», 12 жёлтых таблиц' },
-  'nazran-2': { label: 'Назрань 2', source: 'папка «Назрань 2», 12 таблиц alansar.ru' },
+  'nazran-1': { label: 'Добавленное', source: 'папка «Назрань 1», 12 жёлтых таблиц' },
+  'nazran-2': { label: 'Ингушетия', source: 'папка «Назрань 2», 12 таблиц alansar.ru' },
 };
 
 const RAW: Record<PrayerTimetableId, Record<number, readonly string[]>> = {

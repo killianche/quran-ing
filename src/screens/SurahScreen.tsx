@@ -42,7 +42,7 @@
 import { ReaderBackground } from '../components/ReaderBackground';
 import {
   useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo, memo,
-  type ReactNode, type PointerEvent as ReactPointerEvent,
+  type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { FastScrubber, isScrubbing } from '../components/FastScrubber';
 import { FAST_SCROLL } from '../lib/fastScroll';
@@ -60,7 +60,7 @@ import {
   useTajweedFont,
 } from '../hooks/useTajweedFont';
 import { qcfPageFamily, distinctFontRefs } from '../lib/qcf4';
-import { useChunkedRender } from '../hooks/useChunkedRender';
+import { AyahWindow, readingIndex } from '../components/AyahWindow';
 import { ArabicAyahRouter } from '../components/ArabicAyahRouter';
 import { FontErrorBanner } from '../components/FontErrorBanner';
 import { loadArabicEditions } from '../lib/arabicEditions';
@@ -72,7 +72,7 @@ import {
 import { ScreenHeader, screenHeaderOffset } from '../components/ScreenHeader';
 import { type Theme } from '../hooks/useTheme';
 import { getAutoScroll, subscribeAudioPrefs } from '../lib/audioPrefs';
-import { pushRecent, updateRecentAyah, readRecents } from '../lib/recents';
+import { pushRecent, updateRecentAyah, readRecents, markReaderChange, clearReaderChange } from '../lib/recents';
 import { pageOfAyah } from '../lib/mushafPages';
 import { isBookmarked, toggleBookmark } from '../lib/bookmarks';
 import {
@@ -141,7 +141,7 @@ export function SurahScreen({
   const audioActions = useAudioActions();
   const audioState = useAudioState();
   const reciter = audioState.reciter;
-  const setReciter = audioActions.setReciter;
+  useEffect(() => clearReaderChange, [surahNumber]);
   const audio = { ...audioState, ...audioActions };
   // Прогресс и позиция слова приходят отдельным контекстом: они меняются
   // несколько раз в секунду, и подписан на них только тот, кому они правда
@@ -199,11 +199,24 @@ export function SurahScreen({
   const setShowRu      = (v: boolean)      => { setShowRuS(v);      persist<boolean>('showRu')(v); };
   const setShowInh     = (v: boolean)      => { setShowInhS(v);     persist<boolean>(INH_VISIBLE_KEY)(v); };
 
+  // Sheet history entries must never restore the old pixel offset after
+  // resizing text. This reader already restores its own position by ayah.
+  useLayoutEffect(() => {
+    const previous = history.scrollRestoration;
+    history.scrollRestoration = 'manual';
+    return () => { history.scrollRestoration = previous; };
+  }, []);
+
   // ── Header popovers ────────────────────────────────────────────────────────
   const [jumpOpen,       setJumpOpen]       = useState(false);
   type ReadingPanel = 'surahs' | 'type' | 'reciter' | 'theme';
   const [panel, setPanel] = useState<ReadingPanel | null>(null);
+  // Preview each slider step in the sheet. Resize the actual ayahs only once,
+  // after dismissing it, so WebKit needn't reflow a long surah behind glass.
+  const [scaleAtOpen, setScaleAtOpen] = useState(arabicScale);
+  const pageScale = panel === 'type' ? scaleAtOpen : arabicScale;
   const togglePanel = (next: ReadingPanel) => {
+    if (next === 'type') setScaleAtOpen(arabicScale);
     setJumpOpen(false);
     setPanel(current => current === next ? null : next);
   };
@@ -449,21 +462,11 @@ export function SurahScreen({
   }, [surahNumber, initialAyah]);
 
   useEffect(() => {
-    const target = priorAyahToRestoreRef.current;
-    pushRecent(surahNumber, target ?? 1);
+    pushRecent(surahNumber, eagerAnchor);
     closeAll();
-  }, [surahNumber, initialAyah]);
+  }, [surahNumber, initialAyah, eagerAnchor]);
 
   // ── Restore scroll to the last-read ayah once the feed is in the DOM ──────
-  // App.tsx fires `window.scrollTo(0, 0)` on screen change.  Effects run
-  // child-first, so a synchronous scroll here would be wiped by App's
-  // effect that runs afterwards.  Double-rAF defers our restore past
-  // App's reset *and* gives the browser one frame to lay out anchors.
-  // Use the ayah-count as a stable primitive signal — `feed` itself is a
-  // fresh object on every render of the parent hook, which would re-run
-  // this effect every time and let its cleanup `cancelAnimationFrame`
-  // the raf we just scheduled, so the inner callback never fires.
-  //
   // SurahScreen owns the page scroll position on mount: it either scrolls
   // to the last-read / bookmarked ayah, or — when there is nothing to
   // restore — explicitly resets to the top.  App.tsx deliberately does
@@ -503,29 +506,8 @@ export function SurahScreen({
     }
     // Ждём появления самого якоря, а не просто пары кадров.
     //
-    // Лента рендерится порциями (useChunkedRender): к моменту, когда
-    // «лента готова», в DOM есть только первые аяты.  Прежний код после
-    // двух кадров не находил, скажем, 46-й, молча уходил в «наверх» и
-    // ЗАБЫВАЛ цель — она уже была вынута из ref.  Снаружи это выглядело
-    // так: переход к найденному аяту открывает начало суры.  Поймано
-    // живым прогоном поиска по всему Корану.
-    //
-    // Ждём появления якоря на таймере, а не на requestAnimationFrame.
-    //
-    // rAF не тикает в скрытой вкладке.  На это я потратил несколько
-    // итераций отладки: цикл ожидания не запускался ни разу, и переход
-    // «открыть найденный аят» приводил на начало суры — хотя ручной
-    // вызов scrollIntoView в той же вкладке отрабатывал мгновенно.
-    // Для пользователя это тот же случай: открыл ссылку, ушёл в другое
-    // приложение, вернулся — и позиция потеряна.  setTimeout тикает
-    // всегда, а 50 мс на проверку для разовой прокрутки более чем
-    // достаточно.
-    //
-    // Ждать приходится потому, что лента рендерится порциями: в момент
-    // готовности данных в DOM есть только первые аяты, и 46-го ещё нет.
-    //
-    // Пять секунд — с запасом на медленный телефон и заведомо конечны,
-    // если аята с таким номером в суре нет вовсе.
+    // Переводы и данные суры могут загрузиться в разных кадрах.
+    // Ожидание отменяется при первом действии читателя.
     const deadline = Date.now() + 5000;
     let timer = 0;
     // Человек важнее восстановления.
@@ -598,30 +580,9 @@ export function SurahScreen({
         // updateRecentAyah explicitly, and its scrollIntoView fires
         // scroll events that would otherwise race this listener.
         if (isAutoScrollingRef.current) return;
-        const anchors = document.querySelectorAll<HTMLElement>('[data-ayah-anchor]');
-        if (anchors.length === 0) return;
-        // Threshold sits just below the floating header (88px) so the
-        // "active" ayah is whichever one's top edge has crossed it most
-        // recently — i.e. the one the reader is looking at.
-        const threshold = 110;
-        let bestAyah: number | null = null;
-        for (let i = 0; i < anchors.length; i++) {
-          const el = anchors[i];
-          const top = el.getBoundingClientRect().top;
-          // Якоря идут в порядке документа, их top монотонно растёт: как
-          // только первый ушёл ниже порога, все следующие тоже ниже.
-          // Прежний `continue` читал getBoundingClientRect у ВСЕХ якорей —
-          // на Аль-Бакаре это 286 принудительных пересчётов лейаута на
-          // каждом кадре прокрутки там, где хватает двух-трёх чтений.
-          // Нужен последний якорь выше порога — он же ближайший к нему.
-          if (top > threshold) break;
-          bestAyah = Number(el.dataset.ayahAnchor);
-        }
-        // Edge case: page is above the first anchor (top of surah header).
-        // Fall back to ayah 1 so re-entry from the picker still lands at
-        // the start instead of leaving whatever previous value sat in
-        // localStorage.
-        if (bestAyah == null) bestAyah = 1;
+        const anchors = feedRef.current?.querySelector('[data-ayah-anchor]')?.parentElement?.children;
+        if (!anchors?.length) return;
+        const bestAyah = readingIndex(anchors) + 1;
         if (bestAyah !== lastTrackedAyahRef.current) {
           lastTrackedAyahRef.current = bestAyah;
           // Во время инерционной прокрутки не перерисовываем всю тяжёлую
@@ -699,7 +660,7 @@ export function SurahScreen({
     // a single coherent animation.
     const rect = el.getBoundingClientRect();
     const distance = Math.abs(rect.top - 120);
-    const behavior: ScrollBehavior = distance > 200 ? 'smooth' : 'auto';
+    const behavior: ScrollBehavior = distance > 200 && distance < window.innerHeight * 3 ? 'smooth' : 'auto';
     isAutoScrollingRef.current = true;
     el.scrollIntoView({ behavior, block: 'start' });
     // Smooth scrolls take ~300-600 ms in browsers; give a generous
@@ -748,16 +709,7 @@ export function SurahScreen({
   // by every audio-progress tick of SurahScreen (rAF-driven, 60×/s while
   // audio plays) — which is what made the slider feel sluggish.
   //
-  // Цель прыжка запоминается, а не ищется один раз в следующем кадре.
-  // Раньше искали сразу: `querySelector` по якорю, и если узла в DOM ещё
-  // нет — прыжок молча пропадал.  А его там может не быть по двум
-  // причинам: аяты монтируются батчами в простое, и лента теперь отдаёт
-  // начало суры, не дожидаясь остальных страниц.  Человек выбирал аят
-  // 200 и оставался на первом экране, не понимая, почему.
-  //
-  // Теперь номер живёт в состоянии: он поднимает границу монтирования
-  // (forceUpTo ниже) и ждёт, пока узел появится, — эффект следом
-  // доводит прокрутку до конца.
+  // Если готово только начало суры, дождёмся якоря нужной страницы.
   const jumpToAyahNumber = useCallback((ayahNum: number) => {
     setJumpOpen(false);
     setPendingJump(ayahNum);
@@ -768,9 +720,8 @@ export function SurahScreen({
   //
   // Если аят уже в DOM — прыгаем прямо к нему, мимо состояния React:
   // протяжка идёт каждый кадр, и `jumpToAyahNumber` на каждом шаге
-  // перерисовывал бы весь экран суры. Через него — только когда аят ещё не
-  // домонтирован: там он и нужен, он поднимает границу монтирования и
-  // дожидается узла.
+  // перерисовывал бы весь экран суры. Отложенный переход нужен только
+  // для ещё не загруженных страниц.
   const scrubToAyah = useCallback((n: number, final: boolean) => {
     const el = document.querySelector<HTMLElement>(`[data-ayah-anchor="${n}"]`);
     if (el) {
@@ -784,13 +735,8 @@ export function SurahScreen({
       el.scrollIntoView({ behavior: 'auto', block: 'start' });
       return true;
     }
-    // Аят ещё не смонтирован. Окончательно (палец отпущен) — прыгаем
-    // по-настоящему: поднимаем границу монтирования и ждём узел.
+    // Пока палец на экране, ограничиваемся загруженной частью суры.
     if (final) { jumpToAyahNumber(n); return true; }
-    // Во время протяжки — не монтируем: каждый такой шаг был бы
-    // перерисовкой всего экрана и монтажом сотни тяжёлых аятов посреди
-    // жеста. Докручиваем до последнего готового; номер в пузыре остаётся
-    // верным, а при отпускании прыжок доведётся.
     const готовые = document.querySelectorAll<HTMLElement>('[data-ayah-anchor]');
     готовые[готовые.length - 1]?.scrollIntoView({ behavior: 'auto', block: 'start' });
     return false;
@@ -824,11 +770,6 @@ export function SurahScreen({
 
   // Доводим отложенный прыжок, как только нужный аят появился в DOM.
   //
-  // Опрашиваем по таймеру, а не «на изменение ленты»: аяты монтируются
-  // батчами внутри AyahFeedList, и снаружи это не отражается ни в одном
-  // пропе — эффект, завязанный на feed, срабатывал ровно один раз, когда
-  // узла ещё не было, и прыжок так и не доезжал.
-  //
   // Таймер, а не requestAnimationFrame: rAF не тикает в скрытой вкладке,
   // и прыжок, начатый перед переключением вкладки, зависал бы до
   // возвращения.
@@ -850,8 +791,7 @@ export function SurahScreen({
         return;
       }
 
-      // Десяти секунд хватает и на догрузку последних страниц Бакары, и
-      // на монтирование всех её аятов.  Дальше держать цель незачем:
+      // Ждём догрузки последних страниц Бакары до десяти секунд.  Дальше держать цель незачем:
       // либо номер вне суры, либо что-то пошло не так, и вечно ждущий
       // прыжок сработал бы невпопад.
       if (Date.now() - started > 10_000) {
@@ -1002,7 +942,7 @@ export function SurahScreen({
       )}
       {panel === 'reciter' && (
         <ReciterSettings
-          reciter={reciter} setReciter={setReciter}
+          reciter={reciter} setReciter={id => { markReaderChange(); audioActions.setReciter(id); }}
           surahNumber={surahNumber}
           onClose={closePanel}
           anchorEl={reciterBtnRef.current}
@@ -1012,7 +952,7 @@ export function SurahScreen({
         <TypographySettings
           showArabic={showArabic} setShowArabic={setShowArabic}
           showRu={showRu}         setShowRu={setShowRu}
-          arabicScale={arabicScale} setArabicScale={setArabicScale}
+          arabicScale={arabicScale} setArabicScale={v => { markReaderChange(); setArabicScale(v); }}
           ruScale={ruScale}         setRuScale={setRuScale}
           ruFont={ruFont}         setRuFont={setRuFont}
           showInh={showInh}       setShowInh={setShowInh}
@@ -1095,38 +1035,16 @@ export function SurahScreen({
           </div>
         )}
 
-        {/* Feed of ayahs — progressive disclosure через AyahFeedList.
-            Первые 30 ayah'ей mount'ятся сразу, остальные подъезжают
-            батчами по 30 через requestIdleCallback.  Бакара first
-            paint: 1.5-2 сек → ~200 мс на iPhone 12.
-            forceUpTo учитывает initialAyah + активный аят озвучки —
-            гарантия, что scroll-to-anchor + word-highlight найдут
-            DOM-ноду. */}
-        {!feedLoading && quranSources && feed && feed.ayahs.length > 0 && (() => {
-          const targetAyah = initialAyah ?? null;
-          const activeAyahNum = activeVerseKey
-            ? parseInt(activeVerseKey.split(':')[1] ?? '0', 10) || null
-            : null;
-          // Цель прыжка тоже поднимает границу: без неё аят, до которого
-          // не дошёл постепенный монтаж, никогда не появится в DOM, и
-          // прыжок будет ждать вечно.
-          // И цель восстановления позиции (eagerAnchor — последний
-          // прочитанный аят): лента домонтируется после выезда экрана и
-          // мелкими батчами (useChunkedRender), и без этого сура
-          // показывала бы начало, а через секунду-две прыгала к месту.
-          const forceTarget = Math.max(
-            targetAyah ?? 0, activeAyahNum ?? 0, pendingJump ?? 0, eagerAnchor,
-          );
-          return (
-          <AyahFeedList
-            totalAyahs={feed.ayahs.length}
-            forceUpTo={forceTarget}
-            resetKey={surahNumber}
-          >
-          {(visibleCount) => (
-          <div>
-            {feed.ayahs.slice(0, visibleCount).map(entry => {
+        {!feedLoading && quranSources && feed && feed.ayahs.length > 0 && (
+          <AyahWindow key={surahNumber} count={feed.ayahs.length} initial={eagerAnchor}
+            layout={[pageScale, arabicFont, showArabic, ruScale, ruFont, showRu,
+              inhScale, inhFont, showInh, reciter, activeVerseKey].join(':')}>
+            {(center, radius) => feed.ayahs.map(entry => {
               const isActiveAyah = activeVerseKey === entry.verseKey;
+              if (!isActiveAyah && Math.abs(entry.ayah - center) > radius) {
+                return <div key={entry.verseKey} aria-hidden="true" data-ayah-anchor={entry.ayah}
+                  style={{ height: entry.ayah === feed.ayahs.length ? '100dvh' : 180, scrollMarginTop: screenHeaderOffset(12) }} />;
+              }
               // У чтеца без границ аятов кнопка каждой строки управляет всей
               // записью суры и показывает её состояние. Строки перерисовываются
               // только на смене состояния (старт, пауза), не на тиках.
@@ -1141,7 +1059,7 @@ export function SurahScreen({
                   showRu={showRu}
                   showInh={showInh}
                   arabicFont={arabicFont}
-                  arabicScale={arabicScale}
+                  arabicScale={pageScale}
                   ruFont={ruFont}
                   ruScale={ruScale}
                   inhFont={inhFont}
@@ -1160,14 +1078,11 @@ export function SurahScreen({
                 />
               );
             })}
-            {feedReady && !feedError && visibleCount >= feed.ayahs.length && (
-              <SurahPull current={surahNumber} onPick={onPickSurah} onList={() => togglePanel('surahs')} />
-            )}
-          </div>
-          )}
-          </AyahFeedList>
-          );
-        })()}
+          </AyahWindow>
+        )}
+        {feedReady && quranSources && !feedError && feed && feed.ayahs.length === meta.ayahs && (
+          <SurahPull current={surahNumber} onPick={onPickSurah} onList={() => togglePanel('surahs')} />
+        )}
       </div>
 
       {/* Плеер звучащей суры — общий MiniPlayer, его ставит App рядом с
@@ -1263,44 +1178,6 @@ function TajweedLoadNotice({
  *  of the left margin on Al-Anfal).  Fixed 40 px keeps it stable across
  *  all themes / pickers / screen sizes; the body ayahs continue to scale
  *  freely in QcfAyahLine. */
-/**
- * AyahFeedList — thin wrapper, который держит хук useChunkedRender
- * (хук должен быть в стабильном render-path; внутри conditional IIFE
- * родителя — нарушит rules-of-hooks).  Children — render-prop, получает
- * текущий visibleCount.
- */
-function AyahFeedList({
-  totalAyahs,
-  forceUpTo,
-  resetKey,
-  children,
-}: {
-  totalAyahs: number;
-  forceUpTo: number;
-  resetKey: number;
-  children: (visibleCount: number) => ReactNode;
-}) {
-  const visibleCount = useChunkedRender(totalAyahs, {
-    // Первым заходом ставили 30 — тогда это был выбор между «весь Коран
-    // сразу» и «хоть что-то».  Сейчас узкое место другое: до первой
-    // отрисовки React монтирует все 30 аятов, а на экране их два-три, и у
-    // Аш-Шуара (227 аятов) это стоило почти две секунды ожидания.
-    //
-    // Шесть покрывают первый экран при любом кегле, остальные подъезжают
-    // батчами в простое — человек этого уже не замечает.
-    initial: 6,
-    // Мелкими батчами и после выезда экрана (useChunkedRender, замер
-    // 2026-10-04): по 30 аятов задачи шли по 50–175 мс прямо во время
-    // анимации открытия — это и было «подлагивание». 12 аятов — задача
-    // короче кадра; 450 мс — выезд (420) с запасом.
-    batch: 12,
-    startDelay: 450,
-    forceUpTo,
-    resetKey,
-  });
-  return <>{children(visibleCount)}</>;
-}
-
 function SurahTitleBlock({ meta, decor }: {
   meta: { number: number; transliteration: string; russian: string; ayahs: number; arabic: string };
   decor: import('../hooks/useQcfAyahFeed').QcfSurahDecor | null;

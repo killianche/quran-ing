@@ -39,6 +39,8 @@ import { warmQuranSources } from './content/quran-sources-lazy';
 import { readActiveId, readCities } from './lib/prayerCities';
 import { startPrayerAlarmScheduler } from './lib/prayerNotifications';
 import type { AzkarCategoryId } from './lib/azkar';
+import { takeReaderRecovery } from './lib/recents';
+import { SURAH_BY_NUMBER } from './content/surahs';
 import { reconcile, stepsToQuranHome } from './lib/screenStack';
 
 /*
@@ -379,8 +381,16 @@ export default function App() {
     };
     window.addEventListener('popstate', onPop);
     const unwireBack = wireAndroidBackButton();
+    const recover = requestAnimationFrame(() => {
+      const last = takeReaderRecovery();
+      if (!last || stackRef.current.length !== 1 || stackRef.current[0] !== INITIAL_SCREEN) return;
+      if (Number.isInteger(last.ayah) && last.ayah >= 1 && last.ayah <= SURAH_BY_NUMBER[last.surah]?.ayahs) {
+        navigate({ name: 'surah', number: last.surah, initialAyah: last.ayah });
+      }
+    });
     return () => {
       window.removeEventListener('popstate', onPop);
+      cancelAnimationFrame(recover);
       unwireBack();
     };
   }, []);

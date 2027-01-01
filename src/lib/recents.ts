@@ -42,3 +42,28 @@ export function updateRecentAyah(surah: number, ayah: number) {
   all.sort((a, b) => b.ts - a.ts);
   localStorage.setItem(KEY, JSON.stringify(all.slice(0, MAX)));
 }
+
+// A WebView can be reloaded by the OS during an expensive settings change.
+// Reuse reading history. The temporary marker lives only in this tab and
+// is consumed before attempting recovery, so a faulty page cannot loop.
+const SETTINGS_CHANGE = 'reader.settings-change';
+
+export function markReaderChange() {
+  try { sessionStorage.setItem(SETTINGS_CHANGE, String(Date.now())); }
+  catch { /* Recovery is optional if storage is unavailable. */ }
+}
+
+export function clearReaderChange() {
+  try { sessionStorage.removeItem(SETTINGS_CHANGE); }
+  catch { /* Storage may be disabled. */ }
+}
+
+export function takeReaderRecovery(): RecentRead | undefined {
+  try {
+    const changed = Number(sessionStorage.getItem(SETTINGS_CHANGE));
+    if (!changed) return;
+    sessionStorage.removeItem(SETTINGS_CHANGE);
+    const age = Date.now() - changed;
+    if (age >= 0 && age < 30_000) return readRecents()[0];
+  } catch { /* Start normally. */ }
+}

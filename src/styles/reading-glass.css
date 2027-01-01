@@ -563,3 +563,10 @@ dialog.pod-sheet > div > button:first-of-type {
   margin-block: auto;
   padding: 7px 2px 5px;
 }
+
+/* Avoid live capture of a long, reflowing page behind reader settings. */
+body:has(.reader-page) .ink-sheet {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: rgb(var(--rg-paper)) !important;
+}

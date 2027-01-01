@@ -30,6 +30,7 @@ import {
   Appearance, Bell, ChevronRight, Clock, Compass, ICON_SIZE, Plus, Trash,
 } from '../components/icons';
 import { SettingsSheet, ThemeSettings } from '../components/ReadingSettings';
+import { PrayerSoundSheet } from '../components/PrayerSoundSheet';
 import { LargeTitleHeader } from '../components/ScreenHeader';
 import type { Theme } from '../hooks/useTheme';
 import {
@@ -53,6 +54,10 @@ import {
 } from '../lib/prayerPreferences';
 import {
   PRAYER_ALARM_KEYS,
+  PRAYER_SOUNDS,
+  readPrayerSounds,
+  writePrayerSounds,
+  type PrayerSound,
   onPrayerAlarmsChange,
   readPrayerAlarms,
   requestExactPrayerAlarms,
@@ -82,6 +87,8 @@ export function PrayerTimesScreen({ theme, setTheme, onBack, onOpenQibla }: Prop
   const [primarySource, setPrimarySource] = useState(readPrimaryPrayerSource);
   const [themeOpen, setThemeOpen] = useState(false);
   const [citiesOpen, setCitiesOpen] = useState(false);
+  const [sounds, setSounds] = useState(readPrayerSounds);
+  const [soundPrayer, setSoundPrayer] = useState<PrayerAlarmKey | null>(null);
   const [alarms, setAlarms] = useState(readPrayerAlarms);
   const [alarmBusy, setAlarmBusy] = useState<PrayerAlarmKey | null>(null);
   const [alarmStatus, setAlarmStatus] = useState<PrayerAlarmSyncStatus | null>(null);
@@ -92,7 +99,10 @@ export function PrayerTimesScreen({ theme, setTheme, onBack, onOpenQibla }: Prop
     setCities(list);
     setActive(readActiveId(list));
   }), []);
-  useEffect(() => onPrayerAlarmsChange(() => setAlarms(readPrayerAlarms())), []);
+  useEffect(() => onPrayerAlarmsChange(() => {
+    setAlarms(readPrayerAlarms());
+    setSounds(readPrayerSounds());
+  }), []);
 
   // Первый кадр уже использует основное расписание (см.
   // readPrayerScreenCities), а здесь закрепляем его в настройках активного
@@ -137,7 +147,7 @@ export function PrayerTimesScreen({ theme, setTheme, onBack, onOpenQibla }: Prop
       if (!cancelled) setAlarmStatus(result.status);
     });
     return () => { cancelled = true; };
-  }, [city, primarySource, alarms]);
+  }, [city, primarySource, alarms, sounds]);
 
   const toggleAlarm = async (key: PrayerAlarmKey) => {
     if (alarmBusy) return;
@@ -156,11 +166,8 @@ export function PrayerTimesScreen({ theme, setTheme, onBack, onOpenQibla }: Prop
       // Сохраняем до перехода в системные настройки точных будильников:
       // Android может перезапустить приложение после изменения разрешения.
       writePrayerAlarms(nextAlarms);
-      setAlarms(nextAlarms);
 
       if (enabling) await requestExactPrayerAlarms();
-      const result = await syncPrayerAlarms(city, nextAlarms);
-      setAlarmStatus(result.status);
     } finally {
       setAlarmBusy(null);
     }
@@ -181,6 +188,18 @@ export function PrayerTimesScreen({ theme, setTheme, onBack, onOpenQibla }: Prop
       position: 'relative',
       zIndex: 1,
     }}>
+      {soundPrayer && (
+        <PrayerSoundSheet
+          label={PRAYER_LABELS[soundPrayer]} value={sounds[soundPrayer]}
+          onClose={() => setSoundPrayer(null)}
+          onSave={(id, all) => {
+            const next = { ...sounds };
+            for (const key of all ? PRAYER_ALARM_KEYS : [soundPrayer]) next[key] = id;
+            writePrayerSounds(next);
+            setSoundPrayer(null);
+          }}
+        />
+      )}
       {themeOpen && (
         <ThemeSettings
           theme={theme} setTheme={setTheme}
@@ -259,6 +278,8 @@ export function PrayerTimesScreen({ theme, setTheme, onBack, onOpenQibla }: Prop
                 past={at <= now.getTime() && !current}
                 muted={!IS_PRAYER[key]}
                 adjust={timetable ? 0 : city.settings.adjustments[key]}
+                sound={key !== 'sunrise' && viewingPrimarySource
+                  ? { id: sounds[key], open: () => setSoundPrayer(key) } : null}
                 alarmEnabled={IS_PRAYER[key] && viewingPrimarySource
                   ? alarms[key as PrayerAlarmKey]
                   : false}
@@ -313,8 +334,8 @@ export function PrayerTimesScreen({ theme, setTheme, onBack, onOpenQibla }: Prop
 }
 
 const SOURCE_OPTIONS: readonly { id: PrayerTimeSource; label: string }[] = [
-  { id: 'nazran-1', label: 'Назрань 1' },
-  { id: 'nazran-2', label: 'Назрань 2' },
+  { id: 'nazran-2', label: TIMETABLE_META['nazran-2'].label },
+  { id: 'nazran-1', label: TIMETABLE_META['nazran-1'].label },
   { id: 'calculated', label: 'Расчёт' },
 ];
 
@@ -384,7 +405,7 @@ function SourcePicker({ value, primary, onChange, onMakePrimary }: {
           радиус карточки минус собственное поле обоймы даёт ровно радиус
           контрола, поэтому углы вложены без «ступеньки». */}
       <div style={{
-        display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 'var(--space-tight)',
+        display: 'grid', gridTemplateColumns: '1.1fr 1.28fr .82fr', gap: 'var(--space-tight)',
         padding: 'var(--space-tight)', borderRadius: 'var(--radius-card)',
         border: '1px solid var(--hairline)',
         background: 'rgb(var(--ink-rgb) / 0.04)',
@@ -399,13 +420,13 @@ function SourcePicker({ value, primary, onChange, onMakePrimary }: {
               aria-label={`${option.label}${primary === option.id ? ', основное расписание' : ''}`}
               onClick={() => onChange(option.id)}
               style={{
-                minWidth: 0, minHeight: '38px', padding: 'var(--space-snug)',
+                minWidth: 0, minHeight: '44px', padding: 'var(--space-snug) 2px', position: 'relative',
                 borderRadius: 'var(--radius-control)',
                 border: `1px solid ${on ? 'var(--hairline-strong)' : 'transparent'}`,
                 background: on ? 'var(--surface)' : 'transparent',
                 boxShadow: on ? '0 2px 8px rgba(0,0,0,0.08)' : 'none',
                 color: on ? 'var(--text-primary)' : 'var(--text-secondary)',
-                fontFamily: 'inherit', fontSize: 'var(--font-footnote)',
+                fontFamily: 'inherit', fontSize: 'clamp(11px, 3.45vw, var(--font-footnote))',
                 fontWeight: on ? 'var(--weight-semibold)' : 'var(--weight-regular)',
                 cursor: 'pointer', WebkitTapHighlightColor: 'transparent',
               }}
@@ -414,7 +435,7 @@ function SourcePicker({ value, primary, onChange, onMakePrimary }: {
               {primary === option.id && (
                 <span aria-hidden style={{
                   display: 'inline-block', width: '4px', height: '4px',
-                  marginLeft: 'var(--space-tight)', verticalAlign: '3px',
+                  position: 'absolute', left: 'calc(50% - 2px)', bottom: '4px',
                   borderRadius: 'var(--radius-pill)',
                   background: 'currentColor', opacity: 0.72,
                 }} />
@@ -567,11 +588,12 @@ function NextPrayerCard({ next, now, progress }: {
 
 function TimeRow({
   label, time, isNext, isCurrent, past, muted, adjust,
-  alarmEnabled, alarmBusy, onToggleAlarm,
+  alarmEnabled, alarmBusy, onToggleAlarm, sound,
 }: {
   label: string; time: string;
   isNext: boolean; isCurrent: boolean; past: boolean; muted: boolean;
   adjust: number;
+  sound: { id: PrayerSound; open: () => void } | null;
   alarmEnabled: boolean;
   alarmBusy: boolean;
   onToggleAlarm: (() => void) | null;
@@ -581,23 +603,9 @@ function TimeRow({
     ? 'var(--text-tertiary)'
     : 'var(--text-primary)';
 
-  return (
-    <div style={{
-      display: 'flex', alignItems: 'center', gap: 'var(--space-snug)',
-      minHeight: '50px', padding: 'var(--space-snug) var(--space-cozy)',
-      borderRadius: 'var(--radius-control)',
-      marginBottom: 'var(--space-hair)',
-      background: strong ? 'rgb(var(--ink-rgb) / 0.06)' : 'transparent',
-      border: `1px solid ${isNext ? 'var(--hairline-strong)' : 'transparent'}`,
-      opacity: past && !isCurrent ? 0.62 : 1,
-      transition:
-        'opacity var(--dur-slow) var(--ease-standard),'
-        + ' background var(--dur-slow) var(--ease-standard)',
-    }}>
-      {/* Метка «сейчас» вместо второго цвета: цвет уже занят под
-          «прошло / не прошло», и третий оттенок не читался бы. */}
+  const title = (
       <span style={{
-        flex: 1, minWidth: 0,
+        display: 'block',
         fontSize: 'var(--font-subhead)',
         fontWeight: strong ? 'var(--weight-semibold)' : 'var(--weight-regular)',
         color: colour,
@@ -622,6 +630,32 @@ function TimeRow({
           </span>
         )}
       </span>
+  );
+
+  return (
+    <div style={{
+      display: 'flex', alignItems: 'center', gap: 'var(--space-snug)',
+      minHeight: '50px', padding: 'var(--space-snug) var(--space-cozy)',
+      borderRadius: 'var(--radius-control)',
+      marginBottom: 'var(--space-hair)',
+      background: strong ? 'rgb(var(--ink-rgb) / 0.06)' : 'transparent',
+      border: `1px solid ${isNext ? 'var(--hairline-strong)' : 'transparent'}`,
+      opacity: past && !isCurrent && !sound ? 0.62 : 1,
+      transition:
+        'opacity var(--dur-slow) var(--ease-standard),'
+        + ' background var(--dur-slow) var(--ease-standard)',
+    }}>
+      {sound ? (
+        <button type="button" onClick={sound.open} aria-haspopup="dialog"
+          aria-label={`Звук напоминания, ${label}, ${PRAYER_SOUNDS[sound.id].short}`}
+          style={{ flex: 1, minWidth: 0, minHeight: 44, textAlign: 'left' }}>
+          {title}
+          <span style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 3,
+            fontSize: 13, color: 'var(--text-secondary)' }}>
+            {PRAYER_SOUNDS[sound.id].short}<ChevronRight size={13} />
+          </span>
+        </button>
+      ) : <span style={{ flex: 1 }}>{title}</span>}
       <span style={{
         fontSize: 'var(--font-callout)',
         fontWeight: strong ? 'var(--weight-semibold)' : 'var(--weight-regular)',
