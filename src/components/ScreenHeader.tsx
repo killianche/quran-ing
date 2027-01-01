@@ -34,7 +34,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
-import { ChevronLeft } from './icons';
+import { ChevronLeft, ChevronDown } from './icons';
 import { GLASS_BLUR } from '../lib/glass';
 
 /** Высота строки кнопок.
@@ -94,9 +94,10 @@ export type HeaderAction = {
 };
 
 export function ScreenHeader({
-  title, subtitle, onBack, actions = [], progress, visible = true,
+  title, subtitle, titleMenu, onBack, actions = [], progress, visible = true,
 }: {
   title: string;
+  titleMenu?: { open: boolean; onClick: () => void };
   /** Мелкая строка под заголовком — например «3 / 16». */
   subtitle?: string;
   onBack: () => void;
@@ -169,6 +170,12 @@ export function ScreenHeader({
         <HeaderBackButton onBack={onBack} interactive={visible} />
 
         <div style={{ minWidth: 0, flex: 1, padding: '0 var(--space-tight)' }}>
+          {titleMenu && visible ? (
+            <button className="surah-menu-trigger display-serif" aria-haspopup="dialog"
+              aria-expanded={titleMenu.open} onClick={titleMenu.onClick}>
+              <span>{title}</span><ChevronDown size={17}/>
+            </button>
+          ) : (
           <div
             className="display-serif"
             style={{
@@ -188,6 +195,7 @@ export function ScreenHeader({
           >
             {title}
           </div>
+          )}
           {subtitle && (
             <div style={{
               fontSize: 'var(--font-footnote)',

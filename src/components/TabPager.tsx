@@ -156,7 +156,7 @@ export function TabPager({
                 position: 'absolute',
                 inset: 0,
                 overflowX: 'hidden',
-                overflowY: id === 'player' ? 'hidden' : 'auto',
+                overflowY: id === 'player' || id === 'feed' ? 'hidden' : 'auto',
                 // Резинка страницы не передаётся окну.
                 overscrollBehaviorY: 'contain',
                 // Горизонтальный жест в корне не должен включать «назад» браузера.

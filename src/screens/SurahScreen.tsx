@@ -39,6 +39,7 @@
  * квадратов вместо слов Корана.
  */
 
+import { ReaderBackground } from '../components/ReaderBackground';
 import {
   useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo, memo,
   type ReactNode, type PointerEvent as ReactPointerEvent,
@@ -76,12 +77,14 @@ import { pageOfAyah } from '../lib/mushafPages';
 import { isBookmarked, toggleBookmark } from '../lib/bookmarks';
 import {
   readPref, readNumber,
-  latinStack, latinWeight, latinIsSerif, ARABIC_FONT_IDS,
+  latinStack, latinWeight, translationFontSize, ARABIC_FONT_IDS,
   arabicFontConfig,
   type LatinFontId, type ArabicFontId,
 } from '../lib/typography';
 import { usesTimelineSeek, usesWholeAyahHighlight } from '../lib/reciters';
 import { INH_FONT_FEATURES, INH_VISIBLE_KEY, inhDisplayText, inhFontStack, readShowInh } from '../lib/inhTranslation';
+import { SurahPickerSheet } from '../components/SurahPickerSheet';
+import { SurahPull } from '../components/SurahPull';
 import { TafsirSheet } from '../components/TafsirSheet';
 import { fontFamilyForPage } from '../content/quran-tajweed-meta';
 
@@ -90,6 +93,7 @@ type Props = {
   theme: Theme;
   setTheme: (t: Theme) => void;
   onBack: () => void;
+  onPickSurah: (number: number) => void;
   /**
    * Explicit ayah to scroll to on mount.  Set when the surah was opened
    * from the bookmarks list (the user clicked a specific saved verse) —
@@ -126,7 +130,7 @@ function migrateLegacyScale() {
 }
 
 export function SurahScreen({
-  surahNumber, theme, setTheme, onBack, initialAyah,
+  surahNumber, theme, setTheme, onBack, onPickSurah, initialAyah,
 }: Props) {
   migrateLegacyScale();
 
@@ -197,7 +201,7 @@ export function SurahScreen({
 
   // ── Header popovers ────────────────────────────────────────────────────────
   const [jumpOpen,       setJumpOpen]       = useState(false);
-  type ReadingPanel = 'type' | 'reciter' | 'theme';
+  type ReadingPanel = 'surahs' | 'type' | 'reciter' | 'theme';
   const [panel, setPanel] = useState<ReadingPanel | null>(null);
   const togglePanel = (next: ReadingPanel) => {
     setJumpOpen(false);
@@ -920,7 +924,8 @@ export function SurahScreen({
 
   // ─────────────────────────────────────────────────────────────────────────
   return (
-    <div style={{ background: 'transparent', minHeight: '100dvh', position: 'relative' }}>
+    <div className="reader-page" style={{ background: 'transparent', minHeight: '100dvh', position: 'relative' }}>
+      <ReaderBackground theme={theme} />
       {/* ── Верхняя панель ───────────────────────────────────────────────
           Обычная панель во всю ширину вместо плавающей пилюли — см.
           шапку components/ScreenHeader.tsx. Чистый тап визуально прячет
@@ -928,6 +933,7 @@ export function SurahScreen({
           остаётся постоянной. */}
       <ScreenHeader
           visible={headerVisible}
+          titleMenu={{open: panel === 'surahs', onClick: () => togglePanel('surahs')}}
           title={meta?.transliteration ?? `Сура ${surahNumber}`}
           // Подзаголовка нет намеренно: перевод названия и число аятов
           // крупно стоят в блоке заголовка сразу под панелью, и в
@@ -971,6 +977,10 @@ export function SurahScreen({
           onClose={closeJump}
           onJump={jumpToAyahNumber}
         />
+      )}
+      {panel === 'surahs' && (
+        <SurahPickerSheet reading current={surahNumber} reciter={reciter} playing={false}
+          onClose={closePanel} onPick={number => { closePanel(); onPickSurah(number); }} />
       )}
       {panel === 'theme' && (
         <ThemeSettings
@@ -1051,7 +1061,7 @@ export function SurahScreen({
           paddingTop: screenHeaderOffset(28),
           paddingLeft: isDesktop ? '48px' : '18px',
           paddingRight: isDesktop ? '48px' : '18px',
-          paddingBottom: isDesktop ? '160px' : '140px',
+          paddingBottom: 'calc(var(--mini-player-space, 0px) + env(safe-area-inset-bottom) + 12px)',
           position: 'relative', zIndex: 1,
         }}
       >
@@ -1150,6 +1160,9 @@ export function SurahScreen({
                 />
               );
             })}
+            {feedReady && !feedError && visibleCount >= feed.ayahs.length && (
+              <SurahPull current={surahNumber} onPick={onPickSurah} onList={() => togglePanel('surahs')} />
+            )}
           </div>
           )}
           </AyahFeedList>
@@ -1425,16 +1438,6 @@ const AyahRow = memo(function AyahRow({
   onPlay: (surah: number, ayah: number) => void;
   onTafsir: (surah: number, ayah: number) => void;
 }) {
-  // Per-scale bump for serif faces (EB Garamond + Alice):
-  //   scales 0.85 / 1.0 / 1.2 → +5px   (gentle lift over Inter)
-  //   scale  1.4              → +10px  (one extra at the largest reading
-  //                                     step so the increase reads as
-  //                                     deliberate)
-  // Inter faces stay at the pure scale-based calc.
-  const serifBump = (v: number): number => (v >= 1.4 ? 10 : 5);
-  const translationFontSize = (font: LatinFontId, scale: number) => latinIsSerif(font)
-    ? `calc(16px * ${scale} + ${serifBump(scale)}px)`
-    : `calc(16px * ${scale})`;
   const ruFontSize = translationFontSize(ruFont, ruScale);
   const inhFontSize = translationFontSize(inhFont, inhScale);
   const ruLineHeight = 1.48;

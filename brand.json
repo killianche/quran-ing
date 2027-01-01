@@ -5,5 +5,6 @@
   "splashScale": 0.26,
   "launchPhoto": "launch-photo.jpg",
   "launchMarkScale": 0.56,
-  "icon": "launch"
+  "wordmarkCenterY": 0.5873,
+  "icon": "saf"
 }

@@ -25,7 +25,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SettingsSheet, SheetCloseButton } from './ReadingSettings';
 import { OfflineMark, surahOffline, useOfflineTick, type SurahOffline } from './SurahOfflineStatus';
-import { Close, Search, ICON_SIZE } from './icons';
+import { Check, Close, Search, ICON_SIZE } from './icons';
 import { SURAHS, type SurahMeta } from '../content/surahs';
 import { findSurahs } from '../lib/search';
 import { reciterById, availableSurahCount, reciterHasSurah, type ReciterId } from '../lib/reciters';
@@ -33,7 +33,7 @@ import { TOTAL_SURAHS } from '../lib/ayahNumbering';
 
 type Scope = 'reciter' | 'all';
 
-function ayahWord(n: number): string {
+export function ayahWord(n: number): string {
   const two = n % 100, one = n % 10;
   if (two >= 11 && two <= 14) return 'аятов';
   if (one === 1) return 'аят';
@@ -44,8 +44,9 @@ function ayahWord(n: number): string {
 const NUMBER_COLUMN = 26;
 
 export function SurahPickerSheet({
-  current, reciter, playing, onPick, onClose,
+  current, reciter, playing, onPick, onClose, reading = false,
 }: {
+  reading?: boolean;
   /** Сура в плеере; null — ничего ещё не звучало. */
   current: number | null;
   reciter: ReciterId;
@@ -56,7 +57,7 @@ export function SurahPickerSheet({
 }) {
   // Значки «скачана / качается» у строк обновляются по ходу загрузки.
   useOfflineTick();
-  const partial = availableSurahCount(reciter) < TOTAL_SURAHS;
+  const partial = !reading && availableSurahCount(reciter) < TOTAL_SURAHS;
   // «Есть у чтеца» — по умолчанию, но не когда текущей суры у чтеца нет
   // (сменили чтеца на Мержоева посреди суры 10): иначе список спрятал бы
   // ту самую суру, с которой человек пришёл.
@@ -129,7 +130,7 @@ export function SurahPickerSheet({
             letterSpacing: '-0.01em',
             color: 'var(--text-primary)',
           }}>
-            Суры
+            {reading ? <span className="reading-picker-title">Все суры <small>{TOTAL_SURAHS}</small></span> : 'Суры'}
           </span>
           <SheetCloseButton onClose={onClose} />
         </div>
@@ -217,7 +218,18 @@ export function SurahPickerSheet({
 
       <div ref={listRef} role="list" aria-label="Суры">
         {shown.map((s, i) => (
-          <PickerRow
+          reading ? (
+            <div role="listitem" key={s.number} data-picker-surah={s.number}>
+              <button type="button" className="reading-choice" onClick={() => onPick(s.number)}
+                aria-current={s.number === current || undefined}>
+                <span>{s.number === current ? <Check size={20}/> : s.number}</span>
+                <span>{s.transliteration}
+                  <small>{s.number === current && `Сура ${s.number} · `}{s.russian} · {s.ayahs} {ayahWord(s.ayahs)}</small>
+                </span>
+                <span lang="ar" dir="rtl">{s.arabic}</span>
+              </button>
+            </div>
+          ) : <PickerRow
             key={s.number}
             meta={s}
             excerpt={reciterById(reciter).bundled?.[s.number]?.excerpt}
@@ -264,7 +276,7 @@ export function SurahPickerSheet({
           шторки неудобно (владелец 2026-10-05). Прилипает к низу шторки;
           отрицательный bottom снимает её нижнее поле (padding шторки —
           max(12px, safe-area − 8px), см. SettingsSheet). */}
-      <div data-sheet-foot="" style={{
+      {!reading && <div data-sheet-foot="" style={{
         position: 'sticky',
         bottom: 'calc(-1 * max(12px, calc(env(safe-area-inset-bottom) - 8px)))',
         zIndex: 1,
@@ -289,7 +301,7 @@ export function SurahPickerSheet({
         >
           Закрыть
         </button>
-      </div>
+      </div>}
     </SettingsSheet>
   );
 }

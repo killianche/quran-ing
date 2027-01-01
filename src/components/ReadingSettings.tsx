@@ -1,3 +1,4 @@
+import { ReaderBackgroundPicker } from './ReaderBackground';
 import { GLASS_BLUR } from '../lib/glass';
 import { InPlayer, reducedMotion } from './PlayerMode';
 import { createContext, useContext, useLayoutEffect, useState, useRef, useEffect, type CSSProperties, type ReactNode } from 'react';
@@ -632,6 +633,7 @@ export function ThemeSettings(p: ThemeProps) {
   return (
     <SettingsSheet onClose={p.onClose} title="Оформление" placement="top-popover" anchorEl={p.anchorEl}>
       <div style={{ display: 'grid', gap: '10px' }}>
+        <ReaderBackgroundPicker theme={p.theme} />
         <ThemePicker theme={p.theme} setTheme={p.setTheme} />
         {/* Цвет сияния есть только у «Авроры 2». */}
         {p.theme === 'aurora2' && (

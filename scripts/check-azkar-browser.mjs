@@ -46,12 +46,13 @@ try {
   const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
     type, touchPoints: x === undefined ? [] : [{ x, y, id: 1 }],
   });
-  const swipe = async (from, to) => {
+  const swipe = async (from, to, checkDrag) => {
     await touch('touchStart', from, 350);
     for (let i = 1; i <= 8; i++) {
       await touch('touchMove', from + (to - from) * i / 8, 350);
       await page.waitForTimeout(18);
     }
+    if (checkDrag) await checkDrag();
     await touch('touchEnd');
     await page.waitForTimeout(370);
   };
@@ -125,8 +126,23 @@ try {
 
   await tap('[data-period="morning"]');
   await tap('.az-mark');
-  await swipe(305, 80);
+  await swipe(305, 80, async () => {
+    // The same scroller owns both drag and settle. Avoid a page-wide
+    // scroll jump compensated by independent animations on release.
+    const x = await page.locator('.azkar-carousel').evaluate(el => el.scrollLeft);
+    assert.ok(x > 150 && x < 280, 'The carousel should follow the finger');
+  });
+  const alignment = await page.locator('[data-azkar-card][aria-current]').evaluate(card => {
+    const arabic = card.querySelector('[lang=ar]');
+    const translation = card.querySelector('p');
+    return [getComputedStyle(arabic).textAlign, getComputedStyle(translation).textAlign];
+  });
+  assert.deepEqual(alignment, ['right','left']);
   assert.equal(await text('.reader-title small'), '2 из 17');
+  assert.equal(await page.locator('.reader-scale i').count(), 17);
+  assert.equal(await page.locator('.reader-scale [data-past]').count(), 1);
+  assert.equal(await page.locator('.reader-scale i:nth-child(2)[data-current]').count(), 1);
+  assert.equal(await text('.reader-scale > span'), '2 / 17');
   assert.equal(await text('.az-total'), '0/10');
   assert.equal(await page.locator('.az-mark .az-beads i:visible').count(), 10);
   const vibration = page.locator('.reader-tools [aria-label="Вибрация"]');
@@ -156,6 +172,8 @@ try {
   await tap('[data-period="evening"]');
   await page.waitForSelector('.reader-title small');
   assert.equal(await text('.reader-title small'), '1 из 17');
+  assert.equal(await page.locator('.reader-scale i:first-child[data-current]').count(), 1);
+  assert.equal(await text('.reader-scale > span'), '1 / 17');
   await back();
 
   const tomorrow = await page.evaluate(() => {

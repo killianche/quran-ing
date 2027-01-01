@@ -82,6 +82,11 @@ def launch_photo() -> Image.Image:
     return Image.open(ROOT / name).convert("RGB")
 
 
+def wordmark_lift(height: int) -> int:
+    """Середина прописных QALB в мастер-знаке — строка 639 из 1088."""
+    return round(height * (float(brand().get("wordmarkCenterY", 0.5)) - 0.5))
+
+
 def launch_mark(wordmark: Image.Image) -> Image.Image:
     """Знак заставки: wordmark с мягкой тенью и прозрачными полями.
 
@@ -92,6 +97,8 @@ def launch_mark(wordmark: Image.Image) -> Image.Image:
     """
     pad = round(wordmark.width * 0.08)
     width, height = wordmark.width + 2 * pad, wordmark.height + 2 * pad
+    # Дополнительное поле снизу совмещает оптический центр с якорем 50%.
+    height += 2 * wordmark_lift(wordmark.height)
     canvas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     shadow = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     shadow_alpha = wordmark.getchannel("A").point(lambda v: int(v * 0.6))
@@ -175,7 +182,7 @@ def save_splash(wordmark: Image.Image, target: Path, size: tuple[int, int]) -> N
     logo = wordmark.resize((logo_width, logo_height), RESAMPLE)
     canvas.paste(
         logo,
-        ((width - logo_width) // 2, (height - logo_height) // 2),
+        ((width - logo_width) // 2, (height - logo_height) // 2 - wordmark_lift(logo_height)),
         logo,
     )
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -267,7 +274,15 @@ def main() -> None:
         folder = ROOT / f"android/app/src/main/res/mipmap-{density}"
         save_square(source, folder / "ic_launcher.png", legacy_size)
         save_square(source, folder / "ic_launcher_round.png", legacy_size)
-        if icon_from_launch:
+        if brand().get("icon") == "saf":
+            # Those layers already include the 108dp adaptive-icon margins.
+            for layer in ("background", "foreground"):
+                path = ROOT / f"scripts/brand/source/saf-{layer}.png"
+                with Image.open(path) as master:
+                    master.resize((adaptive_size, adaptive_size), RESAMPLE).save(
+                        folder / f"ic_launcher_{layer}.png", "PNG", optimize=True
+                    )
+        elif icon_from_launch:
             save_launch_adaptive(photo, mark, folder, adaptive_size)
         else:
             save_adaptive_foreground(wordmark, folder / "ic_launcher_foreground.png", adaptive_size)
@@ -301,7 +316,7 @@ def main() -> None:
         # маска системной заставки не срежет углы букв.
         fit = mark_px / (wordmark.width ** 2 + wordmark.height ** 2) ** 0.5
         icon = wordmark.resize((round(wordmark.width * fit), round(wordmark.height * fit)), RESAMPLE)
-        canvas.paste(icon, ((canvas_px - icon.width) // 2, (canvas_px - icon.height) // 2), icon)
+        canvas.paste(icon, ((canvas_px - icon.width) // 2, (canvas_px - icon.height) // 2 - wordmark_lift(icon.height)), icon)
         target = ROOT / f"android/app/src/main/res/drawable-{density}/splash_icon.png"
         target.parent.mkdir(parents=True, exist_ok=True)
         canvas.save(target, "PNG", optimize=True)

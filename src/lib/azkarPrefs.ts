@@ -74,13 +74,13 @@ const VISIBILITY_DEFAULTS = {
 // Per-language defaults.
 //
 //  Arabic   — KFGQPC Uthmanic
-//  Russian  — EB Garamond
+//  Russian  — Inter Regular
 //  Translit — Inter Regular
 // The Arabic-comma issue (U+060C dotted-circle in raw KFGQPC) is
 // already solved by the "Azkar KFGQPC" composite font-family in
 // index.css (unicode-range splice from Noto Naskh).
 const DEFAULT_ARABIC_FONT: AzkarFontId = 'kfgqpc-v22';
-const DEFAULT_RUSSIAN_FONT: LatinFontId  = 'garamond';
+const DEFAULT_RUSSIAN_FONT: LatinFontId  = 'inter-regular';
 const DEFAULT_TRANSLIT_FONT: LatinFontId = 'inter-regular';
 
 // Второй размер из четырёх (SCALE_OPTIONS: 0.85 / 1.0 / 1.2 / 1.4).

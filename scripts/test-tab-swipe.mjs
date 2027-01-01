@@ -6,11 +6,11 @@ const pager = read('components/TabPager.tsx');
 assert.doesNotMatch(pager, /scrollSnapType|onSettle|overflowX: 'auto'|touchstart|scrollLeft/);
 assert.match(pager, /data-tab-scroller/);
 assert.match(pager, /touchAction: 'pan-y pinch-zoom'/);
-const ids = ['quran', 'azkar', 'player', 'podcasts', 'questions', 'afisha'];
+const ids = ['quran', 'azkar', 'player', 'feed', 'podcasts', 'questions', 'afisha'];
 for (const file of ['components/TabBar.tsx', 'lib/nativeTabBar.ts']) {
   const tabs = [...read(file).matchAll(/{ id: '([a-z]+)', (?:label|title): '([^']+)'/g)];
   assert.deepEqual(tabs.map(t => t[1]), ids);
-  assert.deepEqual(tabs.map(t => t[2]), ['Коран', 'Азкары', 'Плеер', 'Лекции', 'Вопрос-ответ', 'Афиша']);
+  assert.deepEqual(tabs.map(t => t[2]), ['Коран', 'Азкары', 'Плеер', 'Shorts', 'Лекции', 'Вопрос-ответ', 'Афиша']);
 }
 assert.match(pager, /inert:/);
 assert.match(pager, /aria-hidden/);
@@ -52,3 +52,5 @@ for (const [x, y, left, right] of [
   assert.equal(swipeStep(start, point(x, y)) === -1, right);
 }
 console.log('Player mode swipe: thresholds, vertical lock, edges and direction OK');
+
+await import('../prototypes/audio-feed/gesture.test.mjs');

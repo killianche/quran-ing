@@ -50,7 +50,6 @@ export function useAzkarAudio() {
   const [activeUrl, setActiveUrl] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [audioState, setAudioState] = useState<AudioState>('idle');
-  const [progress, setProgress] = useState(0);
   const [playbackRate, setPlaybackRateS] = useState<PlaybackRate>(readStoredRate);
 
   // Current queue — populated by the latest handlePlay call.  Prev/next
@@ -82,7 +81,6 @@ export function useAzkarAudio() {
     setActiveUrl(null);
     setActiveId(null);
     setAudioState('idle');
-    setProgress(0);
     queueRef.current = null;
   }, []);
 
@@ -106,7 +104,6 @@ export function useAzkarAudio() {
     setActiveUrl(track.url);
     setActiveId(track.id);
     setAudioState('loading');
-    setProgress(0);
 
     const advanceOrStop = () => {
       const q = queueRef.current;
@@ -117,15 +114,11 @@ export function useAzkarAudio() {
         setAudioState('idle');
         setActiveUrl(null);
         setActiveId(null);
-        setProgress(0);
         queueRef.current = null;
       }
     };
 
-    audio.onended = () => {
-      setProgress(1);
-      advanceOrStop();
-    };
+    audio.onended = advanceOrStop;
     audio.onerror = () => {
       // Broken file (CDN hiccup, missing audio): drop the cached element
       // so the next attempt starts fresh, then keep the queue moving.
@@ -182,26 +175,6 @@ export function useAzkarAudio() {
     }
   }, [playOne]);
 
-  // rAF-driven progress update — 60 fps so the dock hairline doesn't
-  // judder.  Mirrors the same pattern useAyahAudio uses for the Quran
-  // player; minus the word-position lookup.
-  useEffect(() => {
-    if (audioState !== 'playing' || !activeUrl) return;
-    const audio = audioCache.get(activeUrl);
-    if (!audio) return;
-
-    let raf = 0;
-    const tick = () => {
-      const d = audio.duration;
-      if (d && isFinite(d) && d > 0) {
-        setProgress(Math.min(1, Math.max(0, audio.currentTime / d)));
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [audioState, activeUrl]);
-
   return {
     activeId,
     /** URL звучащей дорожки.  У кораничных азкаров все аяты одной суры
@@ -209,7 +182,6 @@ export function useAzkarAudio() {
      *  без этого кнопка у каждого аята подсвечивалась бы одновременно. */
     activeUrl,
     audioState,
-    progress,
     playbackRate,
     cyclePlaybackRate,
     handlePlay,

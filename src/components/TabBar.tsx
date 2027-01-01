@@ -24,6 +24,7 @@
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { FeedIcon } from './FeedIcon';
 import { Microphone, TabCalendar, TabPlayer, TabQuran, TabAzkar } from './icons';
 import { GLASS_BLUR } from '../lib/glass';
 import { textileTheme, textileIcons } from '../lib/textile';
@@ -57,7 +58,7 @@ import {
  *
  * При запуске открыт Коран. Коран и Плеер доступны при любой настройке.
  */
-export type TabId = 'player' | 'quran' | 'podcasts' | 'questions' | 'afisha' | 'azkar';
+export type TabId = 'feed' | 'player' | 'quran' | 'podcasts' | 'questions' | 'afisha' | 'azkar';
 
 /** Размер глифа вкладки — ступень `--icon-tab` из общей шкалы.  В JSX
  *  он приходит числом (иконки принимают `size`), поэтому значение здесь
@@ -72,6 +73,7 @@ const TABS: { id: TabId; label: string; icon: (selected: boolean) => ReactNode }
   { id: 'quran', label: 'Коран', icon: selected => <TabQuran size={TAB_ICON} isFilled={selected} /> },
   { id: 'azkar', label: 'Азкары', icon: selected => <TabAzkar size={TAB_ICON} isFilled={selected} /> },
   { id: 'player', label: 'Плеер', icon: selected => <TabPlayer size={TAB_ICON} isFilled={selected} /> },
+  { id: 'feed', label: 'Shorts', icon: () => <FeedIcon size={TAB_ICON}/> },
   { id: 'podcasts', label: 'Лекции', icon: () => <Microphone size={TAB_ICON} /> },
   { id: 'questions', label: 'Вопрос-ответ', icon: () => (
     <svg viewBox="0 0 24 24" width={TAB_ICON} height={TAB_ICON} aria-hidden="true" fill="none"
@@ -85,7 +87,7 @@ const TABS: { id: TabId; label: string; icon: (selected: boolean) => ReactNode }
 
 export const OPTIONAL_TABS = TABS.filter(tab => tab.id !== 'quran' && tab.id !== 'player');
 
-export function visibleTabOrder(preference: string | null): TabId[] {
+export function visibleTabOrder(preference: string | null, hasFeed = false): TabId[] {
   let hidden: unknown;
   try {
     hidden = preference && JSON.parse(preference);
@@ -94,7 +96,7 @@ export function visibleTabOrder(preference: string | null): TabId[] {
   }
   const ids = Array.isArray(hidden) && hidden.every(id => OPTIONAL_TABS.some(tab => tab.id === id))
     ? hidden : ['afisha'];
-  return TABS.filter(tab => !ids.includes(tab.id)).map(tab => tab.id);
+  return TABS.filter(tab => (tab.id !== 'feed' || hasFeed) && !ids.includes(tab.id)).map(tab => tab.id);
 }
 
 /**
@@ -208,15 +210,16 @@ export function TabBar({ order, active, onSelect, theme, parked = false }: {
   // заставкой): лучше без панели, чем веб-капсула, сменённая системной.
   if (mode === 'pending') return null;
   // Под шторкой и при свайпе назад кнопки движутся вместе со страницей.
-  if (mode === 'native' && !preview && !parked) return <TabBarEdge player={active === 'player'} />;
+  if (mode === 'native' && !preview && !parked) return <TabBarEdge player={active === 'player' || active === 'feed'} />;
 
   return (
     <>
-    <TabBarEdge player={active === 'player'} />
+    <TabBarEdge player={active === 'player' || active === 'feed'} />
     <nav
       aria-label="Разделы"
       {...(mode === 'native' ? { inert: '', 'aria-hidden': true } : {})}
       className="liquid-glass" data-player-nav={active === "player" || undefined}
+      data-feed-nav={active === "feed" || undefined}
       style={{
         ...GLASS_BLUR,
         // Плавающая капсула «жидкого стекла» — как нижнее меню в iOS 26.
@@ -231,8 +234,8 @@ export function TabBar({ order, active, onSelect, theme, parked = false }: {
         // Точных величин Apple не публикует — высоты и радиус подобраны на
         // глаз по отрисовке, а не взяты из документации.
         position: 'fixed',
-        left: `${BAR_SIDE}px`,
-        right: `${BAR_SIDE}px`,
+        left: order.length >= 7 ? 4 : `${BAR_SIDE}px`,
+        right: order.length >= 7 ? 4 : `${BAR_SIDE}px`,
         bottom: mode === 'native' ? `max(6px, calc(var(--tabbar-top) - ${BAR_HEIGHT}px))` : TAB_BAR_BOTTOM,
         zIndex: 40,
         height: `${BAR_HEIGHT}px`,

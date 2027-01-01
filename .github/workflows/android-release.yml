@@ -20,7 +20,7 @@ name: Android release
 
 on:
   push:
-    branches: ['release/textile-48-27']
+    branches: ['release/azkar-49-28']
 
 concurrency:
   group: android-release
@@ -28,7 +28,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.event.created && github.ref == 'refs/heads/release/textile-48-27'
+    if: github.event.created && github.ref == 'refs/heads/release/azkar-49-28'
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -145,7 +145,7 @@ jobs:
       - name: Encrypt the signed bundle for the release host
         run: |
           set -euo pipefail
-          age -r age1aae8htcu8wn4e8v27ne52j5pytzhngx3kndm8ct326z9q4lcx9asqwngj0 -o "$RUNNER_TEMP/bundle.age" android/app/build/outputs/bundle/release/app-release.aab
+          age -r age14k6ja80jm5hs3v99ufn25k0dx6qnx8fhwwsp220rrqc88mdh9u0stmg2fh -o "$RUNNER_TEMP/bundle.age" android/app/build/outputs/bundle/release/app-release.aab
       - uses: actions/upload-artifact@v4
         with:
           name: quran-ing-android-release

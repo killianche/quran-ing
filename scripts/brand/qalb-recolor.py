@@ -22,12 +22,8 @@ qalb-logo-original.jpg); векторного файла нет. Каждый п
 
 ── Что пишет ───────────────────────────────────────────────────────────────
 
-  logo.png            — непрозрачная плитка 1024×1024, фон с мягким светом
-                        к центру. С 2026-11-15 (позже в тот же день) иконкой
-                        стал квадрат из середины заставки: brand.json
-                        "icon": "launch", и generate-brand-assets.py
-                        перезаписывает logo.png этим квадратом. Плитка
-                        остаётся вариантом на случай отказа от фото;
+  logo.png            — только для старого режима с фото. Основную иконку «Ряды»
+                        собирает theme-icons.mjs.
   logo-wordmark.png   — только знак на прозрачном фоне, обрезанный по
                         краям (адаптивная иконка Android, знак заставки);
   launch-photo.jpg    — фото заставки (ряды молящихся, решение владельца
@@ -188,20 +184,22 @@ def main() -> None:
         tile.save(args.preview)
         print(f"preview → {args.preview}")
         return
-    tile.save(ROOT / "logo.png", "PNG", optimize=True)
     mark.save(ROOT / "logo-wordmark.png", "PNG", optimize=True)
     grade_photo().save(ROOT / "launch-photo.jpg", "JPEG", quality=94, optimize=True)
     brand_path = ROOT / "brand.json"
     data = json.loads(brand_path.read_text(encoding="utf-8")) if brand_path.is_file() else {}
+    if data.get("icon") != "saf":
+        tile.save(ROOT / "logo.png", "PNG", optimize=True)
+        data["icon"] = "launch"
     data.update({
         "variant": "qalb",
-        "icon": "launch",
+        "wordmarkCenterY": 0.5873,
         "background": "#%02x%02x%02x" % BG_EDGE,
         "launchPhoto": "launch-photo.jpg",
         "launchMarkScale": LAUNCH_MARK_SCALE,
     })
     brand_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"logo.png {tile.size}, logo-wordmark.png {mark.size}, brand.json background {data['background']}")
+    print(f"logo-wordmark.png {mark.size}, brand.json background {data['background']}")
 
 
 if __name__ == "__main__":

@@ -24,6 +24,9 @@
  * настроек — но кнопка обязана быть и обязана работать честно.
  */
 
+import type { Theme } from '../hooks/useTheme';
+
+const BACKGROUNDS_KEY = 'profile.readingBackgrounds';
 const NAME_KEY = 'profile.name';
 const HIDDEN_TABS_KEY = 'profile.hiddenTabs';
 export const PROFILE_EVENT = 'profile-changed';
@@ -54,6 +57,29 @@ export function writeUserName(name: string) {
   window.dispatchEvent(new Event(PROFILE_EVENT));
 }
 
+// Храним только исключения из первого варианта, отдельно по темам.
+function secondBackgrounds(): Set<string> {
+  try {
+    const ids = JSON.parse(localStorage.getItem(BACKGROUNDS_KEY) ?? '[]');
+    return new Set(Array.isArray(ids) ? ids.filter(id => typeof id === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export function readBackground(theme: Theme): 1 | 2 {
+  return secondBackgrounds().has(theme) ? 2 : 1;
+}
+
+export function setBackground(theme: Theme, variant: 1 | 2) {
+  const ids = secondBackgrounds();
+  if (variant === 2) ids.add(theme);
+  else ids.delete(theme);
+  if (ids.size) localStorage.setItem(BACKGROUNDS_KEY, JSON.stringify([...ids]));
+  else localStorage.removeItem(BACKGROUNDS_KEY);
+  window.dispatchEvent(new Event(PROFILE_EVENT));
+}
+
 export function onProfileChange(fn: () => void): () => void {
   if (typeof window === 'undefined') return () => {};
   window.addEventListener(PROFILE_EVENT, fn);
@@ -69,7 +95,7 @@ export function onProfileChange(fn: () => void): () => void {
  */
 export const LOCAL_DATA_KEYS: readonly string[] = [
   // Кто я
-  NAME_KEY, HIDDEN_TABS_KEY,
+  NAME_KEY, HIDDEN_TABS_KEY, BACKGROUNDS_KEY,
   // Что читал
   'recentReads', 'ayahBookmarks', 'ayahBookmarkTimes', 'bookmarks',
   // `mushaf.page` / `mushaf.font` — наследие: полноэкранного мусхафа в

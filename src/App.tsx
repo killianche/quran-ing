@@ -1,6 +1,7 @@
 import { useListenSync } from './lib/lectureListens';
 import { PlayerMode } from './components/PlayerMode';
-import { useCatalogSync } from './lib/podcastLibrary';
+import { shortLectures } from './lib/shortLectures';
+import { useLibrary, useCatalogSync } from './lib/podcastLibrary';
 import { showPlayer, usePodcastPage, usePodcastActive } from './lib/podcastPlayer';
 import {
   useState, useEffect, useMemo, useSyncExternalStore, useLayoutEffect, useRef, lazy, Suspense,
@@ -57,6 +58,7 @@ const TasbihScreen = lazy(() => import('./screens/TasbihScreen'));
 const AzkarCategoryScreen = lazy(() => import('./screens/AzkarCategoryScreen').then(m => ({ default: m.AzkarCategoryScreen })));
 const Questions = lazy(() => import('./screens/Questions'));
 const Afisha = lazy(() => import('./screens/Afisha'));
+const AudioFeedScreen = lazy(() => import('./screens/AudioFeedScreen'));
 const Podcasts = lazy(() => import('./screens/Podcasts').then(m => ({ default:m.Podcasts })));
 const LessonPlayer = lazy(() => import('./screens/Podcasts').then(m => ({ default:m.LessonPlayer })));
 const PlayerScreen = lazy(() => import('./screens/PlayerScreen').then(m => ({ default: m.PlayerScreen })));
@@ -129,7 +131,10 @@ export default function App() {
   }
   const { theme, setTheme } = useTheme();
   const tabPreference = useSyncExternalStore(onProfileChange, readTabPreference);
-  const tabOrder = useMemo(() => visibleTabOrder(tabPreference), [tabPreference]);
+  const {recordings} = useLibrary();
+  const feed = useMemo(()=>shortLectures(recordings),[recordings]);
+  const hasFeed = !!feed;
+  const tabOrder = useMemo(() => visibleTabOrder(tabPreference,hasFeed), [tabPreference,hasFeed]);
   /**
    * Стек экранов — источник истины. History API от него производен.
    *
@@ -456,8 +461,8 @@ export default function App() {
   // вкладках стоит в начале: экран «поверх» мог оставить его прокрученным,
   // а под вкладками ему прокручивать нечего.
   const onTabs = screen.name === 'tabs';
-  useCatalogSync(screen.name === 'tabs' && screen.tab === 'podcasts');
-  useListenSync(screen.name === 'tabs' && (screen.tab === 'podcasts' || screen.tab === 'player'));
+  useCatalogSync(screen.name === 'tabs' && (screen.tab === 'podcasts' || screen.tab === 'feed'));
+  useListenSync(screen.name === 'tabs' && (screen.tab === 'podcasts' || screen.tab === 'feed' || screen.tab === 'player'));
   useLayoutEffect(() => {
     if (onTabs && window.scrollY !== 0) window.scrollTo(0, 0);
   }, [onTabs]);
@@ -508,6 +513,16 @@ export default function App() {
         <Suspense fallback={<ScreenFallback />}>
         <ErrorBoundary name="SurahScreen" onReset={goQuranHome}>
           <SurahScreen
+            key={screen.number}
+            onPickSurah={number => {
+              // Keep the original back target even after many chapters.
+              const stack = stackRef.current;
+              const top = stack[stack.length - 1];
+              if (top.name !== 'surah' || top.number === number) return;
+              stackRef.current = [...stack.slice(0, -1), { name: 'surah', number, initialAyah: 1 }];
+              setAnimateEnter(false);
+              setStack(stackRef.current);
+            }}
             surahNumber={screen.number}
             initialAyah={screen.initialAyah}
             theme={theme}
@@ -570,6 +585,7 @@ export default function App() {
         <ErrorBoundary name="AccountScreen" onReset={goBack}>
           <AccountScreen
             tabOrder={tabOrder}
+            hasFeed={hasFeed}
             theme={theme}
             setTheme={setTheme}
             onBack={goBack}
@@ -672,7 +688,7 @@ export default function App() {
   // Постоянный ключ Shell сохраняет страницы при переключении кнопками.
   const baseTabEntry = [...stack].reverse().find(s => s.name === 'tabs');
   const tab: TabId = baseTabEntry?.name === 'tabs' && tabOrder.includes(baseTabEntry.tab) ? baseTabEntry.tab : 'quran';
-  const hideMiniPlayer = tab === 'player' || (tab === 'podcasts' && podcastActive && inlinePlayerVisible);
+  const hideMiniPlayer = tab === 'feed' || tab === 'player' || (tab === 'podcasts' && podcastActive && inlinePlayerVisible);
   const parked = overlay != null;
   const selectTab = (next: TabId) => {
     if (next === tab) {
@@ -717,6 +733,11 @@ export default function App() {
                 quran={<PlayerScreen placement="tab" active={!podcastPage && isActive && !parked} />}
                 lectures={<LessonPlayer active={podcastPage && isActive && !parked} />}
               />
+            </ErrorBoundary>
+          )
+          : id === 'feed' && feed ? (
+            <ErrorBoundary name="AudioFeed">
+              <AudioFeedScreen queue={feed} active={isActive && !parked}/>
             </ErrorBoundary>
           )
           : id === 'podcasts' ? (

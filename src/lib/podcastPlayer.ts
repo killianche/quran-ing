@@ -3,6 +3,8 @@ import { makeTrack, nativePlayback, stageRecording, type PlaybackTrack } from '.
 import { breakListen, tickListen } from './lectureListens';
 import { offline, readRecording, restoreFiles } from './podcastFiles';
 import { useSyncExternalStore } from 'react';
+import { FEED_ID } from './shortLectures';
+import { getFeedMode } from './feedLists';
 import { library } from './podcastLibrary';
 import {
   endAction,
@@ -126,6 +128,8 @@ let generation = 0;
 let lastSaved = 0;
 function save(done = false) {
   const p = state.course;
+  // Feed sessions never replace the regular lesson, speed or its saved position.
+  if (p?.id === FEED_ID) { lastSaved = Date.now(); return; }
   saved.speed = state.speed;
   saved.seriesMode = state.seriesMode;
   saved.singleMode = state.singleMode;
@@ -190,6 +194,20 @@ function fail(a: PlaybackTrack) {
   pausePodcast();
   release();
   update({ error: 'Не удалось воспроизвести урок. Проверьте подключение и повторите.' });
+}
+export function openFeed(course: Podcast, index: number, start: number, leave: (id:string,time:number)=>void) {
+  const previous = state;
+  playLesson(course,index,start);
+  return () => {
+    if (state.course?.id !== FEED_ID) return;
+    const lesson = state.course.lessons[state.index];
+    const time = element?.readyState ? element.currentTime : state.time;
+    leave(lesson.id, time >= state.duration ? 0 : time);
+    release();
+    clearMediaSessionMetadata();
+    setMediaSessionPlaybackState('none');
+    update({...previous, playing:false, loading:false, revision:state.revision + 1});
+  };
 }
 export function playLesson(course: Podcast, index: number, start?: number) {
   loadLesson(course, index, start);
@@ -278,7 +296,7 @@ function loadLesson(course: Podcast, index: number, start?: number, continuing?:
     // "waiting". An explicit pause clears both flags and must not advance.
     const action =
       state.playing || state.loading
-        ? endAction(course.single ? state.singleMode : state.seriesMode, index, course.lessons.length)
+        ? endAction(course.id === FEED_ID ? getFeedMode() : course.single ? state.singleMode : state.seriesMode, index, course.lessons.length)
         : 'stop';
     update({ playing: false, loading: false, time: state.duration });
     if (!continuing) creditInterest(lesson.id, 0, true, state.duration);
@@ -341,7 +359,7 @@ export function togglePodcast() {
   else resumePodcast();
 }
 export function stepPodcast(delta: number) {
-  if (state.course) playLesson(state.course, state.index + delta);
+  if (state.course) playLesson(state.course, state.index + delta, state.course.id === FEED_ID ? 0 : undefined);
 }
 export function seekPodcast(seconds: number) {
   if (!state.course || !Number.isFinite(seconds)) return;

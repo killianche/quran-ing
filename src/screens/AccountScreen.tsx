@@ -42,7 +42,9 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import {
   Appearance, ChevronRight, Document, ICON_SIZE, Person, Trash,
 } from '../components/icons';
+import { ReaderBackgroundPicker } from '../components/ReaderBackground';
 import { ThemeSettings } from '../components/ReadingSettings';
+import { AppIconPicker } from '../components/AppIconPicker';
 import { LargeTitleHeader } from '../components/ScreenHeader';
 import { FullQuranAudioManager } from '../components/OfflineAudioCard';
 import {
@@ -62,6 +64,7 @@ declare const __APP_VERSION__: string;
 
 type Props = {
   tabOrder: readonly TabId[];
+  hasFeed: boolean;
   theme: Theme;
   setTheme: (t: Theme) => void;
   onOpenDocument: (doc: DocumentId) => void;
@@ -69,7 +72,8 @@ type Props = {
   onBack?: () => void;
 };
 
-export function AccountScreen({ tabOrder, theme, setTheme, onBack, onOpenDocument }: Props) {
+export function AccountScreen({ tabOrder, hasFeed, theme, setTheme, onBack, onOpenDocument }: Props) {
+  const options = OPTIONAL_TABS.filter(t=>t.id!=='feed'||hasFeed);
   const [counting, setCounting] = useState(countEnabled);
   const [name, setName] = useState(readUserName);
   const [themeOpen, setThemeOpen] = useState(false);
@@ -139,14 +143,18 @@ export function AccountScreen({ tabOrder, theme, setTheme, onBack, onOpenDocumen
           value={THEME_LABELS[theme]}
           onClick={() => setThemeOpen(true)}
         />
+        <ReaderBackgroundPicker theme={theme} />
         <Hint>
+          Фон Корана и азкаров сохраняется отдельно для каждой темы.
           Шрифт и размер текста можно изменить в Коране и азкарах кнопкой «Аа».
         </Hint>
       </Card>
 
+      <AppIconPicker />
+
       <SectionTitle>Нижнее меню</SectionTitle>
       <Card>
-        {OPTIONAL_TABS.map(({ id, label, icon }, index) => {
+        {options.map(({ id, label, icon }, index) => {
           const visible = tabOrder.includes(id);
           return (
             <Fragment key={id}>
@@ -154,7 +162,7 @@ export function AccountScreen({ tabOrder, theme, setTheme, onBack, onOpenDocumen
               <button
                 type="button" role="switch" className="account-tab-toggle"
                 aria-checked={visible}
-                onClick={() => saveHiddenTabs(OPTIONAL_TABS
+                onClick={() => saveHiddenTabs(options
                   .filter(tab => tab.id === id ? visible : !tabOrder.includes(tab.id))
                   .map(tab => tab.id))}
               >

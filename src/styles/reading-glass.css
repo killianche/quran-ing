@@ -290,6 +290,10 @@ button.ink-toggle { padding: 0 5px; min-height: 53px; text-align: left; font-siz
   width: 23px;
   height: 23px;
 }
+/* В WebKit с отключённым размытием подписи иконок просвечивают сквозь заголовок. */
+.ink-account .screen-header-edge {
+  background: linear-gradient(rgb(var(--surface-rgb) / .98) 62%, transparent);
+}
 .ink-account .ink-card {
   background: linear-gradient(157deg,rgb(var(--rg-ink) / .055),transparent 58%),rgb(var(--rg-paper) / .77) !important;
   box-shadow: inset 0 1px 0 #ffffff0e, 0 6px 24px #0000000a !important;
@@ -476,4 +480,86 @@ dialog.pod-sheet > div > button:first-of-type {
   --rg-paper: var(--surface-rgb);
   --rg-ink: var(--ink-rgb);
   --rg-muted: var(--muted);
+}
+
+.reading-choices {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+  color: rgb(var(--rg-ink));
+}
+.ink-card > .reading-choices {
+  margin: 0 var(--space-margin) 14px;
+}
+.reading-choices legend {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 0 8px;
+}
+.reading-choices > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.reading-choices label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 3px;
+  cursor: pointer;
+  border: 1px solid rgb(var(--rg-ink) / .18);
+  border-radius: 15px;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.reading-choices label:has(:checked) {
+  border-color: var(--rg-accent);
+  background: rgb(var(--rg-tint) / .09);
+  box-shadow: inset 0 0 0 1px var(--rg-accent);
+}
+.reading-choices label:has(:focus-visible) {
+  outline: 2px solid rgb(var(--rg-ink));
+  outline-offset: 2px;
+}
+.reading-choices input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.reading-sample {
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 9px;
+  height: 54px;
+  background: var(--surface) center / cover no-repeat;
+}
+.reading-sample[data-embroidery] {
+  background-image: url('../assets/suzani-reader.svg');
+  background-position: 0 61%;
+}
+.reading-sample b, .reading-sample svg {
+  color: white;
+  background: rgb(0 0 0 / .64);
+  border-radius: 50%;
+}
+.reading-sample b {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  font-weight: 600;
+}
+.reading-choices label > span:last-child {
+  margin-block: auto;
+  padding: 7px 2px 5px;
 }

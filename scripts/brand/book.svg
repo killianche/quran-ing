@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <radialGradient id="ink" cx=".32" cy="0" r="1.06">
+      <stop stop-color="#147168"/>
+      <stop offset=".36" stop-color="#07514f"/>
+      <stop offset=".76" stop-color="#022f33"/>
+      <stop offset="1" stop-color="#011f25"/>
+    </radialGradient>
+    <linearGradient id="gold" x2=".25" y2="1">
+      <stop stop-color="#fff1b9"/>
+      <stop offset=".32" stop-color="#ffc561"/>
+      <stop offset=".68" stop-color="#d38429"/>
+      <stop offset="1" stop-color="#ffcb63"/>
+    </linearGradient>
+    <linearGradient id="leaf">
+      <stop stop-color="#d4ab68"/>
+      <stop offset=".18" stop-color="#f1d79b"/>
+      <stop offset=".58" stop-color="#fff3cc"/>
+      <stop offset="1" stop-color="#fff9df"/>
+    </linearGradient>
+    <linearGradient id="paper" x1=".14" y1=".4" x2=".93" y2=".08">
+      <stop stop-color="#fffdf1"/>
+      <stop offset=".7" stop-color="#ffefcc"/>
+      <stop offset="1" stop-color="#d5ae71"/>
+    </linearGradient>
+    <linearGradient id="silk">
+      <stop stop-color="#dc8225"/>
+      <stop offset=".46" stop-color="#ffc65e"/>
+      <stop offset="1" stop-color="#ed9c30"/>
+    </linearGradient>
+    <g id="spread">
+      <path d="M498 798C413 747 286 738 159 747Q143 748 143 730V387L169 380V704Q169 719 185 717C299 705 417 723 498 798Z" fill="url(#gold)"/>
+      <path d="M492 760C418 693 329 679 212 684Q199 685 199 671V331Q199 314 216 317C327 327 433 378 492 505C421 417 350 386 292 368C383 411 447 474 492 567Z" fill="url(#paper)"/>
+      <path d="M512 459C466 376 395 338 311 314C367 278 457 256 512 176V222C488 267 448 294 401 318Q473 355 512 412Z" fill="url(#leaf)"/>
+    </g>
+  </defs>
+  <rect id="background" width="1024" height="1024" fill="url(#ink)"/>
+  <g id="foreground">
+    <use href="#spread"/>
+    <use href="#spread" transform="translate(1024) scale(-1 1)"/>
+    <path d="M466 326Q492 308 512 280Q532 308 558 326Q531 344 512 371Q493 344 466 326Z" fill="url(#gold)"/>
+    <path d="M648 619V441Q685 411 734 396V595L691 570Z" fill="url(#silk)"/>
+  </g>
+</svg>

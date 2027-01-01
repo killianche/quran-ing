@@ -215,6 +215,14 @@ export const NoEntry = ({ size = ICON_SIZE.md, className, style }: Props) => (
   </svg>
 );
 
+/** В паре с NoEntry в ленте сохраняет один контур в обоих режимах. */
+export const ArrowRightCircle = ({ size = ICON_SIZE.md, className, style }: Props) => (
+  <svg {...stroke(size, className, style)}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M8 12h8m-3.5-3.5L16 12l-3.5 3.5" />
+  </svg>
+);
+
 /** «Дальше» в выборе «Повтор суры»: стрелка вправо — следующая сура. */
 export const ArrowRight = ({ size = ICON_SIZE.md, className, style }: Props) => (
   <svg {...stroke(size, className, style)}>

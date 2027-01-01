@@ -21,12 +21,12 @@ try {
   };
   await page.goto(base.href);
   await ready();
-  assert.equal(await page.locator('html').getAttribute('data-theme'), 'titan');
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'suzani');
   await page.evaluate(() => localStorage.setItem('theme', 'notion'));
   await page.reload();
   await ready();
-  assert.equal(await page.locator('html').getAttribute('data-theme'), 'titan');
-  assert.equal(await page.evaluate(() => localStorage.theme), 'titan');
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'suzani');
+  assert.equal(await page.evaluate(() => localStorage.theme), 'suzani');
   for (const [id, name, width, height] of [
     ['suzani', 'Сюзане', 320, 667], ['carpet', 'Ковёр', 430, 932],
     ['tide', 'Прилив', 320, 667], ['saf', 'Ряды', 430, 932], ['tide', 'Прилив', 393, 852],

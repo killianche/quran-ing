@@ -47,7 +47,7 @@ export const THEME_LABELS: Record<Theme, string> = {
 };
 
 /** Синхронно с FIRST_RUN в index.html, до первого кадра React. */
-export const FIRST_RUN_DEFAULT: Theme = 'titan';
+export const FIRST_RUN_DEFAULT: Theme = 'suzani';
 
 const STORAGE_KEY = 'theme';
 

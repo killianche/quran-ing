@@ -1,0 +1,44 @@
+.app-icons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 16px 8px;
+  gap: 8px 0;
+}
+@media (min-width: 560px) {
+  .app-icons { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+.app-icons button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 2px;
+  background: transparent;
+  border: none;
+  border-radius: 14px;
+  font: 500 14px/1.3 var(--font-ui, system-ui);
+  color: rgb(var(--rg-ink));
+  overflow-wrap: anywhere;
+}
+.app-icons button:focus-visible { outline: 2px solid var(--rg-accent); }
+.app-icon-art { position: relative; width: min(64px, 80%); border-radius: 23%; }
+.app-icon-art img { display: block; width: 100%; height: auto; border-radius: inherit; }
+.app-icons button[aria-pressed="true"] { color: var(--rg-accent); font-weight: 650; }
+.app-icons button[aria-pressed="true"] .app-icon-art { outline: 2px solid currentColor; outline-offset: 3px; }
+.app-icon-check {
+  position: absolute;
+  bottom: -5px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  background: var(--rg-accent);
+  border: 2px solid rgb(var(--rg-paper));
+  border-radius: 50%;
+  color: var(--rg-fg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-icon-art { transition: transform 160ms ease-out; }
+  .app-icons button:active .app-icon-art { transform: scale(.93); }
+}

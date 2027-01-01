@@ -96,64 +96,78 @@ export function bindPageSwipe(el: HTMLElement, change: ChangePage, feedback?: Fe
   };
 }
 
-// Only move the three visible panes. Commit immediately, so a new vertical
-// gesture can scroll the destination while the horizontal animation settles.
-export function usePageSwipe(ref: RefObject<HTMLElement>, change: ChangePage, enabled = true, mode: SwipeMode = 'standard') {
-  const latest = useRef(change);
-  useLayoutEffect(() => { latest.current = change; });
+// Drag and settle on the same scroll axis. Moving the scroll position by an
+// entire page and compensating with separate transforms can flash in WebKit.
+export function usePageSwipe(ref: RefObject<HTMLElement>, select: (index:number)=>void, enabled = true, mode: SwipeMode = 'standard') {
+  const latest = useRef(select);
+  useLayoutEffect(() => { latest.current = select; });
   useLayoutEffect(() => {
+    if (!enabled || !ref.current) return;
     const host = ref.current;
-    if (!enabled || !host) return;
     const snap = host.style.scrollSnapType;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    let animations: Animation[] = [];
-    let panes: HTMLElement[] = [];
-    let current: HTMLElement | null = null;
-    let offset = 0, width = 0, carry = 0;
-    function clear() {
-      for (const animation of animations) animation.cancel();
-      animations = [];
-      for (const pane of panes) pane.style.transform = '';
-      panes = [];
-      current = null;
-      if (host) delete host.dataset.moving;
-      if (host && snap) host.style.scrollSnapType = snap;
+    let frame = 0;
+    let origin = 0;
+    let page = 0;
+    let dragging = false;
+    const clamp = (index:number) => Math.max(0, Math.min(host.children.length - 1, index));
+
+    function begin() {
+      if (dragging) return;
+      const interrupted = frame !== 0;
+      cancelAnimationFrame(frame);
+      frame = 0;
+      dragging = true;
+      origin = host.scrollLeft;
+      page = clamp(Math.round(origin / host.clientWidth));
+      // A second swipe may begin before the first one has settled. Prepare
+      // neighbours of the card actually under the finger, without snapping.
+      if (interrupted) latest.current(page);
+      host.dataset.moving = '';
+      host.style.scrollSnapType = 'none';
     }
-    const dispose = bindPageSwipe(host, step => latest.current(step), (dx, step) => {
-      if (!current) {
-        const active = host.querySelector<HTMLElement>(':scope > [aria-current=true]');
-        if (!active || reduced.matches) return;
-        const transform = getComputedStyle(active).transform;
-        carry = transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m41;
-        clear();
-        host.dataset.moving = '';
-        current = active;
-        width = host.clientWidth;
-        if (snap) host.style.scrollSnapType = 'none';
-        panes = [active.previousElementSibling,active,active.nextElementSibling]
-          .filter((p): p is HTMLElement => p instanceof HTMLElement);
-        offset = 0;
+    function finish(index:number) {
+      frame = 0;
+      host.scrollLeft = index * host.clientWidth;
+      host.style.scrollSnapType = snap;
+      delete host.dataset.moving;
+      latest.current(index);
+    }
+    function settle(step:Step | 0) {
+      begin();
+      dragging = false;
+      const index = clamp(page + step);
+      const from = host.scrollLeft;
+      const distance = index * host.clientWidth - from;
+      if (reduced.matches || Math.abs(distance) < 1) return finish(index);
+      const duration = 140 + Math.min(1, Math.abs(distance) / host.clientWidth) * 165;
+      let elapsed = 0;
+      let last = performance.now();
+      const tick = (now:number) => {
+        // Do not skip most of the travel if a frame arrives late.
+        elapsed += Math.max(0, Math.min(24, now - last));
+        last = now;
+        if (elapsed >= duration) return finish(index);
+        const t = elapsed / duration;
+        host.scrollLeft = from + distance * (1 - (1 - t) ** 2);
+        frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+    }
+    const dispose = bindPageSwipe(host, settle, (dx, step) => {
+      if (step === 0) return settle(0);
+      if (step !== null) return; // bindPageSwipe hands the committed step to settle.
+      begin();
+      if (!reduced.matches) {
+        const width = host.clientWidth;
+        host.scrollLeft = Math.max((page - 1) * width, Math.min((page + 1) * width, origin - dx));
       }
-      const distance = dx + carry;
-      const available = distance < 0 ? current.nextElementSibling : current.previousElementSibling;
-      if (step === null) {
-        offset = available ? Math.max(-width,Math.min(width,distance)) : distance * .16;
-        for (const pane of panes) pane.style.transform = 'translate3d(' + offset + 'px,0,0)';
-        return;
-      }
-      const commit = step > 0 ? current.nextElementSibling : step < 0 ? current.previousElementSibling : null;
-      const remaining = offset + (commit ? step * width : 0);
-      if (Math.abs(remaining) < 1 || reduced.matches) return clear();
-      const duration = 145 + 160 * Math.min(1,Math.abs(remaining)/width);
-      animations = panes.map(pane => {
-        pane.style.transform = '';
-        return pane.animate([{transform:'translate3d(' + remaining + 'px,0,0)'},{transform:'none'}],
-          {duration,easing:'cubic-bezier(.2,.78,.25,1)'});
-      });
-      const batch = animations;
-      batch[0].onfinish = () => { if (animations === batch) clear(); };
-      current = null;
     }, mode);
-    return () => { dispose(); clear(); };
+    return () => {
+      dispose();
+      cancelAnimationFrame(frame);
+      delete host.dataset.moving;
+      host.style.scrollSnapType = snap;
+    };
   }, [ref, enabled, mode]);
 }

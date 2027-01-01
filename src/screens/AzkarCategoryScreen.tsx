@@ -16,6 +16,7 @@
  *    correctly in a Naskh font; build_json.py strips the pre-shaped
  *    sibling so we only render the well-shaped one here.
  */
+import { ReaderBackground } from '../components/ReaderBackground';
 import {
   useEffect, useLayoutEffect, useMemo, useRef, useState,
 } from 'react';
@@ -31,7 +32,7 @@ import {
   type AzkarData,
   type AzkarAyah,
 } from '../lib/azkar';
-import { SourceDisclosure, TasbihPill } from '../components/DevotionalBits';
+import { SourceDisclosure, SourceText, TasbihPill } from '../components/DevotionalBits';
 import { useAzkarAudio, type AzkarTrack } from '../hooks/useAzkarAudio';
 import { ayahAudioUrl } from '../lib/quranUtils';
 import {
@@ -41,17 +42,17 @@ import {
 } from '../lib/azkarPrefs';
 import { azkarFontConfig, type AzkarFontId } from '../lib/azkarFonts';
 import {
-  latinStack, latinWeight, latinSizeBump, type LatinFontId,
+  latinStack, latinWeight, latinSizeBump, translationFontSize, type LatinFontId,
 } from '../lib/typography';
-import { ThemeSettings } from '../components/ReadingSettings';
+import { SettingsSheet, ThemeSettings } from '../components/ReadingSettings';
 import { AzkarTypographySettings } from '../components/AzkarSettings';
 import {
-  Play, Pause,
+  Play, Pause, BookOpen,
 } from '../components/icons';
 import { feedback } from '../components/CounterVibration';
 import { ReaderHeader } from '../components/ReaderHeader';
 import { GLASS_BLUR } from '../lib/glass';
-import { screenHeaderOffset } from '../components/ScreenHeader';
+import { AzkarStrand } from '../components/AzkarStrand';
 
 type Props = {
   category: AzkarCategoryId;
@@ -129,6 +130,8 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
   // every other card the user swipes to (and vice versa).  Lifted out
   // of the native <details> per-element state into one boolean here.
   const [sourceOpen, setSourceOpen] = useState(false);
+  const [sourceSheet, setSourceSheet] = useState(false);
+  const sourceInBar = theme === 'light' || theme === 'carpet' || theme === 'dark';
 
   const { counts, change } = useAzkarDay();
   const [vibration, setVibration] = useState(() => {
@@ -206,35 +209,18 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
 
   const entryHasAudio = (e: AzkarEntry) => tracksByEntry.has(e.id);
 
-  // Category title (Russian) — pulled from source if loaded; static
-  // fallback so the floating pill has a label during initial fetch.
-  // (Название категории показывается только на индексе Азкаров;
-  // внутри категории каждая карточка и так несёт свой заголовок,
-  // поэтому дублировать название категории в пилюле было бы
-  // redundant.)
-  const catMeta = data?.categories.find(c => c.id === category);
-  const titleRu = catMeta?.title_ru ?? (
-    category === 'morning' ? 'Утренние' :
-    category === 'evening' ? 'Вечерние' :
-    'Азкары'
-  );
+  const titleRu = category === 'morning' ? 'Утренние' : category === 'evening' ? 'Вечерние' : 'Азкары';
 
   // ── Carousel state ───────────────────────────────────────────────────
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const current = entries[currentIndex];
   // Each page keeps its snap position. Mount the text of the visible page
-  // and its neighbours first, and retain visited pages with their scroll.
+  // and two neighbours each way for consecutive swipes. Keep visited scroll positions.
   const visited = useRef(new Set<number>());
   useLayoutEffect(() => { visited.current.add(currentIndex); }, [currentIndex]);
 
-  usePageSwipe(scrollerRef, step => {
-    const el = scrollerRef.current;
-    const index = currentIndex + step;
-    if (!el || !entries[index]) return;
-    el.scrollLeft = index * el.clientWidth;
-    setCurrentIndex(index);
-  }, entries.length > 0, 'azkar');
+  usePageSwipe(scrollerRef, setCurrentIndex, entries.length > 0, 'azkar');
 
   // Track current visible card via scroll position.  Read scrollLeft
   // and divide by container width; rAF-throttled so fast swipes don't
@@ -248,7 +234,7 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
       raf = requestAnimationFrame(() => {
         raf = 0;
         const w = el.clientWidth;
-        if (w <= 0) return;
+        if (w <= 0 || el.hasAttribute('data-moving')) return;
         const idx = Math.max(0, Math.min(entries.length - 1, Math.round(el.scrollLeft / w)));
         setCurrentIndex(prev => prev === idx ? prev : idx);
       });
@@ -329,7 +315,7 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
   // input — there isn't one on this screen today, but cheap to guard.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (typoOpen || themeOpen) return;
+      if (typoOpen || themeOpen || sourceSheet) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       if (e.key === 'ArrowRight') { e.preventDefault(); scrollToIndex(currentIndex + 1); }
@@ -339,7 +325,7 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentIndex, entries.length, audio.activeId, typoOpen, themeOpen]);
+  }, [currentIndex, entries.length, audio.activeId, typoOpen, themeOpen, sourceSheet]);
 
   // ── Audio handlers ───────────────────────────────────────────────────
   // Play this card's audio.  For non-Quranic azkars the queue is one
@@ -365,13 +351,9 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
   // ничего не должно прятаться без явного действия.
 
   return (
-    <div style={{
-      background: 'transparent',
-      minHeight: '100dvh',
-      position: 'relative',
-      overflow: 'hidden',
-    }}>
-      <ReaderHeader title={titleRu} subtitle={entries.length ? `${currentIndex + 1} из ${entries.length}` : undefined}
+    <div className="reader-page az-reader" data-az-theme={theme}>
+      <ReaderBackground theme={theme} />
+      <ReaderHeader title={titleRu} position={currentIndex + 1} total={entries.length}
         vibration={vibration} onVibration={toggleVibration}
         onBack={onBack} onText={()=>setTypoOpen(true)}
         active={typoOpen ? 'text' : undefined} onTheme={() => setThemeOpen(true)}/>
@@ -457,7 +439,7 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
             // iOS momentum scrolling — without this the swipe ends with
             // an abrupt stop instead of decelerating naturally.
             WebkitOverflowScrolling: 'touch',
-            height: '100dvh',
+            flex: 1, minHeight: 0,
             width: '100%',
             // Desktop cap: centre the carousel inside a 1200-px column
             // so the floating bottom controls (whose `left`/`right` are
@@ -473,7 +455,9 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
         >
           {entries.map((entry, idx) => {
             const isVisible = idx === currentIndex;
-            const prepared = Math.abs(idx - currentIndex) <= 1 || visited.current.has(idx);
+            const strand = <AzkarStrand theme={theme} total={entries.length} position={idx+1} active={isVisible} />;
+            const split = theme === 'carpet' ? strand : null;
+            const prepared = Math.abs(idx - currentIndex) <= 2 || visited.current.has(idx);
             return (
               <article
                 key={entry.id}
@@ -494,7 +478,7 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
                 style={{
                   flex: '0 0 100%',
                   width: '100%',
-                  height: '100dvh',
+                  height: '100%',
                   scrollSnapAlign: 'center',
                   scrollSnapStop: 'always',
                   // Each card owns its OWN vertical scroll for overflow
@@ -511,24 +495,19 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
                   // прогресса, и при правке высоты числа разъезжались.
                   // Снизу 120 px под BottomDock — держим место всегда,
                   // чтобы вёрстка не прыгала при старте аудио.
-                  paddingTop: screenHeaderOffset(47),
-                  paddingLeft: '22px',
-                  paddingRight: '22px',
-                  paddingBottom: 'calc(148px + env(safe-area-inset-bottom))',
                   boxSizing: 'border-box',
                 }}
               >
-                {prepared && <div style={{
-                  textAlign: 'center', maxWidth: '680px',
-                  margin: '0 auto',
-                }}>
+                {prepared && <div className="az-page-body">
+                  {theme !== 'carpet' && theme !== 'light' && strand}
+                  <div className="az-copy">
                   {/* Сура из нескольких аятов.
                       Под каждым аятом — ссылка и кнопка «слушать аят», как
                       в Коране; счётчик повторов один на карточку и стоит
                       ниже, под всей сурой: три раза читают суру целиком, а
                       не каждый аят по три раза. */}
                   {entry.ayahs && entry.ayahs.length > 0 ? (
-                    <SuraAyahs
+                    <SuraAyahs split={split}
                       ayahs={entry.ayahs}
                       surahNumber={entry.surah_number ?? 0}
                       startAyah={entry.start_ayah ?? 1}
@@ -567,7 +546,7 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
                       lang="ar"
                       style={{
                         direction: 'rtl',
-                        textAlign: 'center',
+                        textAlign: 'right',
                         fontFamily: fontConfig.stack,
                         // Arabic gets a flat +17px reading bump across every
                         // size step — applied to each value of the clamp()
@@ -582,17 +561,11 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
                         // contextual alternates — all four candidate faces
                         // expose ligature + calt tables.
                         fontFeatureSettings: '"liga" 1, "calt" 1, "kern" 1',
-                        marginBottom: '24px',
+                        marginBottom: '14px',
                       }}
                     >
                       {stripTags(entry.arabic)}
                     </div>
-                  )}
-
-                  {!entry.ayahs && showArabic && entry.arabic && (showRussian || showTranslit) && (
-                    <div aria-hidden className="az-ornament"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-                      <path d="M21 14.4A9.6 9.6 0 0 1 9.6 3 9.6 9.6 0 1 0 21 14.4Z"/>
-                    </svg></div>
                   )}
 
                   {/* Display order:
@@ -603,13 +576,14 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
                       дефолты — в lib/azkarPrefs.ts.  */}
 
                   {/* 2. Russian translation */}
+                  {!entry.ayahs && split}
                   {!entry.ayahs && showRussian && entry.russian && (
                     <p style={{
                       margin: '0 0 18px',
-                      fontFamily: latinStack(russianFont),
-                      fontSize: `${(russianFont === 'garamond' ? 17 : 15) * russianScale + latinSizeBump(russianFont)}px`,
+                      fontFamily: `'Inh Marks', ${latinStack(russianFont)}`,
+                      fontSize: translationFontSize(russianFont, russianScale),
                       fontWeight: latinWeight(russianFont),
-                      lineHeight: 1.36,
+                      lineHeight: 1.48,
                       color: 'var(--text-secondary)',
                       letterSpacing: '-0.005em',
                       whiteSpace: 'pre-line',
@@ -646,7 +620,7 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
                       there are no rewards, fall back to a tiny one-line
                       `entry.source` chip — preserves the previous look
                       for entries that haven't been upgraded yet. */}
-                  {entry.rewards && entry.rewards.length > 0 ? (
+                  {sourceInBar ? null : entry.rewards && entry.rewards.length > 0 ? (
                     <SourceDisclosure
                       rewards={entry.rewards}
                       legacy={entry.source}
@@ -679,6 +653,7 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
                       {entry.source}
                     </p>
                   ) : null}
+                  </div>
                 </div>}
               </article>
             );
@@ -687,7 +662,16 @@ export function AzkarCategoryScreen({ category, resume, theme, setTheme, onBack 
       )}
 
       {current && (
-        <div className="az-controls">
+        <div className="az-controls" data-playing={activeAudio || undefined}>
+          {sourceInBar && (current.rewards?.length || current.source) ? (
+            <button className="az-source-btn" onClick={() => setSourceSheet(true)}>
+              <BookOpen size={20} />Источник
+            </button>
+          ) : null}
+          {sourceSheet && <SettingsSheet title="Источник" onClose={()=>setSourceSheet(false)}>
+            <SourceText rewards={current.rewards ?? []} legacy={current.source}/>
+          </SettingsSheet>}
+          {theme === 'light' && <AzkarStrand theme={theme} total={entries.length} position={currentIndex+1} active />}
           <TasbihPill key={current.id} current={counts[current.id] ?? 0} target={current.recommended_count || 1}
             onTap={() => repeat(current)} onReset={() => change(current, true)} />
           {entryHasAudio(current) && (
@@ -722,12 +706,14 @@ function ayahIndexOf(queue: AzkarTrack[] | undefined, activeUrl: string | null):
 }
 
 function SuraAyahs({
+  split,
   ayahs, surahNumber, startAyah,
   showArabic, showRussian,
   arabicScale, russianScale,
   fontConfig, russianFont,
   onPlayAyah, playingIndex, loadingIndex,
 }: {
+  split: React.ReactNode;
   ayahs: AzkarAyah[];
   surahNumber: number;
   startAyah: number;
@@ -753,7 +739,7 @@ function SuraAyahs({
   const активен = (i: number) => playingIndex === i || loadingIndex === i;
 
   return (
-    <div style={{ marginBottom: '20px' }}>
+    <div className="az-surah" style={{ marginBottom: '20px' }}>
       {/* 🔴 Сура идёт СПЛОШНЫМ арабским, потом сплошным переводом.
           Владелец 07.09.2026: «чтобы шёл полностью арабский текст, потом
           полностью перевод». Прежде аяты чередовались с переводом через
@@ -809,6 +795,7 @@ function SuraAyahs({
         </div>
       )}
 
+      {split}
       {/* Перевод — тоже сплошным блоком. Номер перед строкой сохраняет
           связь с аятом: правило видимости требует и арабский, и перевод,
           и ссылку сура:аят на одном экране. */}
@@ -817,10 +804,10 @@ function SuraAyahs({
           {ayahs.map((a, i) => a.russian ? (
             <p key={i} style={{
               margin: '0 0 10px',
-              fontFamily: latinStack(russianFont),
-              fontSize: `${15 * russianScale + latinSizeBump(russianFont)}px`,
+              fontFamily: `'Inh Marks', ${latinStack(russianFont)}`,
+              fontSize: translationFontSize(russianFont, russianScale),
               fontWeight: latinWeight(russianFont),
-              lineHeight: 1.55,
+              lineHeight: 1.48,
               color: 'var(--text-secondary)',
               letterSpacing: '-0.005em',
             }}>

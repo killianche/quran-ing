@@ -232,6 +232,13 @@ export function latinSizeBump(id: LatinFontId): number {
   return latinIsSerif(id) ? 6 : 0;
 }
 
+// Match the visual size of serif translations in both reading screens.
+export function translationFontSize(font: LatinFontId, scale: number) {
+  return latinIsSerif(font)
+    ? `calc(16px * ${scale} + ${scale >= 1.4 ? 10 : 5}px)`
+    : `calc(16px * ${scale})`;
+}
+
 export function readPref<T extends string>(key: string, def: T, allowed: readonly T[]): T {
   const v = localStorage.getItem(key);
   return v && (allowed as readonly string[]).includes(v) ? (v as T) : def;

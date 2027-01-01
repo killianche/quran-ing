@@ -71,6 +71,7 @@ const NATIVE_TABS: { id: TabId; title: string; systemImage: string }[] = [
   { id: 'quran', title: 'Коран', systemImage: 'book.fill' },
   { id: 'azkar', title: 'Азкары', systemImage: 'moon.fill' },
   { id: 'player', title: 'Плеер', systemImage: 'play.circle.fill' },
+  { id: 'feed', title: 'Shorts', systemImage: 'waveform' },
   { id: 'podcasts', title: 'Лекции', systemImage: 'mic.fill' },
   { id: 'questions', title: 'Вопрос-ответ', systemImage: 'bubble.left.and.bubble.right.fill' },
   { id: 'afisha', title: 'Афиша', systemImage: 'calendar' },

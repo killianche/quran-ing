@@ -41,9 +41,9 @@ export function TasbihPill({
         </svg>
       ) : (
         <>
-          <span className="az-beads" aria-hidden>
+          <span className="az-beads" data-many={beads>4 || undefined} aria-hidden>
             {Array.from({length:beads}, (_, i) =>
-              <i key={i} style={{transform:`rotate(${360 * i / beads}deg) translateY(-36px)`}}
+              <i key={i}
                 data-filled={current * beads >= (i + 1) * target}/>)}
           </span>
           {done ? <Check size={32}/> :
@@ -129,6 +129,14 @@ export function SourceDisclosure({
         />
       </summary>
 
+      <SourceText rewards={rewards} legacy={legacy} />
+    </details>
+  );
+}
+
+
+export function SourceText({rewards, legacy}: {rewards: AzkarReward[]; legacy?: string | null}) {
+  return (
       <div style={{
         padding: '0 14px 14px',
         display: 'flex',
@@ -198,7 +206,5 @@ export function SourceDisclosure({
           </p>
         )}
       </div>
-    </details>
   );
 }
-

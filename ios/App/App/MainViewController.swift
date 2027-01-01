@@ -106,6 +106,7 @@ class MainViewController: CAPBridgeViewController {
     /// документированный путь Capacitor для локального нативного кода.
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
+        bridge?.registerPluginInstance(AppIconsPlugin())
         bridge?.registerPluginInstance(ThemeBackgroundPlugin())
         bridge?.registerPluginInstance(TabBarOffsetPlugin())
         bridge?.registerPluginInstance(LockAudioPlugin())
@@ -207,5 +208,62 @@ public class TabBarOffsetPlugin: CAPPlugin, CAPBridgedPlugin {
         if let bar = view as? UITabBar { found.append(bar) }
         for sub in view.subviews { found += tabBars(in: sub) }
         return found
+    }
+}
+
+/// Список разрешённых иконок берём из скомпилированного каталога Xcode.
+@objc(AppIconsPlugin)
+public class AppIconsPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "AppIconsPlugin"
+    public let jsName = "AppIcons"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "list", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "select", returnType: CAPPluginReturnPromise)
+    ]
+
+    // iOS uses nil when restoring the primary icon. Keep the artwork names
+    // stable so previously selected alternatives still refer to the same art.
+    private let primaryIcon = "AppIcon"
+
+    private func alternatives() -> [String] {
+        let info = Bundle.main.infoDictionary
+        let icons = (UIDevice.current.userInterfaceIdiom == .pad ? info?["CFBundleIcons~ipad"] : nil)
+            ?? info?["CFBundleIcons"]
+        let names = (icons as? [String: Any])?["CFBundleAlternateIcons"] as? [String: Any]
+        return names?.keys.sorted() ?? []
+    }
+
+    @objc public func list(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let app = UIApplication.shared
+            call.resolve([
+                "names": app.supportsAlternateIcons ? self.alternatives() : [],
+                "primary": self.primaryIcon,
+                "selected": app.alternateIconName ?? self.primaryIcon
+            ])
+        }
+    }
+
+    @objc public func select(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let app = UIApplication.shared
+            guard app.supportsAlternateIcons, let name = call.getString("name"),
+                  name == self.primaryIcon || self.alternatives().contains(name) else {
+                call.reject("Icon unavailable")
+                return
+            }
+            let alternate = name == self.primaryIcon ? nil : name
+            if app.alternateIconName == alternate {
+                call.resolve()
+                return
+            }
+            app.setAlternateIconName(alternate) { error in
+                if let error = error {
+                    call.reject(error.localizedDescription)
+                } else {
+                    call.resolve()
+                }
+            }
+        }
     }
 }

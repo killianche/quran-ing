@@ -30,39 +30,62 @@
     <style>
       /* Касания перехватываются, пока заставка видна: под ней уже живой
          главный экран, и случайный тап открыл бы суру вслепую. */
-      #launch { position: fixed; inset: 0; z-index: 2147483000; background: #221a11;
-        overflow: hidden; touch-action: none; }
-      /* object-fit: cover = scaleAspectFill у LaunchScreen iOS: фото ложится
-         так же, как на системной заставке. */
-      #launch .launch-photo { position: absolute; inset: 0; width: 100%; height: 100%;
-        object-fit: cover; object-position: 50% 50%; }
-      /* Android: системная заставка — только поле и знак (фото она не
-         умеет), поэтому фото проявляется уже здесь. Пока системная заставка
-         на экране, плагин не даёт веб-вью рисоваться — проявление запускает
-         launchReveal.ts (класс launch--photo) тем же кадром, что снимает её. */
-      #launch.launch--android .launch-photo { opacity: 0; }
-      #launch.launch--android.launch--photo .launch-photo { animation: launch-photo-in 450ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-      #launch.launch--android.launch--quick .launch-photo { opacity: 1; }
-      #launch .launch-mark, #launch .launch-glow { position: absolute; left: 50%; top: 50%;
-        transform: translate(-50%, -50%); will-change: transform, opacity; }
+      #launch {
+        --launch-time: 1080ms;
+        --launch-ease: cubic-bezier(.2,.75,.23,1);
+        --launch-unit: min(90vw, 54vh, 490px);
+        --launch-foil: #f6d599;
+        position: fixed; inset: 0; z-index: 2147483000; background: #221a11;
+        overflow: hidden; touch-action: none;
+      }
+      #launch .launch-photo, #launch .launch-art, #launch .launch-vignette {
+        position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+      }
+      #launch.launch--android .launch-photo, #launch .launch-scene { opacity: 0; }
+      #launch .launch-scene { position: absolute; inset: 0; }
+      #launch .launch-art { opacity: .82; }
+      /* Две кромки ткани сохраняют весь узор на узких экранах. */
+      #launch .launch-art-bottom { display: none; }
+      @media (orientation: portrait) {
+        :is([data-theme="suzani"], [data-theme="carpet"], [data-theme="pixels"]) #launch .launch-art {
+          display: block; height: 50%; object-fit: cover; object-position: top;
+          -webkit-mask-image: linear-gradient(black 36%, transparent 79%);
+          mask-image: linear-gradient(black 36%, transparent 79%);
+        }
+        #launch .launch-art-bottom { top: 50%; transform: rotate(180deg); }
+        [data-theme="suzani"] #launch .launch-scene { background: #082929ef; }
+        [data-theme="carpet"] #launch .launch-scene { background: #630e1aef; }
+        [data-theme="pixels"] #launch .launch-scene { background: #143451ef; }
+      }
+      :is([data-theme="aurora"], [data-theme="light"]) #launch .launch-art { opacity: .55; }
+      #launch .launch-vignette {
+        background: radial-gradient(ellipse 60% 40% at center, #0b0909bf, #07060b60 70%, transparent),
+          linear-gradient(#07060d6b, transparent 28% 72%, #09060d89);
+      }
+      #launch .launch-frame, #launch .launch-mark {
+        position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      }
+      #launch .launch-frame {
+        width: var(--launch-unit); height: auto; color: var(--launch-foil);
+      }
       #launch .launch-mark { width: var(--launch-size, 160px); height: auto; }
-      #launch .launch-glow { width: calc(var(--launch-size, 160px) * 2.6); height: calc(var(--launch-size, 160px) * 2.6);
-        border-radius: 50%; opacity: 0;
-        background: radial-gradient(closest-side, rgba(236, 200, 146, 0.30), rgba(236, 200, 146, 0.08) 55%, transparent 74%); }
-      #launch .launch-name { position: absolute; left: 0; right: 0;
-        top: calc(50% + var(--launch-size, 160px) * 0.46); text-align: center;
-        font: 500 22px/1 'EB Garamond', Georgia, 'Times New Roman', serif;
-        /* Разрядка статичная (анимация letter-spacing — перекладка текста
-           каждый кадр); text-indent возвращает центр, сдвинутый хвостовым
-           интервалом после последней буквы. */
-        letter-spacing: 0.22em; text-indent: 0.22em;
-        color: #f1dcbc; opacity: 0; transform: translateY(8px); will-change: transform, opacity; }
-
-      #launch.launch--reveal { animation: launch-out 1250ms cubic-bezier(0.4, 0, 0.2, 1) forwards; }
-      #launch.launch--reveal .launch-mark { animation: launch-mark 1250ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-      #launch.launch--reveal .launch-glow { animation: launch-glow 1250ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-      #launch.launch--reveal .launch-name { animation: launch-name 1250ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-      #launch.launch--quick { animation: launch-out-quick 320ms ease-out forwards; }
+      #launch .launch-name {
+        position: absolute; left: 0; right: 0; opacity: 0;
+        top: calc(50% + var(--launch-unit) * .29); text-align: center;
+        font: 500 clamp(19px, 5.6vw, 27px)/1 'EB Garamond', Georgia, serif;
+        letter-spacing: .16em; text-indent: .16em; color: #ffefd3;
+      }
+      #launch .launch-thread {
+        height: 1px; width: calc(var(--launch-unit) * .26); margin: 15px auto 0;
+        background: linear-gradient(90deg, transparent, var(--launch-foil), transparent);
+      }
+      #launch.launch--reveal { animation: launch-out var(--launch-time) ease-in-out forwards; }
+      #launch.launch--reveal .launch-scene { animation: launch-light 510ms ease-out forwards; }
+      #launch.launch--reveal .launch-frame { animation: launch-arch var(--launch-time) var(--launch-ease) both; }
+      #launch.launch--reveal .launch-mark { animation: launch-mark var(--launch-time) var(--launch-ease) both; }
+      #launch.launch--reveal .launch-name { animation: launch-type 520ms 95ms var(--launch-ease) both; }
+      #launch.launch--reveal .launch-thread { animation: launch-thread 610ms 160ms var(--launch-ease) both; }
+      #launch.launch--quick { animation: launch-out-quick 155ms ease-out forwards; }
       #launch .launch-failed { position: absolute; left: 24px; right: 24px;
         top: calc(50% + var(--launch-size, 160px) * 0.66 + 48px); text-align: center;
         font: 400 17px/1.35 -apple-system, system-ui, sans-serif; color: #fbf1e2; }
@@ -70,22 +93,23 @@
       #launch .launch-failed button { min-height: 44px; padding: 0 22px; border: 0; border-radius: 22px;
         background: #fbf1e2; color: #3b2f1e; font: 600 17px/1 -apple-system, system-ui, sans-serif; }
 
-      @keyframes launch-out { 0%, 54% { opacity: 1; } 100% { opacity: 0; } }
-      @keyframes launch-out-quick { from { opacity: 1; } to { opacity: 0; } }
-      @keyframes launch-photo-in { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes launch-out { 0%, 58% { opacity: 1; } 100% { opacity: 0; } }
+      @keyframes launch-out-quick { to { opacity: 0; } }
+      @keyframes launch-light { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes launch-arch {
+        0% { opacity: 0; transform: translate(-50%, -48%) scale(.88); }
+        58% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        100% { opacity: 0; transform: translate(-50%, -50%) scale(1.12); }
+      }
       @keyframes launch-mark {
-        0% { transform: translate(-50%, -50%) scale(1); }
-        46% { transform: translate(-50%, -50%) scale(1.06); }
-        100% { transform: translate(-50%, -50%) scale(1.34); } }
-      @keyframes launch-glow {
-        0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
-        46% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-        100% { opacity: 0; transform: translate(-50%, -50%) scale(1.3); } }
-      @keyframes launch-name {
-        0%, 14% { opacity: 0; transform: translateY(8px); }
-        46% { opacity: 1; transform: translateY(0); }
-        70% { opacity: 1; transform: translateY(0); }
-        100% { opacity: 0; transform: translateY(-4px); } }
+        from { transform: translate(-50%, -50%); }
+        60%, to { transform: translate(-50%, -50%) scale(var(--launch-fit)); }
+      }
+      @keyframes launch-type {
+        from { opacity: 0; transform: translateY(11px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes launch-thread { from { transform: scaleX(0); } to { transform: scaleX(1); } }
     </style>
 
     <!-- Favicon: generated from the same opaque logo.png as native apps. -->
@@ -125,9 +149,27 @@
          анимации (src/lib/launchReveal.ts). -->
     <div id="launch" aria-hidden="true">
       <img class="launch-photo" src="/brand/launch-photo.webp" alt="" decoding="async" />
-      <div class="launch-glow"></div>
+      <div class="launch-scene">
+        <img class="launch-art" alt="" decoding="async" />
+        <div class="launch-vignette"></div>
+        <svg class="launch-frame" viewBox="0 0 360 500" fill="none">
+          <defs>
+            <linearGradient id="launch-edge" x2="0" y2="1">
+              <stop stop-color="currentColor"/>
+              <stop offset=".54" stop-color="currentColor" stop-opacity=".48"/>
+              <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <path d="M26 490V209C26 106 141 88 180 22C219 88 334 106 334 209V490"
+            stroke="url(#launch-edge)" stroke-width="1.25"/>
+          <path d="M33 488V209C33 111 141 101 180 35C219 101 327 111 327 209V488"
+            stroke="url(#launch-edge)" stroke-width=".6"/>
+          <circle cx="180" cy="65" r="2.6" fill="currentColor"/>
+          <path d="M180 35V59" stroke="currentColor" stroke-width=".75"/>
+        </svg>
+      </div>
       <img class="launch-mark" src="/brand/launch-mark.webp" alt="" decoding="async" />
-      <div class="launch-name">Quran Ing</div>
+      <div class="launch-name">Quran Ing<div class="launch-thread"></div></div>
     </div>
     <script>
       /* Ширина знака (launch-mark.webp вместе с полями под тень) = как на
@@ -155,6 +197,8 @@
           } else {
             size = Math.min(S * cover, 420);
           }
+          var unit = Math.min(W * .9, H * .54, 490);
+          document.documentElement.style.setProperty('--launch-fit', String(unit * .69 / size));
           document.documentElement.style.setProperty('--launch-size', Math.round(size) + 'px');
         } catch (e) { /* --launch-size по умолчанию 160px */ }
       })();
@@ -195,7 +239,7 @@
     -->
     <script>
       (function () {
-        var FIRST_RUN = 'titan';
+        var FIRST_RUN = 'suzani';
         try {
           var VALID = ['light', 'dark', 'aurora', 'aurora2', 'cosmos', 'pixels', 'tokyo', 'neon', 'titan', 'grove', 'saf', 'tide', 'carpet', 'suzani'];
           var v = localStorage.getItem('theme');
@@ -219,6 +263,20 @@
           document.documentElement.setAttribute('data-theme', t);
         } catch (e) {
           document.documentElement.setAttribute('data-theme', FIRST_RUN);
+        }
+      })();
+    </script>
+    <script>
+      (function () {
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          var art = document.querySelector('#launch .launch-art');
+          var theme = document.documentElement.dataset.theme;
+          art.src = '/brand/themes/' + theme + '.webp';
+          if (['suzani', 'carpet', 'pixels'].indexOf(theme) !== -1) {
+            var bottom = art.cloneNode();
+            bottom.classList.add('launch-art-bottom');
+            art.after(bottom);
+          }
         }
       })();
     </script>
