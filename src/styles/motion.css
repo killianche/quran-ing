@@ -1,0 +1,29 @@
+/* Keep moving layers separate from scroll positions, controls and reading text. */
+.orbit-sky {
+  position:fixed; inset:0; pointer-events:none; overflow:hidden; contain:paint;
+  background:radial-gradient(ellipse 88% 54% at 78% 8%,#18263c,transparent),#060911;
+}
+.orbit-sky::before {
+  content:''; position:absolute; width:145vmax; height:145vmax; left:-25vmax; top:17%;
+  border-radius:50%; border:1px solid #acdcff40;
+  box-shadow:0 -10px 45px #5c8ab632, inset 0 8px 48px #61789a29;
+  background:linear-gradient(175deg,#14233b90,transparent 18%);
+}
+@keyframes ink-sheet-entry { from {transform:translateY(28px);opacity:0} to {transform:none;opacity:1} }
+@keyframes ink-press { from {scale:1} to {scale:.965} }
+
+@media (prefers-reduced-motion:no-preference) {
+  dialog[open]:is(.af-picker,.pod-sheet,.tasbih-picker,.af-details) {
+    animation:ink-sheet-entry var(--dur-slow) var(--ease-panel);
+  }
+  dialog[open]::backdrop {animation:fade-in var(--dur-base) var(--ease-standard)}
+  [data-tab-page]:not([data-tab-parked]) {
+    animation:fade-in var(--dur-base) var(--ease-panel);
+  }
+  :where(button:not(:disabled,.player-press,.icon-btn,.ios-tab-item,[role=slider])):active {
+    animation:ink-press var(--dur-fast) var(--ease-panel) forwards;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  [data-reading-sheet]:not([data-moving]) {transition-duration:1ms!important}
+}

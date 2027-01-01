@@ -4,6 +4,7 @@ import './index.css';
 import App from './App.tsx';
 import './styles/reading-glass.css';
 import './styles/textile.css';
+import './styles/motion.css';
 import { AudioProvider } from './hooks/AudioProvider';
 import { initSentry } from './lib/sentry';
 import { initGlobalErrorHandlers } from './lib/globalErrors';

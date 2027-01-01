@@ -31,7 +31,7 @@ export function VerticalFeed({index, count, render, onChange, onTap, onSeek}: Pr
     el.style.transform = 'translateY(0px)';
     if (Math.abs(from) < 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     animation.current = el.animate([{transform:'translateY('+from+'px)'},{transform:'translateY(0px)'}],
-      {duration: Math.min(350, 195 + Math.abs(from)*.19), easing:'cubic-bezier(.2,.77,.22,1)'});
+      {duration: Math.min(350, 195 + Math.abs(from)*.19), easing:getComputedStyle(el).getPropertyValue('--ease-panel').trim() || 'ease-out'});
   }
   useLayoutEffect(() => {
     const step = index - previous.current;

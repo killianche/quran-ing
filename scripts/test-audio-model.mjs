@@ -997,7 +997,20 @@ globalThis.window = {
 globalThis.Event = class { constructor(type) { this.type = type; } };
 
 const diary = await import(pathToFileURL(resolve(ROOT, 'src/lib/bookmarks.ts')).href);
-const { wipeLocalData } = await import(pathToFileURL(resolve(ROOT, 'src/lib/profile.ts')).href);
+const { wipeLocalData, readFeedback, setFeedback } = await import(pathToFileURL(resolve(ROOT, 'src/lib/profile.ts')).href);
+group('Эффекты интерфейса', () => {
+  localStorage.clear();
+  check('отклик по умолчанию', readFeedback(), true);
+  setFeedback(false);
+  check('отклик выключается', readFeedback(), false);
+  check('выбор сохраняется', localStorage.getItem('profile.interfaceFeedback'), 'off');
+  setFeedback(true);
+  check('отклик включается', readFeedback(), true);
+  check('значение по умолчанию не хранится', localStorage.getItem('profile.interfaceFeedback'), null);
+  setFeedback(false);
+  wipeLocalData();
+  check('сброс отклика', readFeedback(), true);
+});
 group('Дневник закладок', () => {
   localStorage.clear();
   localStorage.setItem('ayahBookmarks', JSON.stringify(['1:5', '1:5', '0:1', '2:287', '1:2', null, 'foo']));

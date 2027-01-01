@@ -21,7 +21,7 @@
 [data-theme=aurora2] .az-home { --az-art: url('../assets/azkar-aurora2.webp'); --az-accent: #91efd1 }
 [data-theme=cosmos] .az-home { --az-art: url('../assets/azkar-cosmos.webp'); --az-accent: #e2b9ff }
 [data-theme=pixels] .az-home {
-  --az-art: url('../assets/azkar-pixels.png'); --az-radius: 0px; --az-panel: #263461;
+  --az-radius: 0px; --az-panel: #263461;
   --az-morning: #ffcd6a; --az-evening: #baa7ff;
 }
 [data-theme=tokyo] .az-home { --az-morning: #ffb48a; --az-evening: #d8bbff }

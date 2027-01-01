@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 82" shape-rendering="crispEdges">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#102449"/><stop offset=".65" stop-color="#70ccdb"/>
+    </linearGradient>
+    <path id="fir" d="M0 0h1v3h1v3h1v2h-1v2h2v3h-7v-3h2V8h-1V6h1V3h1z"/>
+    <g id="wood"><use href="#fir" y="2"/><use href="#fir" x="5" y="5"/><use href="#fir" x="9"/><use href="#fir" x="14" y="4"/></g>
+    <g id="tower">
+      <path d="M0 0h2v3h2v3h2v3h-1v11h1v11h-10V20h1V9h-1V6h2V3h2z"/>
+      <path fill="#edc783" d="M0 11h2v4H0zM0 20h2v3H0z"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h180v82H0z"/>
+  <path fill="#fff0bc" d="M119 13h10v2h4v4h2v10h-2v4h-4v2h-10v-2h-4v-4h-2V19h2v-4h4z"/>
+  <path fill="#c8eef6" opacity=".6" d="M8 21h29v1H8zM28 19h15v2H28zM81 28h45v1H81zM145 15h25v1h-25z"/>
+  <path fill="#396994" d="M0 37h17v-4h9v-4h6v-3h5v4h5v3h8v5h12v-4h6v-5h6v-5h5v-5h6v6h6v5h6v5h6v4h18v-4h9v-4h9v-4h9v5h9v5h23v45H0z"/>
+  <path fill="#b2e4eb" d="M62 38v-4h6v-5h6v-5h5v-5h6v6h6v5h-4v-2h-4v-4h-2v7h-5v-2h-2v5h-6v4z"/>
+  <path fill="#245271" d="M0 34h8v4h9v3h9v3h18v5h26v-4h8v-5h8v-4h6v5h10v4h12v6h18v-6h12v-4h8v-4h14v-6h14v51H0z"/>
+  <path fill="#3895a5" d="M39 56h104v26H39z"/>
+  <path fill="#ffdf91" d="M103 57h32v1h-32zM112 59h16v2h-16zM92 63h27v1H92zM99 66h12v2H99zM88 71h12v1H88z"/>
+  <path fill="#80ead9" d="M60 59h19v1H60zM72 62h19v1H72zM65 68h29v1H65zM67 74h16v2H67zM78 79h20v1H78z"/>
+  <g fill="#112f4f">
+    <use href="#wood" x="39" y="43"/><use href="#wood" x="57" y="48"/><use href="#wood" x="119" y="48"/><use href="#wood" x="137" y="44"/>
+    <path d="M0 48h33v5h21v4h18v4h-8v3H0zM180 49h-34v6h-15v4h-17v3h66z"/>
+  </g>
+  <g fill="#081b33">
+    <use href="#tower" x="33" y="27"/><use href="#tower" x="22" y="36"/>
+    <use href="#wood" x="7" y="35"/><use href="#wood" x="42" y="50"/><use href="#wood" x="128" y="54"/>
+    <use href="#wood" x="145" y="46"/><use href="#wood" x="162" y="37"/>
+    <path d="M0 45h10v5h9v4h15v3h12v5h10v4h12v4h8v4h-8v4h-9v4H0zM180 45h-10v4h-9v6h-14v5h-13v4h-14v4h-9v4h-10v3H90v4H78v3h102z"/>
+  </g>
+</svg>

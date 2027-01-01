@@ -99,11 +99,6 @@ let wanted = false;
 let mounted = false;
 let shown = false;
 
-/** При закрытии окна меню уже видно вместе с подложкой, пока UIKit
- * возвращает управление системным кнопкам. */
-export function needsTabPreview(): boolean {
-  return mode === 'native' && launchDone && (!shown || !effectiveWanted());
-}
 let launchDone = false;
 let running = false;
 let pumpTimer = 0;
@@ -114,12 +109,6 @@ let suppressed = 0;
 
 let mode: TabBarMode = Capacitor.getPlatform() === 'ios' ? 'pending' : 'web';
 const listeners = new Set<() => void>();
-const previewListeners = new Set<() => void>();
-export function subscribeTabPreview(fn: () => void) {
-  previewListeners.add(fn);
-  return () => { previewListeners.delete(fn); };
-}
-
 function applyGeometry(): void {
   invalidateTop();
   if (typeof document === 'undefined') return;
@@ -169,11 +158,13 @@ export function setNativeTabSelectHandler(fn: ((id: TabId) => void) | null): voi
 let started = false;
 let iconSet: Textile | undefined;
 let visibleIds: readonly TabId[] = [];
+let selectedByUIKit: TabId | undefined;
 
 async function applyTabs() {
   const tabs = NATIVE_TABS.filter(tab => visibleIds.includes(tab.id))
     .map(tab => iconSet ? { id: tab.id, title: tab.title, image: iconSet + '-' + tab.id } : tab);
   // Без selectedTabId плагин сохраняет активный раздел или выбирает первый.
+  selectedByUIKit = undefined;
   await NativeBar.setTabs({ tabs });
 }
 
@@ -212,7 +203,9 @@ async function initNativeTabBar(): Promise<void> {
     await applyTabs();
     await NativeBar.addListener('tabSelected', event => {
       const id = event.id as TabId;
-      if (suppressed === 0 && visibleIds.includes(id)) onSelect?.(id);
+      if (suppressed || !visibleIds.includes(id)) return;
+      selectedByUIKit = id;
+      onSelect?.(id);
     });
     setMode('native');
     if (initial !== visibleIds || initialIcons !== iconSet) await applyTabs();
@@ -225,7 +218,10 @@ async function initNativeTabBar(): Promise<void> {
 /** Отметить вкладку выбранной (событие tabSelected при этом не приходит). */
 export function selectNativeTab(id: TabId): void {
   if (mode !== 'native') return;
-  void NativeBar.selectTabById({ id }).catch(() => undefined);
+  // UIKit has already moved its selection when it sends tabSelected.
+  const fromTap = selectedByUIKit;
+  selectedByUIKit = undefined;
+  if (fromTap !== id) void NativeBar.selectTabById({ id }).catch(() => undefined);
 }
 
 let lastTint = '';
@@ -249,7 +245,6 @@ export function tintNativeTabBar(theme: Theme): void {
 // следующей задаче и только если желаемое расходится с показанным.
 
 function schedulePump(): void {
-  previewListeners.forEach(fn => fn());
   if (pumpTimer) return;
   // setTimeout, а не rAF: в скрытой вкладке rAF не тикает (CLAUDE.md,
   // грабли № 5).
@@ -321,7 +316,6 @@ async function pump(): Promise<void> {
       shown = target;
       if (target) waitForInset();
       invalidateTop();
-      previewListeners.forEach(fn => fn());
     }
   } catch {
     setMode('web');

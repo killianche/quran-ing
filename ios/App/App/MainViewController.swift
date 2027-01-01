@@ -189,13 +189,21 @@ public class TabBarOffsetPlugin: CAPPlugin, CAPBridgedPlugin {
                 for bar in TabBarOffsetPlugin.tabBars(in: window) {
                     // Retain the system bar across modal and detail transitions.
                     // Its frame also controls the web view's bottom safe area.
+                    // On return reveal only the actual bar, at its final geometry.
+                    let fadeIn = !covered && bar.alpha == 0 && !UIAccessibility.isReduceMotionEnabled
                     UIView.performWithoutAnimation {
+                        bar.alpha = covered || fadeIn ? 0 : 1
                         let distance = max(window.bounds.width, window.bounds.height)
                         bar.transform = CGAffineTransform(translationX: 0, y: covered ? distance : offset)
                         bar.isUserInteractionEnabled = !covered
                         bar.accessibilityElementsHidden = covered
                         bar.setNeedsLayout()
                         bar.layoutIfNeeded()
+                    }
+                    if fadeIn {
+                        UIView.animate(withDuration: 0.16, delay: 0,
+                                       options: [.beginFromCurrentState, .allowUserInteraction, .curveEaseOut],
+                                       animations: { bar.alpha = 1 })
                     }
                 }
             }

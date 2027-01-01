@@ -21,8 +21,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Capacitor } from '@capacitor/core';
-import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { interfaceFeedback } from '../lib/interfaceFeedback';
 import { GLASS_BLUR } from '../lib/glass';
 import { Check, ICON_SIZE } from './icons';
 
@@ -145,7 +144,7 @@ export function PullDownMenu<T extends string>({
   }, []);
 
   const pick = (id: T) => {
-    if (Capacitor.getPlatform() === 'ios') void Haptics.impact({ style: ImpactStyle.Light });
+    interfaceFeedback();
     onSelect(id);
     onClose();
   };

@@ -27,6 +27,18 @@
 import type { Theme } from '../hooks/useTheme';
 
 const BACKGROUNDS_KEY = 'profile.readingBackgrounds';
+const FEEDBACK_KEY = 'profile.interfaceFeedback';
+
+export function readFeedback() {
+  try { return localStorage.getItem(FEEDBACK_KEY) !== 'off'; }
+  catch { return true; }
+}
+export function setFeedback(enabled: boolean) {
+  if (enabled) localStorage.removeItem(FEEDBACK_KEY);
+  else localStorage.setItem(FEEDBACK_KEY, 'off');
+  window.dispatchEvent(new Event(PROFILE_EVENT));
+}
+
 const NAME_KEY = 'profile.name';
 const HIDDEN_TABS_KEY = 'profile.hiddenTabs';
 export const PROFILE_EVENT = 'profile-changed';
@@ -95,7 +107,7 @@ export function onProfileChange(fn: () => void): () => void {
  */
 export const LOCAL_DATA_KEYS: readonly string[] = [
   // Кто я
-  NAME_KEY, HIDDEN_TABS_KEY, BACKGROUNDS_KEY,
+  NAME_KEY, HIDDEN_TABS_KEY, BACKGROUNDS_KEY, FEEDBACK_KEY,
   // Что читал
   'recentReads', 'ayahBookmarks', 'ayahBookmarkTimes', 'bookmarks',
   // `mushaf.page` / `mushaf.font` — наследие: полноэкранного мусхафа в

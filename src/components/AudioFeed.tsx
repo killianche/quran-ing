@@ -1,4 +1,4 @@
-import {FeedIcon} from './FeedIcon';
+import {interfaceFeedback} from '../lib/interfaceFeedback';
 import {useEffect, useRef, useState, type CSSProperties} from 'react';
 import {FeedPicker, type FeedSelection} from './FeedPicker';
 import {getFeedMode, setFeedMode} from '../lib/feedLists';
@@ -40,7 +40,15 @@ export function AudioFeed({tracks,index,time,duration,playing,speed,error,loadin
   const scrub=useRef<{resume:boolean}>();
   const [preview,setPreview]=useState<number>();
   const current=tracks[index];
-  const toggle=()=>{if(!scrub.current)(playing||loading?onPause:onPlay)()};
+  function toggle(){
+    if(scrub.current)return;
+    interfaceFeedback();
+    (playing||loading?onPause:onPlay)();
+  }
+  function change(i:number){
+    interfaceFeedback();
+    onChange(i);
+  }
   useEffect(()=>{scrub.current=undefined;setPreview(undefined)},[current.id]);
   function seek(ratio:number|null, done:boolean){
     if (!scrub.current) {
@@ -61,11 +69,12 @@ export function AudioFeed({tracks,index,time,duration,playing,speed,error,loadin
     const total=active?duration:track.seconds;
     const wave=track.wave?.length?track.wave:waveFallback;
     const p=Math.min(1,elapsed/Math.max(1,total));
-    return <div className="af-scene" data-bg={i%4} data-index={i} data-playing={active&&playing}>
+    return <div className="af-scene" data-bg={i%4} data-index={i} data-playing={active&&playing&&!loading&&!menu}>
       <div className="af-header">
-        <button className="af-list" aria-haspopup="dialog" aria-expanded={menu} onClick={()=>setMenu(true)}>
-          <FeedIcon/><span>{selection.selected.title}</span><ChevronDown size={18}/>
+        <button className="af-list" aria-haspopup="dialog" aria-expanded={menu} onClick={()=>{interfaceFeedback();setMenu(true)}}>
+          <i className="af-levels" aria-hidden="true"><i/><i/><i/><i/><i/></i><span>{selection.selected.title}</span><ChevronDown size={18}/>
         </button>
+        <div className="af-position" aria-hidden="true">{String(i+1).padStart(2,'0')}<span> / {String(tracks.length).padStart(2,'0')}</span></div>
       </div>
       <div className="af-transport">
         {active && (preview!==undefined?<div className="af-feedback">{format(preview)} / {format(total)}</div>:
@@ -81,13 +90,14 @@ export function AudioFeed({tracks,index,time,duration,playing,speed,error,loadin
         <div className="af-actions" role="group" aria-label="Воспроизведение">
           <button className="af-auto" role="switch" aria-checked={auto}
             aria-label="Автопереход к следующей лекции" onClick={()=>{
+              interfaceFeedback();
               setFeedMode(auto?'stop':'next');
               setAuto(!auto);
             }}>
             {auto?<ArrowRightCircle size={ICON_SIZE.lg}/>:<NoEntry size={ICON_SIZE.lg}/>}
             {surahEndShort(auto?'next':'stop')}
           </button>
-          <button className="af-speed" aria-label={'Скорость воспроизведения '+speed} onClick={onSpeed}>{speed}×</button>
+          <button className="af-speed" aria-label={'Скорость воспроизведения '+speed} onClick={()=>{interfaceFeedback();onSpeed()}}>{speed}×</button>
         </div>
       </div>
       <div className="af-seek" role="slider" tabIndex={0} aria-label="Перемотка" aria-valuemin={0}
@@ -109,19 +119,19 @@ export function AudioFeed({tracks,index,time,duration,playing,speed,error,loadin
   return <div className="audio-feed" tabIndex={0} role="group" aria-label="Короткие лекции"
     onKeyDown={e=>{
       if(menu || (e.target as Element).closest('button'))return;
-      if(e.key==='ArrowDown' && index+1<tracks.length)onChange(index+1);
-      else if(e.key==='ArrowUp' && index>0)onChange(index-1);
+      if(e.key==='ArrowDown' && index+1<tracks.length)change(index+1);
+      else if(e.key==='ArrowUp' && index>0)change(index-1);
       else if(e.key===' ')toggle();
       else return;
       e.preventDefault();
     }}>
-    <VerticalFeed index={index} count={tracks.length} render={scene} onTap={toggle} onSeek={seek} onChange={onChange}/>
+    <VerticalFeed index={index} count={tracks.length} render={scene} onTap={toggle} onSeek={seek} onChange={change}/>
     {menu && <FeedPicker {...selection} close={()=>setMenu(false)}/>}
     <div className="af-sr" aria-live="polite">{current.title}. {index+1} из {tracks.length}</div>
     <div className="af-buttons">
-      <button disabled={!index} onClick={()=>onChange(index-1)}>Предыдущая</button>
+      <button disabled={!index} onClick={()=>change(index-1)}>Предыдущая</button>
       <button onClick={toggle}>{playing||loading?'Пауза':duration>0 && time>=duration?'Повторить':'Слушать'}</button>
-      <button disabled={index+1>=tracks.length} onClick={()=>onChange(index+1)}>Следующая</button>
+      <button disabled={index+1>=tracks.length} onClick={()=>change(index+1)}>Следующая</button>
     </div>
   </div>;
 }

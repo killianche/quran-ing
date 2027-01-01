@@ -56,7 +56,7 @@ function useNarrowViewport(): boolean {
   return narrow;
 }
 
-const playerExitTiming = '230ms cubic-bezier(.32,.1,.46,1)';
+const playerExitTiming = 'var(--dur-exit) var(--ease-exit)';
 const FinishSheetExit = createContext<(() => void) | null>(null);
 
 // Keep the real panel (including its focus and history entry) until the
@@ -474,7 +474,7 @@ export function SettingsSheet({
           // Пока шит тянут вниз, подложка светлеет: движение пальца
           // сразу видно на всём экране, и понятно, что жест «сработает».
           opacity: open ? Math.max(0, 1 - dragY / 240) : 0,
-          transition: dragging ? 'none' : player && exit ? `opacity ${playerExitTiming}` : player ? 'opacity var(--dur-base) ease-out' : 'opacity 200ms ease',
+          transition: dragging ? 'none' : player && exit ? `opacity ${playerExitTiming}` : 'opacity var(--dur-base) var(--ease-standard)',
         }}
       />
 
@@ -509,7 +509,7 @@ export function SettingsSheet({
           transition: dragging
             ? 'none'
             : player ? (exit ? `transform ${playerExitTiming}` : 'transform var(--dur-slow) var(--ease-panel)')
-            : 'transform 240ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease',
+            : 'transform var(--dur-slow) var(--ease-panel), opacity var(--dur-base) var(--ease-standard)',
           ...positionStyles,
         }}
       >

@@ -1,3 +1,4 @@
+import { useInterfaceEffects } from './hooks/useInterfaceEffects';
 import { useListenSync } from './lib/lectureListens';
 import { PlayerMode } from './components/PlayerMode';
 import { shortLectures } from './lib/shortLectures';
@@ -129,6 +130,7 @@ export default function App() {
     showPlayer(podcast);
     scrollTabToTop('player');
   }
+  useInterfaceEffects();
   const { theme, setTheme } = useTheme();
   const tabPreference = useSyncExternalStore(onProfileChange, readTabPreference);
   const {recordings} = useLibrary();

@@ -23,8 +23,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Capacitor } from '@capacitor/core';
-import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { interfaceFeedback } from '../lib/interfaceFeedback';
 import { HOLD_MS, HOLD_SLOP, scrubIndex } from '../lib/fastScroll';
 
 /**
@@ -146,11 +145,7 @@ export function FastScrubber({
       root.webkitUserSelect = 'none';
       window.getSelection()?.removeAllRanges();
       scrubbingUntil = Infinity;
-      // 🔴 impact, а не selectionChanged. В плагине selectionChanged
-      // срабатывает, только если генератор создан через selectionStart —
-      // а его никто не вызывал, и вибрация на iOS молчала с самого начала
-      // (Haptics.swift, ревью 10.09.2026).
-      if (Capacitor.getPlatform() === 'ios') void Haptics.impact({ style: ImpactStyle.Light });
+      interfaceFeedback();
       setView({ n: n0, y: start.y, top: topNow, bottom: insetNow, width: widthNow });
     };
 

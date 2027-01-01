@@ -23,7 +23,7 @@
 
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { interfaceFeedback } from '../lib/interfaceFeedback';
 import { FeedIcon } from './FeedIcon';
 import { Microphone, TabCalendar, TabPlayer, TabQuran, TabAzkar } from './icons';
 import { GLASS_BLUR } from '../lib/glass';
@@ -32,12 +32,10 @@ import type { Theme } from '../hooks/useTheme';
 import {
   WEB_BAR,
   getTabBarMode,
-  needsTabPreview,
   selectNativeTab,
   setNativeTabBarVisible,
   setNativeTabSelectHandler,
   subscribeTabBarMode,
-  subscribeTabPreview,
   tintNativeTabBar,
 } from '../lib/nativeTabBar';
 
@@ -182,7 +180,6 @@ export function TabBar({ order, active, onSelect, theme, parked = false }: {
   parked?: boolean;
 }) {
   const mode = useSyncExternalStore(subscribeTabBarMode, getTabBarMode, getTabBarMode);
-  const preview = useSyncExternalStore(subscribeTabPreview, needsTabPreview, needsTabPreview);
   const textile = textileTheme(theme);
   const handleTap = useTabTap(active, onSelect, mode !== 'native');
 
@@ -191,9 +188,7 @@ export function TabBar({ order, active, onSelect, theme, parked = false }: {
   // «спрятать-показать» при смене вкладки, чтобы панель не мигала).
   const tapRef = useRef(handleTap);
   tapRef.current = handleTap;
-  // Под экраном «поверх» панель остаётся смонтированной (её веб-вариант
-  // жест «назад» показывает вместе с вкладками), но системную прячем: она
-  // лежит над веб-вью и закрыла бы экран «поверх».
+  // UIKit owns the entire bar, including the return from a detail screen.
   useEffect(() => {
     if (mode !== 'native' || parked) return;
     setNativeTabSelectHandler(id => tapRef.current(id));
@@ -209,15 +204,14 @@ export function TabBar({ order, active, onSelect, theme, parked = false }: {
   // pending — режим ещё выясняется (первые миллисекунды на iOS, под
   // заставкой): лучше без панели, чем веб-капсула, сменённая системной.
   if (mode === 'pending') return null;
-  // Под шторкой и при свайпе назад кнопки движутся вместе со страницей.
-  if (mode === 'native' && !preview && !parked) return <TabBarEdge player={active === 'player' || active === 'feed'} />;
+  // Do not swap in a differently sized HTML bar during interactive back.
+  if (mode === 'native') return <TabBarEdge player={active === 'player' || active === 'feed'} />;
 
   return (
     <>
     <TabBarEdge player={active === 'player' || active === 'feed'} />
     <nav
       aria-label="Разделы"
-      {...(mode === 'native' ? { inert: '', 'aria-hidden': true } : {})}
       className="liquid-glass" data-player-nav={active === "player" || undefined}
       data-feed-nav={active === "feed" || undefined}
       style={{
@@ -236,7 +230,7 @@ export function TabBar({ order, active, onSelect, theme, parked = false }: {
         position: 'fixed',
         left: order.length >= 7 ? 4 : `${BAR_SIDE}px`,
         right: order.length >= 7 ? 4 : `${BAR_SIDE}px`,
-        bottom: mode === 'native' ? `max(6px, calc(var(--tabbar-top) - ${BAR_HEIGHT}px))` : TAB_BAR_BOTTOM,
+        bottom: TAB_BAR_BOTTOM,
         zIndex: 40,
         height: `${BAR_HEIGHT}px`,
         boxSizing: 'border-box',
@@ -399,14 +393,7 @@ function TabBarEdge({ player }: { player: boolean }) {
  */
 function useTabTap(active: TabId, onSelect: (id: TabId) => void, haptic: boolean) {
   const lastActiveTapRef = useRef<{ id: TabId; at: number } | null>(null);
-  // 🔴 impact, а не selectionChanged. В плагине selectionChanged срабатывает,
-  // только если генератор создан через selectionStart — а его никто не
-  // вызывал, и вибрация на iOS молчала с самого начала (Haptics.swift, ревью
-  // 10.09.2026). Системная панель iOS при выборе вкладки не вибрирует —
-  // и мы ей вибрацию не добавляем, чтобы не отличаться от других приложений.
-  const tick = () => {
-    if (haptic && Capacitor.getPlatform() === 'ios') void Haptics.impact({ style: ImpactStyle.Light });
-  };
+  const tick = () => { if (haptic) interfaceFeedback(); };
   return (id: TabId) => {
     if (id !== active) {
       lastActiveTapRef.current = null;

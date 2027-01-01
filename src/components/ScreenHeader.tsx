@@ -32,8 +32,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Capacitor } from '@capacitor/core';
-import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { interfaceFeedback } from '../lib/interfaceFeedback';
 import { ChevronLeft, ChevronDown } from './icons';
 import { GLASS_BLUR } from '../lib/glass';
 
@@ -259,11 +258,7 @@ function HeaderBackButton({ onBack, interactive = true }: {
   return (
     <button
       onClick={() => {
-        // 🔴 impact, а не selectionChanged. В плагине selectionChanged
-        // срабатывает, только если генератор создан через selectionStart —
-        // а его никто не вызывал, и вибрация на iOS молчала с самого начала
-        // (Haptics.swift, ревью 10.09.2026).
-        if (Capacitor.getPlatform() === 'ios') void Haptics.impact({ style: ImpactStyle.Light });
+        interfaceFeedback();
         onBack();
       }}
       aria-label="Назад"
@@ -305,7 +300,7 @@ function HeaderActionGroup({ actions, interactive = true }: {
           key={a.key}
           ref={a.ref}
           onClick={() => {
-            if (Capacitor.getPlatform() === 'ios') void Haptics.impact({ style: ImpactStyle.Light });
+            interfaceFeedback();
             a.onClick();
           }}
           aria-label={a.label}

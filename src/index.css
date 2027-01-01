@@ -246,7 +246,7 @@
  *   dark    — чистая чёрная канва, нейтральные почти чёрные панели
  *   aurora  — светло-бежевый фон с редкой сеткой точек
  *   aurora2 — чёрная канва + сияние (CosmicLayer)
- *   cosmos  — чёрная канва + летящие звёзды (CosmicLayer → CosmicWarp)
+ *   cosmos  — ночной горизонт (CosmicLayer)
  *
  * В прежнем QuranIng тем было двенадцать плюс одиннадцать пресетов, бумажные
  * паттерны и фото-обои.  Здесь всё это снято: тема = один
@@ -341,14 +341,7 @@
   --danger-soft: rgba(255, 69, 58, 0.14);
 }
 
-/* Тема «Космос»: чёрное небо и летящие звёзды (CosmicLayer → CosmicWarp).
- *
- * Палитра чернил — та же, что у «Авроры 2»: обе лежат на чистом чёрном, и
- * разводить два набора почти одинаковых серых значило бы, что однажды они
- * разъедутся. Различие тем — в слое фона, а не в тексте.
- *
- * Канва именно #000: под звёздами любой «мягкий графит» читается как серое
- * пятно вокруг canvas. */
+/* Ночной горизонт остаётся под текстом и панелями. */
 [data-theme="cosmos"] {
   --canvas:        #000000;
   --canvas-soft:   #05050a;
@@ -518,6 +511,8 @@
   --space-section:24px;   /* между смысловыми блоками */
 
   /* Время */
+  --dur-exit: 210ms;
+  --ease-exit: cubic-bezier(.32,.1,.46,1);
   --dur-fast: 120ms;  /* смена цвета, фона, нажатие */
   --dur-base: 180ms;  /* появление и уход панели */
   --dur-slow: 300ms;  /* нижний лист, крупное перемещение */
@@ -612,15 +607,6 @@
   --scene-window:     #e9c98f;
   --scene-night:      1;
   --scene-day:        0;
-}
-
-/* Мерцание звёзд и дрейф облаков сцены — только opacity/transform. */
-.scene-star { animation: sceneTwinkle 3.6s ease-in-out infinite alternate; }
-.scene-cloud { animation: sceneDrift 38s linear infinite alternate; }
-@keyframes sceneTwinkle { from { opacity: 0.25; } to { opacity: 1; } }
-@keyframes sceneDrift { from { transform: translateX(-14px); } to { transform: translateX(14px); } }
-@media (prefers-reduced-motion: reduce) {
-  .scene-star, .scene-cloud { animation: none; }
 }
 
 /* Полоски «звучит» у играющей суры (SurahPicker, SoundingBars): только
@@ -927,7 +913,7 @@ body {
     transform  var(--dur-fast) var(--ease-standard);
   -webkit-tap-highlight-color: transparent;
 }
-.icon-btn:active { transform: scale(0.94); }
+.icon-btn:active { transform: scale(0.96); }
 .icon-btn[aria-pressed="true"], .icon-btn[data-active="true"] {
   color: var(--text-primary);
 }
@@ -1256,8 +1242,8 @@ body {
 
 /* Нажатие на кнопки плеера: короткое «вдавливание», как у системных
    кнопок управления воспроизведением. */
-.player-press { transition: transform 140ms var(--ease-standard), opacity 140ms ease; }
-.player-press:active { transform: scale(0.9); opacity: 0.7; }
+.player-press { transition: transform var(--dur-fast) var(--ease-standard), opacity var(--dur-fast) ease; }
+.player-press:active { transform: scale(0.96); opacity: 0.82; }
 @media (prefers-reduced-motion: reduce) {
   .player-press, .player-press:active { transform: none; transition: opacity 120ms ease; }
 }
@@ -1664,47 +1650,6 @@ body {
    (debugging, deliberate "quiet mode" extension, etc.). */
 [data-glow="off"] [data-ayah-glow] { display: none !important; }
 
-/* ─── Cosmic theme — ambient backdrop animations ──────────────────────────
-   Aurora.tsx renders an inner 200%-wide div with six radial-gradient
-   ellipses, then translates it -50% over 90s for a seamless drift loop.
-   Compositor-only animation (transform), zero JS per frame. */
-@keyframes auroraDrift {
-  0%   { transform: translate3d(0, 0, 0); }
-  100% { transform: translate3d(-50%, 0, 0); }
-}
-
-/* Рамка дышит медленно и неглубоко: меняется только прозрачность уже
-   растеризованного слоя. Световая волна проходит по четырём кромкам за
-   34 секунды; её центр всегда остаётся за экраном, поэтому внутри не
-   появляется яркого пятна. Обе анимации compositor-only. */
-@keyframes auroraFrameBreathe {
-  0%, 100% { opacity: 0.72; }
-  50%      { opacity: 1; }
-}
-
-@keyframes auroraFrameOrbit {
-  0%   { transform: translate3d(0, 0, 0); opacity: 0.20; }
-  25%  { transform: translate3d(100vw, 0, 0); opacity: 0.42; }
-  50%  { transform: translate3d(100vw, 100vh, 0); opacity: 0.24; }
-  75%  { transform: translate3d(0, 100vh, 0); opacity: 0.38; }
-  100% { transform: translate3d(0, 0, 0); opacity: 0.20; }
-}
-
-.aurora-frame-breathe {
-  animation: auroraFrameBreathe 11s ease-in-out infinite;
-  will-change: opacity;
-}
-
-.aurora-frame-wave {
-  animation: auroraFrameOrbit 34s linear infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .aurora-drift,
-  .aurora-frame-breathe,
-  .aurora-frame-wave { animation: none !important; }
-}
-
 /* ─── Reading-settings bottom sheet ────────────────────────────────────────
    Slide-in is driven by inline React state + transition (see
    SettingsSheet in ReadingSettings.tsx). The CSS here only suppresses
@@ -1805,7 +1750,7 @@ body {
 }
 
 .app-screen-enter {
-  animation: app-screen-enter 150ms cubic-bezier(.22, 1, .36, 1) both;
+  animation: app-screen-enter var(--dur-base) var(--ease-panel) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1825,12 +1770,12 @@ body {
    справа с тенью, прежний уходит влево на 28 % и темнеет на 12 %; pop —
    обратно. 28 % и 12 % — те же, что у жеста «назад» от края
    (IosEdgeBackGesture: PARALLAX, затемнение), чтобы кнопка и свайп
-   выглядели одним движением. 420 мс и кривая подобраны на глаз под
+   выглядели одним движением. Длительность и кривая подобраны на глаз под
    UINavigationController: Apple параметров не публикует. */
 :root[data-nav]::view-transition-old(root),
 :root[data-nav]::view-transition-new(root) {
-  animation-duration: 420ms;
-  animation-timing-function: cubic-bezier(.32, .72, 0, 1);
+  animation-duration: var(--dur-slow);
+  animation-timing-function: var(--ease-panel);
   animation-fill-mode: both;
   /* По умолчанию снимки смешиваются plus-lighter для перекрёстного
      растворения; при сдвиге это дало бы засветку на стыке. */
@@ -1871,7 +1816,7 @@ body {
 
 /* Локальные панорамы нужны и в превью, когда активна другая тема. */
 :root {
-  --pixels-scene: url('./assets/pixels.png');
+  --pixels-scene: url('./assets/river-pixels.svg');
   --neon-scene: url('./assets/neon.webp');
   --titan-scene: url('./assets/titan.webp');
   --saf-scene: url('./assets/saf.jpg');
@@ -2090,11 +2035,6 @@ body {
 [data-theme="tide"] .home-scene { box-shadow: inset 0 0 0 1px #b8d4ff33; }
 [data-theme="tide"] .surah-listen { box-shadow: inset 0 0 0 1px #93bbfa4a; }
 [data-theme="tide"] .surah-listen svg { color: var(--brand); }
-@media (prefers-reduced-motion: no-preference) {
-  [data-theme="tide"] :is(.home-scene, .az-panorama, .dusk) {
-    --panorama: url('./assets/tide.svg#live');
-  }
-}
 [data-theme="carpet"] {
   --brand: #ffcd7d;
   --brand-rgb: 255 205 125;

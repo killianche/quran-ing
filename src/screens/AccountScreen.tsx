@@ -38,7 +38,7 @@ import { countEnabled, setCountEnabled } from '../lib/lectureListens';
  * панель с кнопкой «назад».
  */
 
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useSyncExternalStore, useEffect, useRef, useState } from 'react';
 import {
   Appearance, ChevronRight, Document, ICON_SIZE, Person, Trash,
 } from '../components/icons';
@@ -54,7 +54,7 @@ import { OPTIONAL_TABS, TAB_BAR_SPACE, type TabId } from '../components/TabBar';
 import type { Theme } from '../hooks/useTheme';
 import { THEME_LABELS } from '../hooks/useTheme';
 import {
-  countLocalData, MAX_NAME_LENGTH, onProfileChange,
+  readFeedback, setFeedback, countLocalData, MAX_NAME_LENGTH, onProfileChange,
   readUserName, saveHiddenTabs, wipeLocalData, writeUserName,
 } from '../lib/profile';
 import type { DocumentId } from './DocumentScreen';
@@ -71,6 +71,15 @@ type Props = {
   /** Экран открывается пушем из шапки главной, поэтому нужен возврат. */
   onBack?: () => void;
 };
+
+function FeedbackSwitch() {
+  const enabled = useSyncExternalStore(onProfileChange, readFeedback);
+  return <button type="button" role="switch" className="account-tab-toggle"
+    aria-checked={enabled} onClick={() => setFeedback(!enabled)}>
+    <span>Тактильный отклик</span>
+    <span className="ink-switch" aria-hidden="true" data-on={enabled} />
+  </button>;
+}
 
 export function AccountScreen({ tabOrder, hasFeed, theme, setTheme, onBack, onOpenDocument }: Props) {
   const options = OPTIONAL_TABS.filter(t=>t.id!=='feed'||hasFeed);
@@ -143,6 +152,9 @@ export function AccountScreen({ tabOrder, hasFeed, theme, setTheme, onBack, onOp
           value={THEME_LABELS[theme]}
           onClick={() => setThemeOpen(true)}
         />
+        <Divider />
+        <FeedbackSwitch />
+        <Divider />
         <ReaderBackgroundPicker theme={theme} />
         <Hint>
           Фон Корана и азкаров сохраняется отдельно для каждой темы.

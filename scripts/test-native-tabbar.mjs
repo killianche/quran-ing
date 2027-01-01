@@ -161,6 +161,18 @@ const TABS_CALL = 'setTabs:"quran=book.fill,azkar=moon.fill,player=play.circle.f
   same('Стандартные системные значки после смены темы', __nativeMock.calls.at(-1), TABS_CALL);
 }
 
+// UITabBar already selected the item. React must not restart the animation.
+{
+  const m = await fresh();
+  await m.syncNativeTabs(ids);
+  m.setNativeTabSelectHandler(id => m.selectNativeTab(id));
+  __nativeMock.calls.length = 0;
+  __nativeMock.emit({ id: 'azkar' });
+  same('iOS не повторяет выбор после тапа', __nativeMock.calls, []);
+  m.selectNativeTab('quran');
+  same('Программный переход работает', __nativeMock.calls, ['select:"quran"']);
+}
+
 // Меню аккаунта. Проверяем и запоздалые нажатия на уже скрытые разделы.
 {
   const m = await fresh({});
@@ -243,7 +255,7 @@ const TABS_CALL = 'setTabs:"quran=book.fill,azkar=moon.fill,player=play.circle.f
   const html = readFileSync(resolve(ROOT, 'index.html'), 'utf8');
   const firstPaint = html.match(/var VALID = \[(.*?)\]/)?.[1].match(/[a-z0-9]+/g);
   same('Одинаковые темы до и после загрузки', firstPaint?.sort(), [...ALL_THEMES].sort());
-  same('Тема первого запуска в React', FIRST_RUN_DEFAULT, 'suzani');
+  same('Тема первого запуска в React', FIRST_RUN_DEFAULT, 'saf');
   const startup = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
     .find(([, code]) => code.includes("getItem('theme')"))?.[1];
   function initialTheme(value) {
@@ -254,7 +266,8 @@ const TABS_CALL = 'setTabs:"quran=book.fill,azkar=moon.fill,player=play.circle.f
     });
     return theme;
   }
-  same('Сюзане до загрузки React', initialTheme(null), 'suzani');
+  same('Ряды до загрузки React', initialTheme(null), 'saf');
+  same('Сохранённая Сюзане', initialTheme('suzani'), 'suzani');
   same('Неизвестное оформление', initialTheme('unknown'), FIRST_RUN_DEFAULT);
   same('Отложенная тема на первом кадре', initialTheme('notion'), FIRST_RUN_DEFAULT);
   check('Блокнот отделён от доступных тем', !ALL_THEMES.includes('notion'));

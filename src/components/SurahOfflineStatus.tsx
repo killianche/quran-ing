@@ -22,8 +22,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { Capacitor } from '@capacitor/core';
-import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { interfaceFeedback } from '../lib/interfaceFeedback';
 import { CheckCircle, Download, ICON_SIZE } from './icons';
 import {
   estimateSurahBytes, formatBytes, getDownloadState, pauseDownload, startDownload,
@@ -126,7 +125,7 @@ const pillBase: React.CSSProperties = {
 };
 
 const tap = () => {
-  if (Capacitor.getPlatform() === 'ios') void Haptics.impact({ style: ImpactStyle.Light });
+  interfaceFeedback();
 };
 
 /** Кнопка-статус в нижнем ряду плеера. */

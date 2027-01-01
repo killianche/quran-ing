@@ -30,10 +30,6 @@ export const THEME_LABELS: Record<Theme, string> = {
   // автоматически получает новый фон, без сброса настроек при обновлении.
   aurora: 'Бежевая',
   aurora2: 'Аврора 2',
-  // Звёздное небо. Тема существовала до 09.08.2026, потом её убрали вместе
-  // с летящими звёздами; владелец попросил вернуть 07.09.2026 — отдельной
-  // темой, чтобы у тех, кто выбрал «Тёмную» ради спокойного фона, ничего не
-  // изменилось само.
   cosmos: 'Космос',
   pixels: 'Пиксели',
   tokyo: 'Токио',
@@ -47,7 +43,7 @@ export const THEME_LABELS: Record<Theme, string> = {
 };
 
 /** Синхронно с FIRST_RUN в index.html, до первого кадра React. */
-export const FIRST_RUN_DEFAULT: Theme = 'suzani';
+export const FIRST_RUN_DEFAULT: Theme = 'saf';
 
 const STORAGE_KEY = 'theme';
 

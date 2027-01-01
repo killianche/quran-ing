@@ -324,7 +324,6 @@ function AuroraImpl({
         style={{ opacity: brightness, ...AURORA_CONTAINER_STYLE_BASE }}
       >
         <div
-          className={reduced ? undefined : 'aurora-frame-breathe'}
           style={{
             position: 'absolute',
             inset: 0,
@@ -343,25 +342,6 @@ function AuroraImpl({
             ...AURORA_INNER_STYLE_BASE,
           }}
         />
-        {!reduced && (
-          <div
-            className="aurora-frame-wave"
-            style={{
-              position: 'absolute',
-              left: '-11vw',
-              top: '-6vh',
-              width: '22vw',
-              height: '12vh',
-              borderRadius: '50%',
-              background: `radial-gradient(ellipse at center,
-                ${mistAccent} 0%,
-                ${withAlpha(colors.layer1, 0.12)} 38%,
-                transparent 72%)`,
-              ...AURORA_INNER_STYLE_BASE,
-              willChange: 'transform, opacity',
-            }}
-          />
-        )}
       </div>
     );
   }
@@ -422,7 +402,6 @@ function AuroraImpl({
           `,
           willChange: 'transform',
           backfaceVisibility: 'hidden',
-          animation: 'auroraDrift 90s linear infinite',
         }}
       />
     </div>
